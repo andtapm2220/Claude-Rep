@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Shadow DOM</title></head><body>
+<form-box></form-box>
+<script>
+class FormBox extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:'open'});
+r.innerHTML='<label>Nombre completo<input id="fn" type="text"></label><label>Email<input id="em" type="email"></label><label>Phone number<input id="ph" type="tel"></label>';}}
+customElements.define('form-box',FormBox);
+</script></body></html>

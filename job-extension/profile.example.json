@@ -1,0 +1,21 @@
+{
+  "first_name": "Ana",
+  "last_name": "Prueba Ejemplo",
+  "email": "ana.prueba@example.com",
+  "phone": "+591 70000000",
+  "linkedin": "https://www.linkedin.com/in/ana-prueba",
+  "github": "https://github.com/ana-prueba",
+  "website": "https://ana-prueba.example.com",
+  "city": "La Paz",
+  "state": "La Paz",
+  "country": "Bolivia",
+  "address": "Calle Ejemplo 123",
+  "postal_code": "0000",
+  "nationality": "Boliviana",
+  "birth_date": "1995-03-21",
+  "id_number": "1234567 LP",
+  "current_company": "Empresa Ejemplo",
+  "current_title": "Analista",
+  "school": "Universidad Ejemplo",
+  "degree": "Licenciatura en Ingeniería Financiera"
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Autocompletar</title>
+<style>
+  body{font:13px/1.35 system-ui,sans-serif;width:380px;margin:0;padding:12px;color:#1b1b1b}
+  h1{font-size:14px;margin:0 0 8px}
+  button{font:inherit;padding:6px 10px;margin:2px 4px 2px 0;cursor:pointer}
+  button.main{background:#1a56db;color:#fff;border:0;border-radius:4px;font-weight:600}
+  textarea{width:100%;height:150px;font:11px/1.3 ui-monospace,monospace;box-sizing:border-box}
+  details{margin:8px 0}
+  #msg{margin:6px 0;color:#555}
+  table{width:100%;border-collapse:collapse;margin-top:6px}
+  td{padding:2px 4px;border-top:1px solid #eee;vertical-align:top}
+  .ok{color:#0a7a2f}.no{color:#8a6d00}
+  .small{font-size:11px;color:#666}
+</style></head><body>
+<h1>Autocompletar postulación</h1>
+<button class="main" id="fill">Rellenar esta página</button>
+<span class="small">o Alt+Shift+F. Nunca envía el formulario.</span>
+<div id="msg"></div>
+<table id="report"></table>
+<details id="cfg"><summary>Mi perfil</summary>
+  <p class="small">JSON con tus datos. Se guarda solo en este navegador. Ejemplo en <code>profile.example.json</code>.</p>
+  <textarea id="profile" spellcheck="false"></textarea><br>
+  <button id="save">Guardar perfil</button>
+  <label class="small">CV (PDF): <input type="file" id="cv" accept=".pdf,.doc,.docx"></label>
+</details>
+<script src="popup.js"></script>
+</body></html>

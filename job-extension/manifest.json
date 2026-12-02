@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Autocompletar postulaciones",
+  "version": "0.1.0",
+  "description": "Rellena formularios de postulación con tu perfil mediante reglas, sin IA y sin enviar nada. Los datos se quedan en tu navegador.",
+  "permissions": ["storage", "activeTab"],
+  "action": { "default_popup": "popup/popup.html", "default_title": "Autocompletar postulación" },
+  "background": { "service_worker": "src/background.js" },
+  "commands": {
+    "fill-page": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Rellenar el formulario de esta página"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["src/normalize.js", "src/dictionary.js", "src/classifier.js", "src/scan.js", "src/filler.js", "src/adapters.js", "src/content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}
