@@ -2,7 +2,7 @@
 
 - Los que tienen `empleo_url` los revisa el vigía a diario.
 - Los que tienen `cubierto_por` ya llegan por otra fuente diaria (p. ej. Impactpool) y no se buscan aparte.
-- El resto entra en una rotación: alta a diario, media cada 3 días, baja cada 7, mensual cada 30.
+- El resto entra en una rotación: alta cada 2 días (el domingo se busca todo), media cada 3 días, baja cada 7, mensual cada 30.
 """
 from __future__ import annotations
 
@@ -11,18 +11,20 @@ from pathlib import Path
 
 import yaml
 
-CADA = {"alta": 1, "media": 3, "baja": 7, "mensual": 30}
+CADA = {"alta": 2, "media": 3, "baja": 7, "mensual": 30}
 
 
 def load(root: Path, profile: dict) -> list[dict]:
-    path = root / profile.get("directorio", "config/directorio.yaml")
-    if not path.exists():
-        return []
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    paths = profile.get("directorio", "config/directorio.yaml")
     out = []
-    for categoria, items in data.items():
-        for it in items or []:
-            out.append({**it, "categoria": categoria, "prioridad": it.get("prioridad", "media")})
+    for p in [paths] if isinstance(paths, str) else paths:  # uno o varios archivos de directorio
+        path = root / p
+        if not path.exists():
+            continue
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for categoria, items in data.items():
+            for it in items or []:
+                out.append({**it, "categoria": categoria, "prioridad": it.get("prioridad", "media")})
     return out
 
 
@@ -58,8 +60,12 @@ def rotation_markdown(picked: list[dict], today: date | None = None) -> str:
              "Si un empleador ya no opera en Bolivia, anótalo en el informe para sacarlo del directorio.\n"]
     for cat in sorted({e["categoria"] for e in picked}):
         lines.append(f"## {cat}")
+        if cat.startswith("internacional"):
+            lines.append("Sede FUERA de Bolivia: busca SIN la palabra Bolivia (p. ej. \"<organismo> vacancies OR convocatoria "
+                         "OR vacantes 2026 finance OR economist OR budget\"), y si tiene `empleo_url` ábrela. Sirven "
+                         "puestos internacionales, de jóvenes profesionales y pasantías pagadas.")
         for e in (x for x in picked if x["categoria"] == cat):
             extra = f" — {e['nota']}" if e.get("nota") else ""
-            ver = "" if e.get("verificado") == "si" else " (verificar que opere en Bolivia)"
+            ver = "" if e.get("verificado") == "si" or cat.startswith("internacional") else " (verificar que opere en Bolivia)"
             lines.append(f"- {e['nombre']} [{e['prioridad']}]{ver}{extra}")
     return "\n".join(lines) + "\n"

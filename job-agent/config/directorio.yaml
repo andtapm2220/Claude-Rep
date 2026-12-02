@@ -123,7 +123,7 @@ transnacionales:
   # Consumo masivo, industria y agroindustria
   - {nombre: "CBN - Cervecería Boliviana Nacional (AB InBev)", prioridad: alta, verificado: verificar}
   - {nombre: "Embol (embotelladora Coca-Cola)", prioridad: alta, verificado: verificar}
-  - {nombre: "PIL Andina (Grupo Gloria)", prioridad: media, verificado: verificar}
+  - {cubierto_por: vigía directorio_financiero, nombre: "PIL Andina (Grupo Gloria)", prioridad: media, verificado: verificar}
   - {nombre: "SOBOCE (Grupo Gloria)", prioridad: media, verificado: si}
   - {nombre: "Itacamba Cemento (Votorantim)", prioridad: baja, verificado: verificar}
   - {nombre: "Unilever Bolivia", prioridad: media, verificado: verificar}
@@ -137,20 +137,20 @@ transnacionales:
 sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAFI y agencias de bolsa: BBV/ABAV.
   # ── Grupos financieros: banco + SAFI + agencia de bolsa + seguros (comparten RRHH) ──
   - {nombre: "Grupo BNB: Banco Nacional de Bolivia, BNB SAFI, BNB Valores", prioridad: alta, verificado: si}
-  - {nombre: "Grupo Mercantil Santa Cruz: Banco, Santa Cruz Investments SAFI, Mercantil Santa Cruz Agencia de Bolsa", prioridad: alta, verificado: si}
-  - {nombre: "Grupo BISA: Banco BISA, BISA SAFI, BISA Agencia de Bolsa, BISA Seguros", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Mercantil Santa Cruz: Banco, Santa Cruz Investments SAFI, Mercantil Santa Cruz Agencia de Bolsa", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Grupo BISA: Banco BISA, BISA SAFI, BISA Agencia de Bolsa, BISA Seguros", prioridad: alta, verificado: si}
   - {nombre: "Grupo Credicorp: Banco de Crédito de Bolivia (BCP), Credifondo SAFI, Credibolsa, Crediseguro", prioridad: alta, verificado: si}
   - {nombre: "Grupo Unión: Banco Unión, SAFI Unión, Valores Unión", prioridad: alta, verificado: si, nota: "Estatal mayoritario"}
-  - {nombre: "Grupo Fortaleza: Banco Fortaleza, Fortaleza SAFI", prioridad: alta, verificado: si}
-  - {nombre: "Grupo Ganadero: Banco Ganadero, Ganadero SAFI, GanaValores", prioridad: media, verificado: si}
-  - {nombre: "Banco Económico", prioridad: media, verificado: si}
-  - {nombre: "BancoSol (Banco Solidario)", prioridad: alta, verificado: si}
-  - {nombre: "Banco FIE (Fomento a Iniciativas Económicas)", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Fortaleza: Banco Fortaleza, Fortaleza SAFI", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Ganadero: Banco Ganadero, Ganadero SAFI, GanaValores", prioridad: media, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Banco Económico", prioridad: media, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "BancoSol (Banco Solidario)", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Banco FIE (Fomento a Iniciativas Económicas)", prioridad: alta, verificado: si}
   - {nombre: "Banco Prodem", prioridad: media, verificado: si}
   - {nombre: "Banco de la Nación Argentina (sucursal Santa Cruz)", prioridad: baja, verificado: si}
-  - {nombre: "BDP - Banco de Desarrollo Productivo", prioridad: alta, verificado: si, nota: "Estatal; vacantes también en bdp.evaluar.com"}
-  - {nombre: "Banco PYME Ecofuturo", prioridad: media, verificado: si}
-  - {nombre: "Banco PYME de la Comunidad", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "BDP - Banco de Desarrollo Productivo", prioridad: alta, verificado: si, nota: "Estatal; vacantes también en bdp.evaluar.com"}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Banco PYME Ecofuturo", prioridad: media, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Banco PYME de la Comunidad", prioridad: baja, verificado: si}
   # ── SAFI y agencias de bolsa independientes ──
   - {nombre: "Panamerican Investments SAFI y Panamerican Securities", prioridad: alta, verificado: si}
   - {nombre: "Capital+ SAFI", prioridad: alta, verificado: si}
@@ -163,35 +163,138 @@ sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAF
   - {nombre: "CAISA Agencia de Bolsa", prioridad: baja, verificado: si}
   - {nombre: "iBolsa Agencia de Bolsa", prioridad: baja, verificado: si}
   # ── Infraestructura del mercado, pensiones y reguladores ──
-  - {nombre: "Bolsa Boliviana de Valores (BBV)", prioridad: media, verificado: si}
-  - {nombre: "Entidad de Depósito de Valores (EDV)", prioridad: baja, verificado: verificar}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Bolsa Boliviana de Valores (BBV)", prioridad: media, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Entidad de Depósito de Valores (EDV)", prioridad: baja, verificado: verificar}
   - {nombre: "Gestora Pública de la Seguridad Social de Largo Plazo", prioridad: media, verificado: verificar}
-  - {nombre: "ASFI - Autoridad de Supervisión del Sistema Financiero", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "ASFI - Autoridad de Supervisión del Sistema Financiero", prioridad: alta, verificado: si}
   - {nombre: "APS - Autoridad de Fiscalización de Pensiones y Seguros", prioridad: media, verificado: verificar}
-  - {nombre: "Banco Central de Bolivia (BCB)", prioridad: alta, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Banco Central de Bolivia (BCB)", prioridad: alta, verificado: si}
   # ── Instituciones Financieras de Desarrollo (ASFI) ──
   - {nombre: "IDEPRO IFD", prioridad: alta, verificado: si}
   - {nombre: "CRECER IFD", prioridad: alta, verificado: si}
   - {nombre: "Fundación Pro Mujer IFD", prioridad: alta, verificado: si}
-  - {nombre: "Diaconía FRIF IFD", prioridad: media, verificado: si}
-  - {nombre: "CIDRE IFD", prioridad: media, verificado: si}
-  - {nombre: "FUBODE IFD", prioridad: baja, verificado: si}
-  - {nombre: "IMPRO IFD", prioridad: baja, verificado: si}
-  - {nombre: "FONDECO IFD", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Diaconía FRIF IFD", prioridad: media, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "CIDRE IFD", prioridad: media, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "FUBODE IFD", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "IMPRO IFD", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "FONDECO IFD", prioridad: baja, verificado: si}
   - {nombre: "FINRURAL (asociación de IFD)", prioridad: baja, verificado: si}
   # ── Entidades Financieras de Vivienda (ASFI) ──
-  - {nombre: "EFV La Primera", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "EFV La Primera", prioridad: baja, verificado: si}
   - {nombre: "EFV La Promotora", prioridad: baja, verificado: si}
-  - {nombre: "EFV El Progreso", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "EFV El Progreso", prioridad: baja, verificado: si}
   # ── Aseguradoras (APS) ──
-  - {nombre: "Nacional Seguros (Vida y Patrimoniales)", prioridad: media, verificado: verificar}
-  - {nombre: "Alianza Seguros", prioridad: media, verificado: verificar}
-  - {nombre: "La Boliviana Ciacruz Seguros", prioridad: media, verificado: verificar}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Nacional Seguros (Vida y Patrimoniales)", prioridad: media, verificado: verificar}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Alianza Seguros", prioridad: media, verificado: verificar}
+  - {cubierto_por: vigía directorio_financiero, nombre: "La Boliviana Ciacruz Seguros", prioridad: media, verificado: verificar}
   - {nombre: "Seguros Univida", prioridad: baja, verificado: verificar, nota: "Estatal"}
-  - {nombre: "Santa Cruz Vida y Salud Seguros", prioridad: baja, verificado: verificar}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Santa Cruz Vida y Salud Seguros", prioridad: baja, verificado: verificar}
   # ── Cooperativas de Ahorro y Crédito (ASFI): 41 entidades ──
   - {nombre: "Cooperativas de La Paz: La Sagrada Familia, Solucredit San Silvestre, USAMA", prioridad: baja, verificado: si}
   - {nombre: "Cooperativas grandes: Jesús Nazareno, San Martín de Porres, Fátima (Santa Cruz)", prioridad: baja, verificado: si}
   - {nombre: "Cooperativas de Cochabamba: San Antonio, Inca Huasi, Quillacollo, San José de Punata, Loyola, Pío X, San Pedro, San Joaquín, San Carlos Borromeo, CACEF, COOPROLE, Cristo Rey, Cantera, Hospicio, San Pedro de Aiquile, Paulo VI", prioridad: mensual, verificado: si}
   - {nombre: "Cooperativas de Potosí, Chuquisaca y Oruro: El Chorolque, Catedral, Asunción, San Roque, Magisterio Rural de Chuquisaca, San Martín, Monseñor Félix Gainza", prioridad: mensual, verificado: si}
   - {nombre: "Cooperativas de Tarija, Beni y oriente: Catedral de Tarija, Educadores Gran Chaco, Magisterio Rural, San José de Bermejo, Madre y Maestra, Virgen de los Remedios, San Francisco Solano, Comarapa, Trinidad, San Mateo, La Merced, Progreso", prioridad: mensual, verificado: si}
+
+sector_publico:   # Agregado 24-nov-2026. Con empleo_url: la página respondió desde La Paz (200) el 24-nov-2026.
+  - {nombre: "Servicio de Impuestos Nacionales (SIN)", prioridad: alta, verificado: si, empleo_url: "https://www.impuestos.gob.bo/index.php/oportunidad-de-empleo/", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)"}
+  - {nombre: "FNDR - Fondo Nacional de Desarrollo Regional", prioridad: alta, verificado: si, empleo_url: "https://www.fndr.gob.bo/index.php/oportunidad-de-empleo/", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)"}
+  - {nombre: "UDAPE", prioridad: alta, verificado: si, empleo_url: "https://www.udape.gob.bo/convocatorias", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)", nota: "Convocatorias con TDR en PDF"}
+  - {nombre: "FPS - Fondo de Inversión Productiva y Social", prioridad: alta, verificado: si, empleo_url: "https://www.fps.gob.bo/terminos-de-referencia/", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)", nota: "TDR de consultorías"}
+  - {nombre: "Ministerio de Desarrollo Productivo y Economía Plural", prioridad: media, verificado: si, empleo_url: "https://produccion.gob.bo/empleo/", link_pattern: "/empleo/(?!feed)[a-z0-9-]+/?$"}
+  - {nombre: "AGETIC", prioridad: baja, verificado: si, empleo_url: "https://agetic.gob.bo/recursos-humanos/oportunidad-de-empleo", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)"}
+  - {nombre: "INE - Instituto Nacional de Estadística", prioridad: media, verificado: si, nota: "Expresiones de interés y pasantías en ine.gob.bo; la página no lista enlaces legibles"}
+  - {nombre: "ABC - Administradora Boliviana de Carreteras", prioridad: baja, verificado: si, empleo_url: "http://www.abc.gob.bo/oportunidad-de-empleo/", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)"}
+  - {nombre: "Vías Bolivia", prioridad: baja, verificado: si, empleo_url: "https://www.viasbolivia.gob.bo/index.php/oportunidad-de-empleo/", link_pattern: "(?i)wp-content/uploads/.*(convoc|tdr|terminos-de-referencia|consultor|requerimiento)"}
+  - {nombre: "Ministerio de Economía y Finanzas Públicas (MEFP)", prioridad: alta, verificado: si, nota: "Sin página de empleo; convocatorias de consultores en SICOES y redes oficiales"}
+  - {nombre: "Ministerio de Planificación del Desarrollo / VIPFE", prioridad: alta, verificado: si, nota: "Sin página de empleo; revisar SICOES y redes"}
+  - {nombre: "Contraloría General del Estado", prioridad: alta, verificado: si, nota: "Sin página de empleo confirmada; revisar SICOES"}
+  - {nombre: "SICOES - consultorías individuales del Estado", prioridad: alta, verificado: si, nota: "Portal dinámico (sicoes.gob.bo); buscar 'consultor individual línea finanzas OR presupuesto' recientes"}
+  - {nombre: "Aduana Nacional de Bolivia", prioridad: media, verificado: si, nota: "Sin sección de convocatorias de personal; SICOES y redes"}
+  - {nombre: "Entel S.A.", prioridad: media, verificado: si}
+  - {nombre: "BoA - Boliviana de Aviación", prioridad: media, verificado: si, nota: "Sitio con bloqueo anti-bot"}
+  - {nombre: "Mi Teleférico", prioridad: media, verificado: si, nota: "Convocatorias en Facebook oficial"}
+  - {nombre: "Gobierno Autónomo Municipal de La Paz (GAMLP)", prioridad: media, verificado: si}
+  - {nombre: "Gobernación de La Paz", prioridad: baja, verificado: si}
+  - {nombre: "EMAPA", prioridad: baja, verificado: si}
+  - {nombre: "ANH - Agencia Nacional de Hidrocarburos", prioridad: baja, verificado: si}
+  - {nombre: "ATT - Autoridad de Telecomunicaciones y Transportes", prioridad: baja, verificado: si}
+  - {nombre: "SEDEM - Empresas Públicas Productivas", prioridad: baja, verificado: si}
+  - {nombre: "Ministerio de Hidrocarburos y Energías", prioridad: baja, verificado: verificar}
+
+empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-2026.
+  - {nombre: "Farmacorp (Nexocorp)", prioridad: alta, verificado: si, empleo_url: "https://nexocorp.evaluar.com", nota: "Portal de vacantes del grupo"}
+  - {nombre: "Imcruz (Inchcape Bolivia)", prioridad: alta, verificado: si, nota: "Vacantes en inchcape.com/en/careers (filtro Bolivia, carga por JavaScript)"}
+  - {nombre: "Toyosa", prioridad: alta, verificado: si, nota: "Publica en LinkedIn y bolsas locales"}
+  - {nombre: "Hipermaxi", prioridad: media, verificado: si}
+  - {nombre: "Ketal", prioridad: media, verificado: si}
+  - {nombre: "Fidalga", prioridad: baja, verificado: si}
+  - {cubierto_por: vigía directorio_financiero, nombre: "Hansa Ltda", prioridad: media, verificado: si}
+  - {nombre: "IASA / Fino (Industrias de Aceite)", prioridad: media, verificado: si}
+  - {nombre: "Gravetal Bolivia", prioridad: media, verificado: si}
+  - {nombre: "Coboce", prioridad: media, verificado: si}
+  - {nombre: "Sofía Ltda", prioridad: baja, verificado: si}
+  - {nombre: "Delizia", prioridad: baja, verificado: si}
+  - {nombre: "Laboratorios Inti / Droguería Inti", prioridad: baja, verificado: si}
+  - {nombre: "Grupo Nacional Vida (seguros y empresas)", prioridad: media, verificado: verificar}
+  - {nombre: "Cooperativas telefónicas Cotel, Cotas y Comteco", prioridad: baja, verificado: si}
+  - {nombre: "Jalasoft", prioridad: baja, verificado: si, nota: "Ofertas casi todas técnicas"}
+  - {nombre: "Crowe Bolivia", prioridad: alta, verificado: si, nota: "Oficina en Calacoto; sitio bloquea acceso automático"}
+  - {nombre: "Ruizmier (Ruiz Mier, Rivera, Peláez, Auza)", prioridad: alta, verificado: verificar}
+  - {nombre: "Berthin Amengual & Asociados", prioridad: alta, verificado: verificar}
+  - {nombre: "Acevedo & Asociados", prioridad: media, verificado: verificar}
+  - {nombre: "RSM Bolivia", prioridad: media, verificado: verificar}
+  - {nombre: "Moore Bolivia", prioridad: media, verificado: verificar}
+
+ong_think_tanks_academia:   # Agregado 24-nov-2026.
+  - {nombre: "Oxfam Bolivia", prioridad: alta, verificado: si, empleo_url: "https://bolivia.oxfam.org/convocatorias", link_pattern: "oxfam\\.org/[a-z0-9-]*(?:consultor|servicio-de|evaluacion|tdr|puesto|oficial|coordinador|asistente|especialista|analista|tecnic)[a-z0-9-]*/?$", nota: "Convocatorias y consultorías"}
+  - {nombre: "WWF Bolivia", prioridad: baja, verificado: si, empleo_url: "https://www.wwf.org.bo/sobre_nosotros/staff_convocatorias/", link_pattern: "smartrecruiters\\.com/"}
+  - {nombre: "Fundación Jubileo", prioridad: alta, verificado: si, nota: "Finanzas públicas y fiscalidad; publica convocatorias como PDF en jubileobolivia.org.bo"}
+  - {nombre: "Fundación ARU", prioridad: alta, verificado: si}
+  - {nombre: "INESAD", prioridad: alta, verificado: si}
+  - {nombre: "IISEC - Universidad Católica Boliviana", prioridad: alta, verificado: si, nota: "Convocatorias como PDF 'Arte de Convocatoria' en lpz.ucb.edu.bo"}
+  - {nombre: "PROFIN (Fundación para el Desarrollo Productivo y Financiero)", prioridad: alta, verificado: si}
+  - {nombre: "Fundación Konrad Adenauer (KAS Bolivia)", prioridad: alta, verificado: si}
+  - {nombre: "Friedrich Ebert (FES Bolivia)", prioridad: alta, verificado: si, nota: "Publica requerimientos de personal como noticias en bolivia.fes.de"}
+  - {nombre: "Fundación Milenio", prioridad: media, verificado: si}
+  - {nombre: "CEDLA", prioridad: media, verificado: si}
+  - {nombre: "CIPCA", prioridad: media, verificado: si, nota: "cipca.org.bo/trabaja-con-nosotros bloquea acceso automático"}
+  - {nombre: "Save the Children Bolivia", prioridad: media, verificado: si, nota: "Portal global savethechildren.net/careers; filtrar Bolivia"}
+  - {nombre: "Plan International Bolivia", prioridad: media, verificado: si, nota: "Portal global jobs.plan-international.org; filtrar Bolivia"}
+  - {nombre: "World Vision Bolivia", prioridad: media, verificado: si}
+  - {nombre: "CARE Bolivia", prioridad: baja, verificado: verificar}
+  - {nombre: "Catholic Relief Services (CRS)", prioridad: media, verificado: si}
+  - {nombre: "Ayuda en Acción / Educo / Fundación Pueblo", prioridad: baja, verificado: si}
+  - {nombre: "Conservación Internacional / FAN Bolivia", prioridad: baja, verificado: si}
+  - {nombre: "Hábitat para la Humanidad Bolivia", prioridad: baja, verificado: si}
+  - {nombre: "Universidad Católica Boliviana (UCB)", prioridad: media, verificado: si, nota: "Docencia e investigación; convocatorias PDF"}
+  - {nombre: "UMSA (docencia e investigación)", prioridad: media, verificado: si, nota: "Convocatorias PDF bajo umsa.bo/documents/"}
+  - {nombre: "Universidad Privada Boliviana (UPB)", prioridad: media, verificado: si}
+  - {nombre: "Universidad Andina Simón Bolívar", prioridad: baja, verificado: si}
+  - {nombre: "ASOBAN / ASOFIN (asociaciones de bancos y microfinanzas)", prioridad: media, verificado: si}
+  - {nombre: "CAINCO / Cámara Nacional de Comercio / Cámara Nacional de Industrias", prioridad: baja, verificado: si}
+internacional_sede_afuera:   # Agregado 25-11-2026: puestos FUERA de Bolivia pagados como internacional.
+  # Con empleo_url: el vigía la revisa a diario (páginas probadas el 25-11-2026). El resto entra en la rotación,
+  # que para esta categoría busca SIN la palabra "Bolivia". Fernando: 28 años, maestría VUB => califica a BM/BID/CAF.
+  - {nombre: "CAF - empleo (todas las sedes)", prioridad: alta, verificado: si, empleo_url: "https://www.caf.com/es/trabaja-con-nosotros/empleo/", link_pattern: "/trabaja-con-nosotros/empleo/[^/?#]+/?$", org: "CAF", nota: "Desde la red del MEFP falla el certificado (inspección TLS); en la nube debería abrir. Bolivia es accionista; también programa PRODES (jóvenes profesionales, hasta 32 años, maestría)"}
+  - {nombre: "FONPLATA - staff", prioridad: alta, verificado: si, empleo_url: "https://fonplata.org/en/opportunities/staff-recruitment", link_pattern: '^https://fonplata\.org/en/[a-z0-9-]*(professional|specialist|analyst|officer|consultant|manager|coordinator|assistant|intern|head|director|chief|lead|economist)[a-z0-9-]*/?$', org: "FONPLATA", nota: "Sedes Santa Cruz y Montevideo; también registro de consultores y pasantías"}
+  - {nombre: "SELA (Caracas)", prioridad: media, verificado: si, nota: "sela.org/convocatorias/ (sin enlaces legibles); Caracas; para nacionales de estados miembros (Bolivia lo es)"}
+  - {nombre: "Cancillería de Bolivia - convocatoria pública", prioridad: media, verificado: si, empleo_url: "https://cancilleria.gob.bo/mre/convocatoria-publica/", link_pattern: '(?i)/wp-content/uploads/\d{4}/\d{2}/convocatoria[^/]*\.pdf', org: "Ministerio de Relaciones Exteriores", nota: "Puestos en embajadas y consulados; la mayoría administrativos"}
+  - {nombre: "Cancillería de Bolivia - consultorías", prioridad: baja, verificado: si, nota: "cancilleria.gob.bo/mre/convocatorias/ (sin PDFs legibles el 25-11)"}
+  - {nombre: "Banco Mundial - vacantes (worldbankgroup.csod.com)", prioridad: alta, verificado: si, nota: "Busca 'World Bank vacancy economist OR financial analyst OR public finance OR budget 2026'. Young Professionals Program: abre ~1-sep, cierra ~30-sep (sin tope de edad; maestría + 2-6 años)"}
+  - {nombre: "BID - todas las sedes (jobs.iadb.org)", prioridad: alta, verificado: si, nota: "Staff y consultores en Washington y países; Programa de Jóvenes Profesionales (menos de 32, maestría), históricamente ene-feb; IDB Invest 'Crea tu futuro' (hasta 30)"}
+  - {nombre: "FMI - Research Assistant / analista", prioridad: media, verificado: si, nota: "imf.org/en/about/recruitment (Workday). Economist Program exige PhD: no aplica"}
+  - {nombre: "UNOPS (careers.unops.org)", prioridad: alta, verificado: si, nota: "Buscar 'UNOPS finance OR budget OR financial analyst' en careers.unops.org/careersmarketplace; hay puestos internacionales (IICA/LICA) y consultorías"}
+  - {nombre: "ONU Secretaría y agencias - nivel P (careers.un.org)", prioridad: alta, verificado: si, nota: "Puestos P2/P3 de finanzas y presupuesto (Budget Officer, Finance Officer, Programme Management). Sitio bloquea lectura automática: usar resultados de búsqueda"}
+  - {nombre: "PNUD sede y oficinas regionales (jobs.undp.org)", prioridad: media, verificado: si, nota: "Puestos internacionales de finanzas; Panamá es el centro regional"}
+  - {nombre: "CEPAL / ILPES (Santiago)", prioridad: alta, verificado: si, nota: "Vacantes vía careers.un.org; ILPES = planificación y presupuesto público, encaje directo"}
+  - {nombre: "Comunidad Andina - Secretaría General (Lima)", prioridad: alta, verificado: si, nota: "comunidadandina.org/convocatorias/vacantes-personal/ (lista por JS). Plazas para nacionales de BO/CO/EC/PE"}
+  - {nombre: "FLAR - Fondo Latinoamericano de Reservas (Bogotá)", prioridad: alta, verificado: si, nota: "flar.com/trabaje-con-nosotros/ (ofertas en ventanas sin enlace propio). Bolivia es país miembro; estudios económicos y riesgos"}
+  - {nombre: "CEMLA (Ciudad de México)", prioridad: media, verificado: si, nota: "cemla.org/oportunidades.html; vacantes ocasionales; pide maestría en economía o finanzas"}
+  - {nombre: "CIAT - Centro Interamericano de Administraciones Tributarias (Panamá)", prioridad: media, verificado: si, nota: "Sin página de empleo; convocatorias en noticias o LinkedIn"}
+  - {nombre: "OEA / OAS (Washington)", prioridad: media, verificado: si, nota: "oas.org/dhrs/consultancy.htm y vacantes en PDF; pasantías 3 veces al año"}
+  - {nombre: "ALADI (Montevideo)", prioridad: baja, verificado: si, nota: "Concursos en PDF por nacionalidad; en 2026 Bolivia no estuvo en la lista"}
+  - {nombre: "OLACDE, ex OLADE (Quito)", prioridad: baja, verificado: si, nota: "olacde.org/en/current-hirings/"}
+  - {nombre: "IICA (San José)", prioridad: baja, verificado: si, nota: "iica.int/en/oportunidades-de-empleo-en/"}
+  - {nombre: "EUROsociAL / FIIAPP (Madrid)", prioridad: media, verificado: verificar, nota: "Finanzas públicas y fiscalidad; buscar en fiiapp.org trabaja con nosotros"}
+  - {nombre: "Programas de cooperación francófona (AFD París, Expertise France, OIF)", prioridad: media, verificado: verificar, nota: "Tu francés C1 es ventaja; Expertise France publica misiones de finanzas públicas en LatAm"}

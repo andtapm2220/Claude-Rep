@@ -7,6 +7,8 @@
 > - **Proceso:** `python -m jobagent collect` (recolecta y verifica la vigencia en la página real) → Claude puntúa →
 >   `python -m jobagent publish` → filas a la planilla de Google Sheets → commit de `state/jobs.db` (memoria).
 > - **Salida:** la mejor oferta abierta y el enlace a la planilla. Reglas para Claude en `CLAUDE.md`.
+> - **Aprendizaje:** marca en la columna P de la planilla `postulé`, `entrevista` o `no me interesa`; la corrida diaria
+>   la lee antes de puntuar. `python -m jobagent fuentes` mide qué fuentes rinden (el domingo se revisa).
 > - **Pendiente:** validar las viñetas `VALIDAR` del CV. Lo que sigue abajo describe el modo con API (GitHub Actions), hoy secundario.
 
 Todos los días, a las 07:43 (hora de Bolivia), el agente:
@@ -49,6 +51,31 @@ Todos los días, a las 07:43 (hora de Bolivia), el agente:
 > Aquí la IA hace el 95 % del trabajo y tú das el OK con un toque. En Bolivia muchas ofertas piden
 > "enviar CV a rrhh@empresa", así que postular por email es el canal más directo y no viola los
 > términos de ningún portal.
+
+## Puestos internacionales (agregado 25-11-2026)
+- `config/directorio.yaml`, sección `internacional_sede_afuera`: organismos con sede fuera de Bolivia (BM, BID, CAF,
+  FONPLATA, FMI, ONU/CEPAL, CAN, FLAR, CEMLA, CIAT, OEA, Cancillería...). FONPLATA y la Cancillería se vigilan a
+  diario; el resto entra en la rotación, que para esta categoría busca sin la palabra "Bolivia".
+- `config/convocatorias_anuales.yaml`: programas de jóvenes profesionales y pasantías que abren una vez al año; la
+  corrida del domingo los revisa (paso 6c). `profile.yaml` acepta ahora puestos presenciales en esos países.
+- Planilla: no se escriben las CERRADAS ni las SIN VERIFICAR de menos de 60; antes de agregar se quitan duplicados.
+
+## Sistema financiero, seguros y auditoras (agregado 26-11-2026)
+- **Universo:** `config/universo/*.csv`, armado desde los registros oficiales: ASFI (bancos, IFD, 41 cooperativas,
+  EFV, SAFI, agencias de bolsa, leasing, almacenes, BCB), APS (aseguradoras, corredores, Gestora) y el registro de
+  auditoras de ASFI, más calificadoras, consultoras de selección y comerciales grandes. Unas 230 instituciones.
+- **Descubrimiento (Python, sin IA):** `python -m jobagent descubrir config/universo/*.csv` busca la página de empleo
+  de cada una: enlaces de la portada, rutas típicas, mapa del sitio y plataformas conocidas (evaluar.com,
+  careers-page, Teamtailor, SuccessFactors, Odoo...). Lo vigilable quedó en `config/directorio_financiero.yaml`
+  (68 páginas el 26-11; revisadas a mano las dudosas). Lo que no tiene página NO entra a la rotación de búsquedas,
+  para no gastar tokens; se vuelve a probar el primer domingo de cada mes (TAREA_DOMINGO 6e).
+- **Dos modos del vigía:** con `link_pattern` saca cada oferta con su enlace; con `tipo: cambio` guarda la huella de
+  cada renglón de la página y, si aparecen renglones nuevos que parecen una vacante, Claude ve solo esos renglones.
+  La primera visita solo toma la foto. Las descargas van en paralelo (87 páginas en ~2 min).
+- **Salud:** `output/vigia_salud.md` lista las páginas que fallan 3 corridas seguidas o que no muestran convocatorias
+  hace 60 días (cambio de sistema); el domingo se arreglan hasta 3 (paso 6d).
+- **Filtro de título:** `titulos_propios` en `profile.yaml`. Si una convocatoria solo pide otras carreras (p. ej. el
+  BCB pidiendo Ingeniería de Sistemas), se descarta antes de llegar a Claude y se lista aparte en `candidatas.md`.
 
 ## Configuración (una sola vez, ~20 min)
 

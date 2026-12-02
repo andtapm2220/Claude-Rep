@@ -108,7 +108,7 @@ def test_directorio_rotation_covers_everyone_in_14_days():
     days = [directorio.rotation(entries, d0 + timedelta(d)) for d in range(14)]
     seen = {e["nombre"] for day in days for e in day}
     assert len(seen) == 37 and "W" not in seen  # la que tiene página vigilada no entra en la rotación
-    assert all(sum(e["prioridad"] == "alta" for e in day) == 9 for day in days)  # alta: todos los días
+    assert all(sum(e["prioridad"] == "alta" for e in day) in (4, 5) for day in days)  # alta: día por medio
     assert directorio.watch_pages(entries)[0]["url"] == "https://w"
 
 
@@ -186,14 +186,19 @@ def test_publish_only_recommends_verified_open(tmp_path):
     (tmp_path / "state").mkdir()
     ok = Job(source="t", url="https://x/ok", title="OK", flags=["vigencia:abierta"])
     unk = Job(source="t", url="https://x/unk", title="UNK", flags=["vigencia:no_verificada"])
+    shut = Job(source="t", url="https://x/shut", title="SHUT", flags=["vigencia:cerrada"])
+    low = Job(source="t", url="https://x/low", title="LOW", flags=["vigencia:no_verificada"])
     (tmp_path / "state/pending.json").write_text(_json.dumps(
-        {"stats": {}, "found": [job_to_dict(ok), job_to_dict(unk)], "candidates": [ok.key, unk.key]}))
+        {"stats": {}, "found": [job_to_dict(ok), job_to_dict(unk), job_to_dict(shut), job_to_dict(low)],
+         "candidates": [ok.key, unk.key, shut.key, low.key]}))
     (tmp_path / "state/scores.json").write_text(_json.dumps(
-        [{"id": ok.key, "score": 80, "verdict": "postular_ya"}, {"id": unk.key, "score": 90, "verdict": "postular_ya"}]))
+        [{"id": ok.key, "score": 80, "verdict": "postular_ya"}, {"id": unk.key, "score": 90, "verdict": "postular_ya"},
+         {"id": shut.key, "score": 85, "verdict": "postular_ya"}, {"id": low.key, "score": 55, "verdict": "parcial"}]))
     out = publish(tmp_path, {"agente": {"confianza_minima": 0}})
     assert [t["titulo"] for t in out["top"]] == ["OK"]
     rows = _json.loads((tmp_path / "output/sheet_rows.json").read_text())
     assert any(r[-1].startswith("SIN VERIFICAR") for r in rows)
+    assert not any(r[4] in ("SHUT", "LOW") for r in rows)  # ni cerradas ni sin verificar de menos de 60
 
 
 def test_validate_flags_ghost_jobs_with_auto_renewed_deadline():
@@ -205,3 +210,25 @@ def test_validate_flags_ghost_jobs_with_auto_renewed_deadline():
     j = Job(source="web:x", url="https://cazvid.com/empleo/x", title="T")
     assert validate(j, _fake_http(page), now=now) == "cerrada"
     assert "oferta_fantasma_publicada_hace_mas_de_60_dias" in j.flags
+
+
+def test_validate_audit_fixes_never_false_open():
+    """Hallazgos de la auditoría del 24-11-2026: ninguno de estos casos puede salir "abierta"."""
+    from datetime import datetime, timezone
+    from jobagent.filters import merge_duplicates
+    from jobagent.validate import validate
+    now = datetime(2026, 11, 23, tzinfo=timezone.utc)
+    casos = [
+        "<p>Plazo de postulación: 10 de noviembre de 2026. Contrato hasta el 31 de diciembre de 2027.</p>",
+        "<p>Inicio de labores: 15 de diciembre de 2026</p>",
+        "<p>This role has been filled. Posted 3 days ago</p>",
+        "<p>Applications have closed. Posted 2 days ago</p>",
+    ]
+    for i, page in enumerate(casos):
+        j = Job(source="web:x", url=f"https://x/a{i}", title="T")
+        assert validate(j, _fake_http(page), now=now) != "abierta", page
+    j = Job(source="web:x", url="https://x/naive", title="T", posted_at=datetime(2026, 11, 20))
+    assert validate(j, _fake_http("<p>Analista</p>"), now=now) == "abierta"  # fecha sin zona ya no se cae
+    a = Job(source="trabajito", url="https://x/1", title="Analista")
+    b = Job(source="trabajito", url="https://x/2", title="Analista")
+    assert len(merge_duplicates([a, b])) == 2  # sin empresa no se pisan

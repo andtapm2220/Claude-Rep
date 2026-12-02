@@ -28,15 +28,36 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
      ONU, UE/EUROsociAL, GIZ, AFD, Enabel);
    - vacantes de finanzas en organismos internacionales, banca y microfinanzas en La Paz;
    - FP&A o financial analyst remoto para LatAm pagado en USD/EUR;
+   - **1 búsqueda internacional** (sede fuera de Bolivia, SIN la palabra Bolivia): puestos de finanzas públicas,
+     presupuesto o economista en organismos internacionales y regionales (BM, BID, CAF, FMI, ONU, CEPAL, CAN, FLAR);
    - publicaciones públicas en Facebook o LinkedIn con convocatorias de finanzas en La Paz.
+   - **Facebook, siempre 2 búsquedas propias** (según la encuesta del BID de 2022, entre 17 % y 33 % de las empresas
+     bolivianas reclutan por Facebook/Instagram y solo 5 % por LinkedIn): `site:facebook.com convocatoria analista
+     financiero La Paz` y `site:facebook.com "trabajo" finanzas banco La Paz` (o variantes con FP&A, presupuesto,
+     riesgos). Solo cuentan publicaciones con cargo concreto y URL propia del post o de la página.
 
    Solo cuentan convocatorias concretas y **abiertas** cuya URL apareció en los resultados. Nunca inventes URLs.
    Guárdalas en `state/web_jobs.json` como una lista de objetos con estos campos: `theme`, `url`, `title`,
    `organization`, `location`, `remote`, `posted_date` (AAAA-MM-DD o vacío), `deadline` (AAAA-MM-DD o vacío),
    `description`, `contact_email`.
-4. **Recolectar:** `python -m jobagent collect` (tarda 5-8 min; usa un timeout de 10 min). Genera `output/candidatas.md`.
+4. **Recolectar:** `python -m jobagent collect 2>&1 | tail -2` (tarda 5-8 min; usa un timeout de 10 min; el `tail` evita llenar el contexto con el registro). Genera `output/candidatas.md`.
 5. **Puntuar:** lee `output/candidatas.md` y evalúa cada `id` contra el CV y el perfil, como reclutador honesto y exigente:
    - 80+ = cumple casi todo y es lo que busca; 60-79 vale la pena; 40-59 parcial; menos de 40 no encaja.
+   - **Anclas de calibración** (puntajes reales ya dados; mantén la misma escala):
+     - 80: Jefe Nacional de Planificación Financiera y Análisis (FP&A), ETIKA, La Paz. Es el rol buscado y cumple casi todo.
+     - 74: Especialista nacional en gestión financiera, BID, La Paz. Finanzas públicas y organismo internacional; pide
+       más años de experiencia fiduciaria.
+     - 66: Analista de Riesgo de Crédito, IDEPRO, La Paz. Finanzas aplicadas en microfinanzas; es un escalón lateral.
+     - 55: Analista de Operaciones, UNFPA. Es un organismo bueno, pero el rol es administrativo y no financiero.
+     - 42: Asistente administrativo con presupuestos, fuera de La Paz. Está por debajo del nivel.
+     - 25 / descartar: Responsable de Inteligencia de Datos, BCB. Pide licenciatura en Ingeniería de Sistemas
+       (requisito eliminatorio) y Fernando es Ingeniero Financiero; la maestría no lo salva.
+   - La sección "Descartadas por título" de `candidatas.md` ya la filtró el código: no la puntúes.
+   - Las de bandera `cambio_pagina` son renglones nuevos de una página de empleo, no una oferta armada. Si no
+     describen una vacante concreta (cargo y forma de postular), van como `descartar` en una línea, sin buscar más.
+   - **Lo que Fernando decidió:** antes de puntuar, lee la columna P ("Decisión") de la planilla (rango `Hoja 1!E:P`)
+     y ajusta el criterio. Lo marcado `postulé` o `entrevista` indica qué valora; lo marcado `no me interesa` indica qué
+     bajar. Si coincide con una oferta nueva, súbela o bájala hasta 10 puntos y dilo en `reasons` o en `gaps`.
    - Licitaciones para empresas, eventos o puestos operativos van como `descartar`.
    - `red_flags` lista señales de estafa u oferta fantasma.
 
@@ -44,11 +65,15 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
    (postular_ya | vale_la_pena | parcial | descartar), `reasons` (lista), `gaps` (lista), `red_flags` (lista),
    `summary` (1-2 frases en español).
 6. **Publicar:** `python -m jobagent publish`. Genera `output/ofertas_<fecha>.md` y `output/sheet_rows.json`.
-7. **Planilla:** agrega las filas de `output/sheet_rows.json` a la planilla con `append_values` (rango `Hoja 1!A1`).
+7. **Planilla:** antes de agregar, lee la columna N (URL) de la planilla (`Hoja 1!N:N`) y quita de las filas las que ya estén (misma URL, o mismo código de convocatoria y organización, p. ej. "ON - 334 - 2026" de Banco Unión); luego agrega las filas de `output/sheet_rows.json` a la planilla con `append_values` (rango `Hoja 1!A1`).
 8. **Informe en la sesión (corto, sin extras):** solo la mejor oferta recomendada, ABIERTA, con cargo, organización,
    puntaje, fecha de cierre y enlace, más el enlace a la planilla: https://docs.google.com/spreadsheets/d/18mk6iS-QoWXZFO-MEaf9bgmnVXPWoYItaswq4sl03XY
    No escribas borradores de email, cartas, checklists ni comentarios sobre las demás.
    Si no hay recomendadas: "Sin recomendadas hoy" + enlace a la planilla.
+   **Pituto (si la mejor tiene 70 o más):** haz 1-2 búsquedas web de perfiles públicos (LinkedIn) de gente del área
+   de finanzas o de RRHH de esa organización en La Paz, y agrega UNA línea "Pituto: <nombre> (<cargo>), <nombre>
+   (<cargo>)" con 1-3 nombres que aparezcan en los resultados. Nunca inventes nombres; si no aparece nadie, omite la línea.
+   Los referidos rinden ~8 veces más que postular por portal, por eso esta línea sí va.
 9. **Avisar:** notificación al celular (PushNotification), una línea: la mejor oferta y su cierre. Solo si hay recomendada.
 10. **Guardar memoria:** ejecuta `git add -f state/jobs.db`, luego
     `git commit -m "job-agent: estado <fecha>"` y `git push origin claude/vigilant-archimedes-nvd4mi`,
