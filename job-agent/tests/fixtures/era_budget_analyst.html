@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+	<head>
+
+		<title>Seeker - Vacancy - Detail Overview</title>
+
+		<meta charset="utf-8">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<link rel="icon" type="image/x-icon" href="/dos-era/images/favicon.ico">		
+		<meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+		<meta http-equiv="cache-control" content="max-age=0, no-store, no-cache, must-revalidate"/>
+		<meta http-equiv="pragma" content="no-cache"/>
+		<meta http-equiv="expires" content="-1"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<!-- Default boostrap_seeker.ftl -->
+
+    <link href="/dos-era/dev_ux/css/seeker-bootstrap.css" rel="stylesheet" type="text/css" />
+    <link href="/static/dosera/default/web/dev_ux/css/seeker-bootstrap-custom.css" rel="stylesheet" type="text/css" />
+
+		<script type="text/javascript" src="/dos-era/js/hcm.js"></script>
+		<script type="text/javascript" src="/dos-era/js/session.js"></script>
+		<script type="text/javascript" src="/dos-era/mgs_resources/js/libs/jquery-3.6.0.min.js"></script>
+		<script type="text/javascript" src="/dos-era/js/jquery.alerts.js"></script>
+		<script type="text/javascript" src="/dos-era/js/jquery.ui.draggable.js"></script>
+    <script type="text/javascript" src="/dos-era/dev_ux/css/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="/dos-era/js/closing.js"></script>
+
+		<!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+		<!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+		<!--[if lt IE 9]>
+			<script src="/dos-era/libs/html5shiv.min.js"></script>
+			<script src="/dos-era/libs/respond.min.js"></script>
+		<![endif]-->
+		<!--[if lt IE 10]>
+			<script src="/dos-era/libs/excanvas.min.js"></script>
+		<![endif]-->
+    <!-- Fallback for disabled font download -->
+<link href="/dos-era/font/fontMonster.css" rel="stylesheet" type="text/css">
+<!--[if lte IE 8]>
+<link rel="stylesheet" href="/dos-era/font/icons-sprite.css"/>
+<link rel="stylesheet" href="/dos-era/font/tinymce-icons-sprite.css"/>
+<![endif]-->
+<style>
+  @font-face {
+    font-family: "fontSpy";
+    font-style: normal;
+    font-weight: normal;
+    src:  url('/dos-era/font/fontSpy.eot');
+    src:  url('/dos-era/font/fontSpy.eot?#iefix') format('embedded-opentype'),
+    url('/dos-era/font/fontSpy.woff') format('woff'),
+    url('/dos-era/font/fontSpy.ttf') format('truetype'),
+    url('/dos-era/font/fontSpy.svg') format('svg');
+  }
+  @font-face {
+    font-family: 'Nunito Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 1000;
+    src: url('/dos-era/font/nunito-latin-wght-normal.woff2') format('woff2-variations');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  }
+  @font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 400;
+    src:  url('/dos-era/font/nunito-latin-400-normal.woff2') format('woff2');
+  }
+</style>
+<script type="text/javascript" src="/dos-era/font/fontSpy.js"></script>
+<script type="text/javascript">
+  $(document).ready(function(){
+    $('body').addClass('webfont-disabled');
+    fontSpy('fontSpy', {
+      failure: function() {
+        $('head').append('<link rel="stylesheet" href="/dos-era/font/icons-sprite.css"/>');
+        $('head').append('<link rel="stylesheet" href="/dos-era/font/tinymce-icons-sprite.css"/>');
+      },
+      success: function() {
+        $('body').removeClass('webfont-disabled');
+      }
+    });
+  })
+</script>
+
+
+		<script type="text/javascript">
+			$(document).ready(function(){
+					$("#headerAlert").empty();
+
+          $('#password-toggle-icon').on('click keypress', function(){
+              $(this).toggleClass('icon-eye').toggleClass('icon-eye-blocked');
+              var curState = $('#userpass').prop('type');
+              if(curState=='text'){
+                  $('#userpass').prop('type', 'password');
+              }else{
+                  $('#userpass').prop('type', 'text');
+              }
+          });
+			});
+		</script>
+		<script>
+	        var isNewOBMode = false;
+		</script>
+
+	   	 	<script type="text/javascript" src="/dos-era/js/auth/multi-factor-auth.js"></script>
+		<script type="text/javascript">
+
+      		function addErrorMessage(errorMsg) {
+						$("#loginError").empty();
+						$("#loginError").attr('aria-live', "assertive ");
+						var html = ' <span style="color: red;">Your login attempt was not successful.<br>Reason:&nbsp;'
+						if (errorMsg == 'invalid') {
+							html += 'The Email address and/or password was invalid. Please try again.</span>';
+						} else if (errorMsg == 'locked') {
+							html += 'Your login attempt was not successful. The e-mail address and/or password is invalid. Please try again or contact your Agency representative. </span>';
+						} else if (errorMsg == 'totp') {
+							html += 'The Verification Code is invalid. Please try again. </span>';
+						}
+
+						$('#loginError').append(html);
+
+					}
+		 </script>
+
+
+  
+	<meta name="pageName" content="vacancyDetail"/>
+	
+    <style>
+        .dl-horizontal dt {
+            white-space:normal !important;
+        }
+		.dl-horizontal dd {
+            min-height: 20px;
+        }
+    </style>
+
+	
+<script type='text/javascript'>
+//<![CDATA[
+  
+  /*
+   * Safe in case script gets added multiple time to the page for some reason
+   */
+  if (typeof yourvar == 'originalWindowOpen' || 
+   window['originalWindowOpen'] == undefined || 
+   window['originalWindowOpen'] == void 0 
+  ){ 
+    /*
+     * Globl _ref token definition
+     */
+    window['_ref']='cu8wdk13pt0';
+    /*
+     * Adding the _ref token to the url
+     */
+    function addRefToUrl(url){
+      var url=''+url;
+      if(url == ''){
+          return url;
+      }
+      if(typeof isInternalDomainUrl == 'function'){
+        if(!isInternalDomainUrl(url)){
+          return url;
+        }
+      }
+      var firstQuestionIndex=url.indexOf('?');
+      if(firstQuestionIndex==-1){
+        var hashIndex = url.indexOf('#');
+        if(hashIndex==-1){
+          return url+'?_ref=cu8wdk13pt0';
+        }else{
+          return url.substring(0,hashIndex)+'?_ref=cu8wdk13pt0'+url.substring(hashIndex,url.length);
+        }
+      }else{
+        var front;
+        var back;
+        var refIndex = url.indexOf('_ref=', firstQuestionIndex);
+        if(refIndex!=-1){
+          var refEnd = url.indexOf('&', refIndex+5);
+          if(refEnd==-1){
+            refEnd = url.indexOf('#', refIndex+5);
+            if(refEnd==-1){
+              refEnd = url.length;
+            }
+          }
+          front = url.substring(0, refIndex);
+          back = url.substring(refEnd, url.length);
+          if(back.length>0 && back.charAt(0)=='&'){
+            back = back.substring(1, back.length);
+          }
+        }else{
+          front = url.substring(0, firstQuestionIndex+1);
+          back = url.substring(firstQuestionIndex+1, url.length);
+        }
+        if(back.length==0){
+          return front+'_ref=cu8wdk13pt0';
+        }else if(back.charAt(0)=='#'){
+          return front+'_ref=cu8wdk13pt0'+back;
+        }else if(url.indexOf('&amp;',firstQuestionIndex)!=-1){
+          return front+'_ref=cu8wdk13pt0&amp;'+back;
+        }else{
+          return front+'_ref=cu8wdk13pt0&'+back;
+        }
+      }
+    }
+    /*
+     * Overriding the default window.open functionality to add the _ref token
+     */
+    var originalWindowOpen = window.open;
+    window.open = function(url, windowName, windowFeatures){
+      return originalWindowOpen(addRefToUrl(url), windowName, windowFeatures);
+    }
+  }
+    /*
+     * Only internal domain urls will receive the CSRF token
+     */
+    function isInternalDomainUrl(url){
+      url = url.toLowerCase();
+      if(url.indexOf('http://')==-1 && url.indexOf('https://')==-1){
+        return true;
+      }
+      var serverStart = url.indexOf('://') + '://'.length;
+      var portColonIndex = url.indexOf(':', serverStart);
+      var backslashIndex = url.indexOf('\\', serverStart);
+      var slashIndex = url.indexOf('/', serverStart);
+      var serverEnd;
+      if(portColonIndex!=-1 || backslashIndex!=-1 || slashIndex!=-1){
+        if(portColonIndex==-1){portColonIndex=url.length;}
+        if(backslashIndex==-1){backslashIndex=url.length;}
+        if(slashIndex==-1){slashIndex=url.length;}
+        serverEnd = Math.min(portColonIndex, backslashIndex, slashIndex);
+      }else{
+        serverEnd = url.length;
+      }
+      var serverStr = url.substring(serverStart, serverEnd);
+      if(serverStr == 'localhost' || serverStr == '127.0.0.1'){
+        return true;
+      }
+      var allowedDomainSuffixes = ['monster.com', 'quickhire.com', 'state.gov'];
+      for(var i=0;i<allowedDomainSuffixes.length;i++){
+        var allowedDomainSuffix = allowedDomainSuffixes[i];
+        if(serverStr==allowedDomainSuffix){
+          return true
+        }
+        if(serverStr.length > allowedDomainSuffix.length){
+          if(serverStr.indexOf('.'+allowedDomainSuffix, serverStr.length-allowedDomainSuffix.length-1) != -1){
+            return true;
+          }
+        }
+      }
+      return false;    }
+
+
+  
+//]]>
+</script>
+
+<script type="text/javascript">
+  //<![CDATA[
+   $( document ).ready(function() {
+     document.cookie="pageTitle="+encodeURIComponent($(document).attr('title')) +"; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/dos-era;"; //delete cookie first
+     document.cookie="pageTitle="+encodeURIComponent($(document).attr('title')) +"; path=/dos-era;secure;"; //then add cookie back
+   });
+  //]]>
+</script>
+
+</head>
+	<body onLoad="setClosingCountDown(1074917)">
+		<!-- Javascript disabled alert -->
+		<section role="dialog" class="gutter-none" id="headerAlert">
+			<div class="alert alert-warning alert-illustrated alert-header">
+				<strong>Warning: </strong> Javascript is disabled. The application may not work properly for you.
+				Please enable Javascript and reload the page to continue.
+			</div>
+		</section>
+		<!-- /Javascript disabled alert -->
+		<a href="#contentStart" class="sr-only sr-only-focusable skip-link">Skip to main content</a>
+		<div class="application-container">
+			<header>
+				<section>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12 no-padding">
+
+            <div class="logo col-xs-9 col-sm-9 col-md-12">
+                   <div class="h1">
+                        <a target="dos" href="http://www.state.gov/?_ref=cu8wdk13pt0" title="U.S. Department Of State DIPLOMACY IN ACTION">U.S. Department Of State
+                            <span>DIPLOMACY IN ACTION</span>
+                        </a>
+                    <h1 class="sr-only">U.S. Department Of State DIPLOMACY IN ACTION</h1>
+                   </div>
+            </div>
+            
+            <div class="container-fluid col-sm-3 col-md-12">
+            </div>
+
+
+
+
+
+    </div>
+
+</div>
+
+				</section>
+			</header>
+
+
+
+	        	<div class="label-info">
+	        		<div class="h2">Bolivia</div>
+	        	</div>
+
+
+			<nav role="complementary" class="navbar-breadcrumbs">
+
+                <div class="p-2 clearfix justify-content-between">
+                    <ol class="nav navbar-nav navbar-right float-right">
+								<li>
+										<a href="/dos-era/login.hms?_ref=cu8wdk13pt0"  class="loginModal">Login</a>
+                                </li>
+                        </ol>
+
+					</div>
+			</nav>
+
+			<main>
+				<a name="contentStart" id="contentStart" tabindex="-1" ></a>
+
+				
+
+	<h1 class="page-header">Vacancy Details</h1>
+
+
+<form id="vacancyDetail" name="vacancyDetail" action="vacancyDetail/vacancyDetail.hms" method="post"><input type='hidden' name='_ref' value='cu8wdk13pt0' />
+
+  
+
+
+	<div class="text-center mb-2 mt-3" >
+
+						<a class="btn btn-primary mb-3 loginModal" href="/dos-era/vacancy/editVacancy.hms?_ref=cu8wdk13pt0&amp;orgId=162&amp;jnum=79606">
+					Apply to this Vacancy</a>
+
+        	<a class="btn btn-basic mb-3" href="/dos-era/vacancy/viewEligibilityQuestions.hms?_ref=cu8wdk13pt0&amp;orgId=162&amp;jnum=79606&amp;returnToSearch=true">View Eligibility Questions</a>
+
+        	<a class="btn btn-basic mb-3" href="/dos-era/vacancy/viewForm.hms?_ref=cu8wdk13pt0&amp;orgId=162&amp;jnum=79606&amp;returnToSearch=true">View Education and Experience</a>
+
+		<a class="btn btn-basic mb-3" href="/dos-era/vacancy/viewVacancyQuestions.hms?_ref=cu8wdk13pt0&amp;orgId=162&amp;jnum=79606&amp;returnToSearch=true">View Vacancy Questions</a>
+
+			<a class="btn btn-basic mb-3 loginModal" href="/dos-era/vacancy/emailVacancyToAFriend!input.hms?_ref=cu8wdk13pt0&amp;orgId=162&amp;jnum=79606&amp;returnToSearch=true">Email to A Friend</a>
+		<a class="btn btn-basic mb-3" href="/dos-era/vacancy/preview!printVacancy.hms?_ref=cu8wdk13pt0&amp;orgId=162&amp;jnum=79606&amp;returnToSearch=true&amp;popup=true" target="_blank">Print Vacancy</a>
+	</div>
+
+  <nav>
+      <ul class="nav justify-content-center" id="toplinks">
+          <li class="nav-item"><a class="sectionRef nav-link" href="#overview">Overview</a></li>
+          <li class="nav-item"><a class="sectionRef nav-link" href="#duties">Duties</a></li>
+          <li class="nav-item"><a class="sectionRef nav-link" href="#qualifications">Qualifications &amp; Evaluations</a></li>
+          <li class="nav-item"><a class="sectionRef nav-link" href="#benefits">Benefits &amp; Other Info</a></li>
+          <li class="nav-item"><a class="sectionRef nav-link" href="#howtoapply">How to Apply</a></li>
+      </ul>
+  </nav>
+
+	<section>
+		<h2 class="h3">About</h2>
+
+		<div class="row">
+            <div id="vacancy_logo" class="col-xs-12 col-md-3 text-center float-right order-12">
+                <div class="department-logo" aria-hidden="true" style="background-image:url('/dos-era/images/deptlogo.gif')"></div>
+            </div>
+			<div class="col-xs-12 col-md-9">
+
+				<dl class="dl-horizontal">
+					<dt>Announcement Number:</dt>
+					<dd>La Paz-2027-03-RA</dd>
+
+					<dt>Hiring Agency:</dt>
+					<dd>Embassy La Paz</dd>
+
+					<dt>Position Title:</dt>
+					<dd>Budget Analyst  - (Open to All applicants/All Sources)</dd>
+
+					<dt>Open Period:</dt>
+					<dd>
+12/04/2026							-
+12/18/2026            <span class="help-block">Format MM/DD/YYYY</span>
+					</dd>
+						<dt>Vacancy Time Zone:</dt>
+						<dd>GMT-4</dd>
+					<dt>Series/Grade:</dt>
+					<dd>LE - 0405 8</dd>
+
+					<dt>Salary:</dt>
+					<dd>
+		BOB $b208,377
+			
+/Per Year
+
+
+					</dd>
+					
+					<dt>Work Schedule:</dt>
+                    <dd>Full-time - Irregular ScheduleFull time, 40 hours per week
+                    </dd>
+
+					<dt>Promotion Potential:</dt>
+					<dd>LE-8</dd>
+
+					</dl>
+				</div>
+
+			</div>
+    <div class="row">
+            <div class="col-xs-12 col-md-12">
+
+                <dl class="dl-horizontal">
+
+					<dt>Duty Location(s):</dt>
+					<dd>
+                                    <div class="row">
+                                    <div class="col-lg-4 col-sm-12 col-xs-12 col-padding-right">
+                                        <div class="row">
+
+                                            <div  class="col-lg-2 col-sm-1 col-xs-12 text-md-end col-padding-right">
+                                                    <strong><span class="text-right">1</span></strong>
+                                            </div>
+
+                                            <div class="col-lg-1 col-sm-1 col-xs-12 col-padding-right text-left">
+                                                    in
+                                            </div>
+
+                                            <div style="overflow-wrap:break-word;"  class="col-lg-9 col-sm-6 col-xs-12">
+																							
+                                                
+                                                    La Paz, BL
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+					</dd>
+					
+					<dt>Telework Eligible:</dt>
+					<dd>
+									No
+					</dd>
+
+					<dt>For More Info:</dt>
+					<dd>
+						<address>
+							<span class="fm icon-user" aria-hidden="true"></span> HR Section<br/>
+							<span class="fm icon-phone" aria-hidden="true"></span> 591 2 216-8000<br/>
+							<span class="fm icon-vcard" aria-hidden="true"></span> vacancias@state.gov
+						</address>
+					</dd>
+				</dl>
+
+			</div>
+
+
+		</div>
+
+	</section>
+
+ 
+
+		<section>
+			<h2 id="overview" class="h3">Overview</h2>
+
+			<dl class="dl-horizontal">
+                <dt>Hiring Path:</dt>
+                <dd>
+                      &#8226; Open to the public<br />
+								</dd>
+                <dt>
+						Who May Apply/Clarification From the Agency:
+				</dt>
+                <dd>This position is open to:<br/>• &nbsp;All candidates/All sources<br/><br/>For USEFM - FP grade is FP-6. &nbsp;Actual FP salary authorized by Washington D.C.</dd>
+
+				<dt>Security Clearance Required:</dt>
+				<dd>Public Trust - Background Investigation</dd>
+
+        <dt>Appointment Type </dt>
+        <dd>Permanent</dd>
+
+            <dt>Appointment Type Details:</dt>
+            <dd>Indefinite subject to successful completion of probationary period</dd>
+
+					<dt>Marketing Statement:</dt>
+					<dd><p class="MsoNormal" style="margin-left: .25in;"><span style="mso-bidi-font-size: 14.0pt; line-height: 115%;">We encourage you to review the 8 Qualities of Overseas Employees: </span></p><br/><p class="MsoListParagraph" style="margin-left: 1.0in; mso-add-space: auto; text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Composure &amp; Integrity:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Stay calm, effective, and honest under pressure. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Cultural Adaptability:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Collaborate respectfully across cultures, races, and backgrounds. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Change &amp; Initiative:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Embrace new challenges and take pride in completing assignments to high standards. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Experience &amp; Motivation:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Bring proven skills and a strong drive to support our mission. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Information Integration &amp; Resourcefulness:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Apply guidelines quickly to solve complex problems efficiently. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Tactfulness:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Communicate professionally and respectfully as a representative of our diplomatic mission. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Planning &amp; Organizing:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Prioritize workloads strategically to maximize operational efficiency. </span></p><br/><p class="MsoNormal" style="text-indent: -.25in; line-height: normal; mso-list: l0 level1 lfo1; tab-stops: list 1.0in; margin: 0in 0in 8.0pt 1.0in;"><!-- [if !supportLists]--><span style="font-size: 10.0pt; mso-bidi-font-size: 14.0pt; font-family: Symbol; mso-fareast-font-family: Symbol; mso-bidi-font-family: Symbol;"><span style="mso-list: Ignore;">&middot;<span style="font: 7.0pt 'Times New Roman';">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]--><strong><span style="mso-bidi-font-size: 14.0pt;">Working with Others:</span></strong><span style="mso-bidi-font-size: 14.0pt;"> Foster positive, cooperative relationships as a dedicated team player. </span></p><br/><p class="MsoNormal">&nbsp;</p><br/><p class="MsoNormal"><strong><span style="mso-bidi-font-size: 14.0pt; line-height: 115%;">EQUAL EMPLOYMENT OPPORTUNITY (EEO):</span></strong><span style="mso-bidi-font-size: 14.0pt; line-height: 115%;"> The U.S. Mission provides equal opportunity and fair and equitable treatment in employment to all people without regard to race, color, religion, sex, national origin, age (40 years or older); disability; genetic information;&nbsp;or&nbsp;pregnancy, childbirth, or related medical conditions.</span></p></dd>
+
+				<dt>Summary:</dt>
+				<dd><p>The U.S. Mission in Bolivia is seeking eligible and qualified applicants for the Budget Analyst position in the Financial Management Office.</p></dd>
+
+				<dt>Supervisory Position:</dt>
+				<dd>No</dd>
+
+					<dt>Relocation Expenses Reimbursed:</dt>
+					<dd>
+							<span class="text-danger">No</span>
+					</dd>
+
+			</dl>
+
+
+
+			<div class="text-right">
+				<a href="#toplinks">Back to top</a>
+			</div>
+		</section>
+
+		<section>
+            <h2 class="h3" id="duties">Duties</h2>
+            <p><p><span lang="EN-GB">Responsible for the management of the organization's finances and/or budget(s) - will provide full financial services for Program, Representation, PD, DS-Non ICASS, DAO, MRV, MSG and Gift Funds allotments. This includes financial analysis and planning, budget preparation, and Mid-Year and End-of Year reviews. Responsible for maintaining official allotment accounting records and preparation of financial reports including spending tracking and unliquidated obligations reports. Serves as back-up for any fund required when needed. Conducts monthly and quarterly reviews of all unliquidated balances to determine the validity of the open obligations to comply with regulations. Prepares weekly status of funds reports by individual functions and sub-objects, accounts, expenditure analysis, forecasting to exercise sound control over funds. Monitors expenditure against targets or budget; verifies availability of funds; informs budget holders or account holders of status (i.e., actual spending against target/budget and potential problem areas); reviews financial documents for completeness and adherence to rules/guidance. Reviews all obligations for substance in accordance with regulations, verifies fund availability and enters all financial transaction from a variety of audited documents (e.g., contracts, purchase orders, travel orders) into RFMS. Processes all the purchase orders and petty cash payments under the incumbent&rsquo;s purview through ILMS. Enters data into the RFMS system for vendor codes (sensitive bank information</span></p><br/><p>&nbsp;</p><br/><p>&nbsp;</p><br/><p>&nbsp;</p></p>
+            <div class="text-right">
+                <a href="#toplinks">Back to top</a>
+            </div>
+		</section>
+
+		<section>
+			<h2 class="h3" id="qualifications">Qualifications and Evaluations</h2>
+
+			<dl class="dl-horizontal">
+            <dt>Requirements:</dt>
+            <dd><p>All selected candidates must be able to obtain and hold a:&nbsp;</p><br/><ul><br/><li>Security Certification;&nbsp;</li><br/></ul><br/><p>All <strong>selected candidates</strong> will be subject to a background investigation.</p><br/><p><br>Selected candidate must be able to begin working within a reasonable period of time 4 weeks upon receipt of agency authorization and/or clearances/certifications or their candidacy may end.<br><br></p></dd>
+				<dt>Education Requirements:</dt>
+				<dd><p>A Bachelor&rsquo;s degree in business administration, accounting, finance, economics, or management is required</p><br/><p class="MsoNormal"><strong><span style="color: #843fa1;">Please address this factor in your ERA application under Education.</span></strong></p></dd>
+
+				<dt>Evaluations:</dt>
+				<dd><p><span style="color: black;">You will be evaluated against the qualifications and requirements in this vacancy announcement.&nbsp;<br>You may be asked to complete a pre-employment language or skills test (any skill that is described in the Vacancy Announcement).<br>You must complete the application form in English and provide the required documents to support your application.</span></p><br/><p><span style="color: black;">Your application must address all the position qualifications and requirements including education, experience, language, and any knowledge/skills/abilities listed.&nbsp; If you fail to submit a complete application and support documents, then your application may be disqualified for this position.&nbsp;&nbsp;</span></p></dd>
+
+				<dt>Qualifications:</dt>
+				<dd><p class="MsoNormal" style="margin-bottom: 0in;"><strong>Experience:</strong></p><br/><p>A minimum of two (2) years of experience in a finance or budget environment, performing work related to budgeting,&nbsp;analysis, accounting, and/or bookkeeping is require</p><br/><p class="MsoNormal"><strong><span style="color: #843fa1;">Please address this factor in your ERA application under Major Duties and Responsibilities.</span></strong></p><br/><p class="MsoNormal" style="margin-bottom: 0in;"><strong>Language:</strong></p><br/><p>English: Fluent; speaking, reading &amp; writing</p><br/><p>Spanish: Fluent; speaking, reading &amp; writing</p><br/><p class="MsoNormal"><strong><span style="color: #843fa1;">Please address this language requirement in your ERA application.</span></strong></p><br/><p class="MsoNormal" style="margin-bottom: 0in;"><strong>Skills And Abilities:</strong></p><br/><p>Must possess a well-developed interpersonal skill and be able to cultivate a good team working environment. Must be able to communicate clearly and fully understand directions. Must be proactive, task oriented and comply with due dates and procedures timing.</p><br/><p><strong>Job Knowledge:</strong></p><br/><p>Microsoft Office applications including advance knowledge of Excel (required).</p><br/><p>Position must have an extensive knowledge of finance, accounting procedures, and budgeting</p><br/><p class="MsoNormal"><strong><span style="color: #843fa1;">Please address this factor in your ERA application under Major Duties and Responsibilities.</span></strong></p></dd>
+			</dl>
+
+			<div class="text-right">
+				<a href="#toplinks">Back to top</a>
+			</div>
+		</section>
+
+		<section class="clearfix">
+			<h2 class="h3" id="benefits">Benefits and Other Info</h2>
+
+			<dl class="dl-horizontal">
+					<dt>Benefits:</dt>
+					<dd></dd>
+
+					<dt>Agency Benefits:</dt>
+					<dd><p><span style="color: black;">The U.S. Mission offers a competitive compensation and benefits package for local employees.&nbsp;</span></p><br/><p><span style="color: black;">For Eligible Family Member (EFM) applicants, benefits should be discussed with the HR Office. The pay plan is assigned by the HR Office and confirmed by Washington, D.C.&nbsp;</span></p></dd>
+
+				<dt>Other Information:</dt>
+				<dd><p class="MsoNormal">Eligible and qualified applicants receive a hiring preference in the order listed below: <span style="mso-spacerun: yes;">&nbsp;</span></p><br/><p class="MsoNormal" style="margin-left: .5in;">1. Appointment Eligible Family Member (AEFM) / U.S. citizen Eligible Family Member (USEFM) who is a preference-eligible U.S. Veteran*</p><br/><p class="MsoNormal" style="text-indent: .5in;">2. AEFM / USEFM</p><br/><p class="MsoNormal">Applicants must accurately describe their status in their application; failure to do so may result in a determination of ineligibility for a hiring preference.</p><br/><p class="MsoNormal">* IMPORTANT: Applicants who claim status as a preference-eligible U.S. Veteran must submit a copy of the most recent Member Copy Four (4) of the DD-214, Certificate of Release or Discharge from Active Duty, and, if applicable, a letter from the U.S. Department of Veterans Affairs. If claiming conditional eligibility for U.S. Veterans&rsquo; preference, applicants must&nbsp;submit&nbsp;proof of conditional eligibility.<span style="font-family: 'Arial',sans-serif;"> </span> U.S. Veterans<span style="mso-bidi-font-family: 'Open Sans';">&rsquo;</span> preference must be claimed on the application<span style="mso-bidi-font-family: 'Open Sans';">&nbsp;</span>to<span style="mso-bidi-font-family: 'Open Sans';">&nbsp;</span>be properly<span style="mso-bidi-font-family: 'Open Sans';">&nbsp;</span>taken into account.&nbsp;</p><br/><p class="MsoNormal">For complete definitions of AEFM, USEFM, EFM, Member of Household, etc., please visit the <a href="https://fam.state.gov/FAM/03FAM/03FAM7120.html?_ref=cu8wdk13pt0" target="_blank" rel="noopener">3 FAM 7210 Definitions</a>.</p><br/><p class="MsoNormal">&nbsp;</p><br/><p class="MsoNormal"><strong>Additional Employment Considerations</strong></p><br/><p class="MsoNormal">The following apply to EFMs, USEFMs, and AEFMs only:<br>An EFM employed on a PSA or FMA with a regular work schedule (full-time or part-time) is subject to the New Employee 90-Day Application Limitation and must work 90 calendar days in the current position before applying for other positions advertised at the Mission.&nbsp;<br>An EFM employed on a temporary PSA or Temporary Appointment (TEMP) with an intermittent work schedule is not subject to the New Employee 90-Day Application Limitation and may apply for advertised Mission vacancies at any time.</p><br/><p class="MsoNormal">The following apply to Locally Employed staff only:<br>Current employees serving a probationary period are not eligible.<br>Current employees with an Overall Summary Rating of Needs Improvement, Unsatisfactory, or an MBC score of less than 100 points on their most recent Employee Performance Report are not eligible.</p><br/><p class="MsoNormal">The following apply to all candidates:<br>Candidates who have already accepted a conditional offer of employment may NOT be extended a second conditional offer of employment unless and until they withdraw their candidacy for the first position in writing.</p></dd>
+			</dl>
+
+			<div class="text-right">
+				<a href="#toplinks">Back to top</a>
+			</div>
+		</section>
+
+		<section>
+			<h2 class="h3" id="howtoapply">How to Apply</h2>
+
+			<dl class="dl-horizontal">
+				<dt>How to Apply:</dt>
+				<dd><p>Click the &ldquo;Apply to This Vacancy&rdquo; button at the top of the page to begin your application. &nbsp;For an instructional video on how to apply click <a href="https://youtu.be/DzPwlRnDHBg">here</a>.&nbsp;</p><br/><p>Please address all relevant experience, education, language skills (including English), and job related skills or requirements in your application.</p><br/><p>You may edit your application any time before the vacancy closing date. If you fail to submit a complete application by&nbsp;the vacancy closing date of this vacancy, then your application may be disqualified for this position.</p><br/><p>For a copy of the complete position description, please contact the HR Office at vacancias@state.gov.</p><br/><p>To request a reasonable accommodation, please contact the HR Office at vacancias@state.gov</p><br/><p>&nbsp;</p></dd>
+
+				<dt>Required Documents:</dt>
+				<dd><p><strong><u>Required Documents</u>:</strong></p><br/><p><em><span style="color: #843fa1;">Please upload <strong>all applicable documents </strong>to your application. If you fail to submit a complete application, then your application may be disqualified for this position.</span><br><br></em><strong>All Applicants:</strong></p><br/><ul><br/><li>Bachelor's degree- upload in the " University Degree" section</li><br/><li>Employment verifications from previous employers that support described job experience in you application form (upload in the "Reference/Certification/Other Document" sections)<br><br></li><br/></ul><br/><p><strong>In addition, <span style="color: #ba372a;">ONLY for Eligible Family Member (EFM) Applicants</span> must submit:</strong></p><br/><ul><br/><li>Copy of Sponsor's Travel Orders/Assignment Notification (or equivalent)</li><br/><li>Passport copy</li><br/><li>DD-214 - Member Copy 4, Letter from Veterans&rsquo; Affairs, or other supporting documentation (if applicable)</li><br/><li>SF-50 (if applicable)</li><br/></ul></dd>
+
+				<dt>Next Steps:</dt>
+				<dd><p>The HR Office will contact&nbsp;<strong>ONLY</strong> successful applicants via email.&nbsp; For more information on applying for jobs or employment with us, please visit the <a href="https://bo.usembassy.gov/embassy/jobs/" rel="noreferrer">U.S. Mission website</a>&nbsp;or follow us at Embassy <a href="http://www.facebook.com/usdos.bolivia" rel="noreferrer">Facebook page</a> and/or <a href="https://instagram.com/usembassybolivia/" rel="noreferrer">Instagram page</a></p><br/><p>Thank you for your application and your interest in working with us.</p></dd>
+			</dl>
+
+			<div class="text-right">
+				<a href="#toplinks">Back to top</a>
+			</div>
+		</section>
+
+</form>
+
+
+
+			</main>
+
+		  <footer>
+				<div class="row sk-footer">
+					<div class="col-xs-12">
+<div class="row sk-footer-text">
+    <div class="col-xs-12 col-sm-8 col-md-8">
+		      </div>
+    <div class="col-xs-12 col-sm-4 col-md-4">
+    </div>
+</div>
+					</div>
+				</div>
+			</footer>
+		</div>
+
+		<div class="modal fade" id="loginModal" tabindex="-1" role="dialog"  aria-hidden="true" tabindex="-1" aria-labelledby="myLoginModalLabel">
+		      <div class="modal-dialog">
+		        <div class="modal-content">
+		        	<div class="modal-header">
+		                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+		                    <span aria-hidden="true">×</span>
+		                </button>
+
+		            </div>
+		        	 <div class="modal-body">
+
+<link rel="stylesheet" href="/dos-era/dev_ux/fonts/fontUltimate.css"/>
+<style type="text/css">
+		#password-toggle-icon {
+			line-height: 40px;
+			cursor: pointer;
+			pointer-events: all;
+		}
+</style>
+
+<form id="login" name="login" action="/dos-era/j_security_check.hms" method="post" class="form-horizontal row" autocomplete="off"><input type='hidden' name='_ref' value='cu8wdk13pt0' />
+	<div class="border-thin-right top col-md-6">
+
+		<div role="alert" id="multiFactorMessage" hidden class="alert alert-success">
+We have sent you an email with instructions on how to reset your 2-Step Verification. Please check your email.		</div>
+
+	 	<h1 class="text-left" id="myLoginModalLabel">Login</h1>
+
+		<div class="mt-5" id="loginError">
+
+		</div>
+
+<div id="uidPassDiv" class="row">
+	<div class="input-group mt-4 col-md-12 input-inner-icon-prepend">
+		<label class="sr-only" id="sizing-addon2" for="userid">Enter Email</label>
+		<input id="userid" name="j_username" type="text" class="form-control" placeholder="Email"  value="">
+        <i class="fm icon-envelope ml-3"></i>
+	</div>
+	<div class="row-spacer spacer-small"></div>
+	<div class="input-group mt-2 col-md-12 input-inner-icon-prepend">
+		<label class="sr-only" id="sizing-addon3" for="userpass">Enter Your Password</label>
+		<input id="userpass" name="j_password" type="password" class="form-control" placeholder="Password" autocomplete="off">
+        <i class="fm icon-key ml-3"></i>
+	</div>
+</div>
+<div class="row">
+    <div id="fpDiv" class="input-group my-2 col-md-10">
+        <a href="/dos-era/forgotpassword/enterEmail!input.hms?_ref=cu8wdk13pt0&amp;registrationSrc=login.ftl" class="btn-block">Forgot Password?</a>
+    </div>
+</div>
+
+		<div id="codeDiv" class="mt-2 mb-3" style="display:none;">
+		  <div class="row">
+			  <div class="mt-2 col-md-10">
+				  <h2>Authenticate</h2>
+			  </div>
+		  </div>
+		  <div class="row">
+			<div class="input-group col-12 input-inner-icon-prepend">
+				  <label class="input-group-prepend" id="sizing-addon4" for="code">
+					<span class="accessible-content">Please enter the code from your authenticator.</span>
+				  </label>
+				  <input id="code" name="code" type="text" class="form-control" placeholder="Authentication Code" aria-describedby="sizing-addon4" autocomplete="off">
+				<i class="fu ico-shield ml-3 fm"></i>
+			</div>
+		  </div>
+		</div>
+		<div class="row">
+            <div class="mt-2 col-md-10">
+                <input id="loginSubmit" type="submit" class="btn btn-primary " value="Login" name="login" alt="Login"/>
+            </div>
+		</div>
+
+	<div id="lostCodeDiv" style="display:none" class="input-group mt-2 col-md-10">
+        <p><b>Having Trouble?</b></p>
+        <p>We can reset your 2-Step verification using the email address we have on file.</p>
+        <a href="#!" id="lostCode" class="btn-block">Send Email</a>
+    </div>
+    
+	</div>
+
+	<div class=" col-md-6">
+		<div class="row-spacer spacer-large"></div>
+		<div class="row-spacer spacer-large"></div>
+		<div class="row-spacer spacer-large"></div>
+		<div class="row-spacer spacer-large"></div>
+		<div class="col-md-13 text-center">
+			<div class="card-title ">Don't have an account yet?</div>
+				<div class="row-spacer spacer-small"></div>
+					<a class="btn btn-basic " href="/dos-era/accountcreation/registration.hms?_ref=cu8wdk13pt0&amp;registrationSrc=login.ftl">Create Account</a>
+
+		</div>
+	</div>
+
+	<div class="row-spacer spacer-large"></div>
+						<div class="row-spacer spacer-large"></div>
+						<div class="col-md-13">
+
+<p>TERMS AND CONDITIONS<br/><br/>By creating an account (login and password), I understand and expressly consent to the following:<ul><li>The information that I provide while filling out this online employment application form and completing the application process, including possibly sensitive data, will be transferred online, stored, and processed on a server in the United States of America.  This information may or may not be provided the same level of data protection as provided in my home country.</li><BR><li>The information that I provide will be retained and destroyed in accordance with U.S. Department of State record retention policies and procedures.</li><BR><li>The information that I provide will be reviewed and used for official purposes by the government of the United States of America.</li><BR><li>All data transfers via the internet are not 100% secure and there might be some security vulnerabilities.</li><BR><li>I may decide not to consent to these terms, but, if I do not consent to all of these terms, then I agree not to proceed with creating an account or moving forward with filling out the application, and I understand that I will not be considered for hiring.</li><BR></ul><br /> OMB APPROVAL NO. 1405-0189 <br />EXPIRES: 09/30/2029 <br />ESTIMATED BURDEN: 15 minutes <br /><br /> <br />PRIVACY AND PAPERWORK REDUCTION ACT STATEMENTS (For U.S. Citizens and Legal Permanent Residents of the U.S.) <br /> <br />AUTHORITIES - The information is sought pursuant to The Foreign Service Act of 1980, as amended, and 22 U.S.C. 2669(c).  Your social security number (SSN) maybe used to confirm the identity and employment eligibility of the individual, pursuant to Executive Order 9397, as amended. <br /> <br />PURPOSE - The information solicited on this form will be used to establish your eligibility and qualifications for job vacancies at U.S. Missions. <br /> <br />ROUTINE USES - The information may be shared with other federal agencies to the extent relevant and necessary for that agency to make employment decisions and to a Congressional Office in response to your written request.  More information on Routine Uses can be found in System of Records Notices State-31, Human Resource Records, and OPM/GOVT-5, Recruiting, Examining, and Placement Records. <br /> <br />DISCLOSURE - Disclosure of this information, including your social security number, is voluntary.  Failure to provide the requested information may result in your application not receiving full consideration or being delayed for consideration. <br /> <br />BURDEN - Public reporting burden for this collection of information is estimated to average one (1) hour per response, including time required for searching existing data sources, gathering the necessary documentation, providing the information and/or documents required, and reviewing the final collection.  You do not have to supply this information unless this collection displays a currently valid OMB control number.  If you have comments on the accuracy of this burden estimate and/or recommendations for reducing it, please send them to: HR/OE, SA-22, 1800 G Street, NW, Washington, DC  20006. <br /> <br /></p> 
+</form>
+
+
+					   	</div>
+		     	</div>
+		      </div>
+		 </div>
+	</body>
+</html>

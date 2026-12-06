@@ -7,11 +7,11 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .models import Job
+from .models import Job, canon_url
 
 
 def url_key(url: str) -> str:
-    return re.sub(r"\?.*?(?=#cambio-|$)|#(?!cambio-).*$", "", url.strip().lower())
+    return canon_url(url)
 
 
 class Store:

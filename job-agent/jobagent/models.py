@@ -7,6 +7,24 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 
+# Parámetros de la URL que IDENTIFICAN la oferta (p. ej. el sistema ERA del Depto. de Estado usa ?jnum=79606).
+# El resto (utm_*, _ref, returnToSearch, sesión...) es ruido y se descarta.
+ID_PARAMS = ("jnum", "jobid", "job_id", "jid", "vacancyid", "reqid", "requisitionid", "opportunityid",
+             "postingid", "ajid", "id", "job", "codigo")
+
+
+def canon_url(url: str) -> str:
+    """URL canónica: minúsculas, sin fragmento (salvo #cambio-) y solo con los parámetros que identifican la oferta."""
+    u = url.strip().lower()
+    cambio = ""
+    m = re.search(r"#cambio-.*$", u)
+    if m:
+        cambio, u = m.group(0), u[: m.start()]
+    base, _, query = u.split("#", 1)[0].partition("?")
+    keep = sorted(q for q in query.split("&") if "=" in q and q.split("=", 1)[0] in ID_PARAMS)
+    return base + ("?" + "&".join(keep) if keep else "") + cambio
+
+
 def norm(text: str | None) -> str:
     """Minúsculas, sin tildes ni espacios repetidos: para comparar texto."""
     if not text:
@@ -47,8 +65,7 @@ class Job:
     @property
     def key(self) -> str:
         """Id estable por URL (sin query/fragmento)."""
-        base = re.sub(r"\?.*?(?=#cambio-|$)|#(?!cambio-).*$", "", self.url.strip().lower())
-        return hashlib.sha1(base.encode()).hexdigest()[:16]
+        return hashlib.sha1(canon_url(self.url).encode()).hexdigest()[:16]
 
     @property
     def fingerprint(self) -> str:

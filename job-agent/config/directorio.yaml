@@ -16,7 +16,7 @@ agregadores:   # una sola página que trae vacantes de MUCHOS empleadores en Bol
   - {nombre: "EY - vacantes Bolivia", prioridad: alta, verificado: si, empleo_url: "https://careers.ey.com/ey/search/?q=&locationsearch=Bolivia", link_pattern: "/ey/job/", org: "EY"}
 
 embajadas:   # 34 embajadas en La Paz según Wikipedia (nov-2026) + otras misiones
-  - {nombre: "Estados Unidos", prioridad: alta, verificado: si, empleo_url: "https://erajobs.state.gov/dos-era/bol/vacancysearch/searchVacancies.hms", nota: "Postulación por sistema ERA"}
+  - {nombre: "Estados Unidos", prioridad: alta, verificado: si, empleo_url: "https://erajobs.state.gov/dos-era/bol/vacancysearch/searchVacancies.hms", tipo: era_post, link_pattern: "jnum=", nota: "Postulación por sistema ERA (la lista sale por POST)"}
   - {nombre: "Unión Europea (Delegación)", prioridad: alta, verificado: si, empleo_url: "https://www.eeas.europa.eu/eeas/vacantes_es?s=159&f%5B0%5D=vacancy_site%3ABolivia", nota: "Agentes locales; piden francés o inglés B2"}
   - {nombre: "España", prioridad: alta, verificado: si, empleo_url: "https://www.exteriores.gob.es/Embajadas/lapaz/es/Embajada/Paginas/Ofertas-de-empleo.aspx"}
   - {nombre: "España (Consulado Santa Cruz)", prioridad: media, verificado: si, empleo_url: "https://www.exteriores.gob.es/Consulados/santacruzdelasierra/es/Consulado/Paginas/Ofertas-de-empleo.aspx"}

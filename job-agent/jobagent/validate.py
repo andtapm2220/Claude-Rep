@@ -35,6 +35,9 @@ NUM_DEADLINE = re.compile(
     r"(?:cierre|plazo|vence|vencimiento|hasta el|fecha l[ií]mite|deadline)[^0-9\n]{0,40}(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d)", re.I)
 
 
+# Sistema ERA del Depto. de Estado: "Open Period: 12/04/2026 - 12/18/2026" (formato MM/DD/AAAA)
+OPEN_PERIOD = re.compile(r"open period\s*:?\s*\d{1,2}/\d{1,2}/20\d\d\s*-?\s*(\d{1,2})/(\d{1,2})/(20\d\d)", re.I)
+
 # Solo "hace N días" / "N days ago" (no cualquier "5 días" del texto)
 AGO = re.compile(r"\bhace\s+\d+\s*(?:minutos?|horas?|d[ií]as?|semanas?)\b|\b\d+\s*(?:minutes?|hours?|days?|weeks?)\s+ago\b", re.I)
 
@@ -54,6 +57,11 @@ def deadlines_in(text: str) -> list[datetime]:
     if d:
         out.append(d)
     out += [x for x in (_en_date(m.group(1)) for m in EN_DEADLINE.finditer(text)) if x]
+    for m in OPEN_PERIOD.finditer(text):
+        try:
+            out.append(datetime(int(m.group(3)), int(m.group(1)), int(m.group(2)), 23, 59, tzinfo=BO))
+        except ValueError:
+            pass
     for m in NUM_DEADLINE.finditer(text):
         try:
             out.append(datetime(int(m.group(3)), int(m.group(2)), int(m.group(1)), 23, 59, tzinfo=BO))
