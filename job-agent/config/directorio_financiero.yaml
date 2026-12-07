@@ -9,6 +9,7 @@
 auditoras_y_calificadoras:
   - {nombre: 'Ernst & Young (Auditoría y Asesoría) Ltda.', prioridad: 'media', verificado: 'si', empleo_url: 'https://careers.ey.com/ey/search/?q=&locationsearch=Bolivia', link_pattern: '/job/[^?#]+/\d+/?$', max_new: 5, nota: 'plataforma successfactors'}
   - {nombre: 'Microfinanza Rating Bolivia Calificadora de Riesgo S.A.', prioridad: 'media', verificado: 'si', empleo_url: 'https://mf-rating.com/careers/', tipo: 'cambio'}
+  - {nombre: 'Deloitte Bolivia Ltda.', prioridad: 'alta', verificado: 'si', empleo_url: 'https://www.deloitte.com/latam/es/careers.html', tipo: 'cambio', nota: 'redescubierta 06-12-2026; página regional LatAm'}
 
 consultoras_de_seleccion:
   - {nombre: 'Ejecutivos Bolivia', prioridad: 'media', verificado: 'si', empleo_url: 'https://ejecutivosbolivia.com/', tipo: 'cambio'}
