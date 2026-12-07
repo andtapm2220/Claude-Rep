@@ -1,5 +1,6 @@
 anthropic>=2.10
 requests>=2.31
+curl_cffi>=0.7  # segundo intento para sitios que rechazan a requests (http.py)
 beautifulsoup4>=4.12
 pyyaml>=6.0
 pydantic>=2.6

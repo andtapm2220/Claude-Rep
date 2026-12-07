@@ -13,7 +13,7 @@ la semana. **Si se alcanza el límite a mitad de camino, no pasa nada**: todo lo
 pendiente queda para el lunes. Por eso hay que avanzar en orden de valor y guardar seguido. Usa los mismos datos fijos
 que `TAREA_DIARIA.md`.
 
-1. **Preparar:** `cd /home/user/Claude-Rep && git pull --ff-only origin claude/vigilant-archimedes-nvd4mi && cd job-agent`.
+1. **Preparar:** `cd /home/user/Claude-Rep && git pull --ff-only origin claude/vigilant-archimedes-nvd4mi && cd job-agent && pip install -q -r requirements.txt`.
    Después, `rm -f state/web_jobs.json state/pending.json state/scores.json`.
 2. **Leer** el CV desde Drive y `config/profile.yaml`.
 3. **Búsqueda amplia, en orden de prioridad:**

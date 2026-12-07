@@ -12,7 +12,7 @@ Objetivo: enterarse el mismo día de convocatorias nuevas, gastando poco del pla
 (aproximadamente un 10-20 % de la corrida de la mañana). Usa los mismos datos fijos que
 `TAREA_DIARIA.md` (repo, CV en Drive, planilla).
 
-1. `cd /home/user/Claude-Rep && git pull --ff-only origin claude/vigilant-archimedes-nvd4mi && cd job-agent`.
+1. `cd /home/user/Claude-Rep && git pull --ff-only origin claude/vigilant-archimedes-nvd4mi && cd job-agent && pip install -q -r requirements.txt`.
 2. **No hagas búsqueda web ni rotación.** Borra cualquier resto: `rm -f state/web_jobs.json state/pending.json state/scores.json`.
 3. `python -m jobagent collect --max 10 2>&1 | tail -2`. Solo fuentes gratuitas, con un tope de 10 candidatas.
 4. Si `candidatas` es 0, salta al paso 7 y no escribas informe.
