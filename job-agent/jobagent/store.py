@@ -61,5 +61,16 @@ class Store:
     def kv_set(self, k: str, v: str) -> None:
         self.db.execute("INSERT OR REPLACE INTO kv (k,v) VALUES (?,?)", (k, v))
 
+    def anteriores(self) -> dict[str, list[tuple[str, int | None]]]:
+        """Huella (organización|cargo) -> [(fecha en que se vio, puntaje)] de todo lo ya visto.
+        Sin organización no hay huella: un cargo genérico solo ("Analista financiero") no prueba nada."""
+        out: dict[str, list[tuple[str, int | None]]] = {}
+        for title, company, first_seen, score in self.db.execute(
+                "SELECT title, company, first_seen, score FROM jobs WHERE title<>'' AND company<>''"):
+            fp = Job(source="", url="", title=title, company=company).fingerprint
+            if fp.split("|")[0] and fp.split("|")[1]:
+                out.setdefault(fp, []).append(((first_seen or "")[:10], score))
+        return out
+
     def commit(self) -> None:
         self.db.commit()

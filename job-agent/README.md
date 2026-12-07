@@ -73,7 +73,12 @@ Todos los días, a las 07:43 (hora de Bolivia), el agente:
   cada renglón de la página y, si aparecen renglones nuevos que parecen una vacante, Claude ve solo esos renglones.
   La primera visita solo toma la foto. Las descargas van en paralelo (87 páginas en ~2 min).
 - **Salud:** `output/vigia_salud.md` lista las páginas que fallan 3 corridas seguidas o que no muestran convocatorias
-  hace 60 días (cambio de sistema); el domingo se arreglan hasta 3 (paso 6d).
+  hace 60 días (cambio de sistema); el domingo se arreglan hasta 3 (paso 6d). Desde el 08-12-2026 también avisa
+  las que **abren pero dejaron de traer ofertas** (3 corridas muy por debajo de su volumen típico: rediseño o página
+  de bloqueo) y las fuentes (LinkedIn, Computrabajo...) con 0 nuevas en 3 corridas. Historial en `jobs.db`
+  (kv `vigia_estado` → `hist`, kv `fuentes_volumen`). Idea tomada de jobtrawl.
+- **Republicadas:** `collect` marca `republicada:Nx desde <fecha>; puntaje anterior P` cuando una oferta nueva tiene la
+  misma organización y cargo que una ya vista (`Store.anteriores`, sin títulos genéricos tipo "Leer convocatoria").
 - **Filtro de título:** `titulos_propios` en `profile.yaml`. Si una convocatoria solo pide otras carreras (p. ej. el
   BCB pidiendo Ingeniería de Sistemas), se descarta antes de llegar a Claude y se lista aparte en `candidatas.md`.
 

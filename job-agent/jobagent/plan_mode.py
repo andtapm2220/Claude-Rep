@@ -61,6 +61,49 @@ def _web_jobs(path: Path, http: Http, is_seen) -> list[Job]:
     return jobs
 
 
+def marcar_republicadas(jobs: list[Job], anteriores: dict) -> None:
+    """Idea de jobtrawl: el mismo cargo de la misma organización que vuelve con otro enlace es una señal
+    (cuesta llenarlo => más margen para negociar, o es fantasma). Se marca para que Claude la vea y,
+    si ya tuvo puntaje, lo use de referencia en vez de analizarla de cero."""
+    import re
+
+    # Títulos que no identifican un cargo: texto de enlace genérico ("Leer convocatoria") o el inicio cortado
+    # de un aviso de Redesma ("GIZ invita a todas las empresas..."), que se repite entre convocatorias distintas.
+    generico = re.compile(r"^(leer|ver|datos de|descargar|mas informacion|terminos de referencia|convocatoria$)|"
+                          r"\binvita a\b|\bbusca incorporar\b|\brequiere contratar\b")
+    for j in jobs:
+        if generico.search(j.fingerprint.split("|", 1)[1]):
+            continue
+        prev = anteriores.get(j.fingerprint)
+        if not prev:
+            continue
+        desde = min(f for f, _ in prev)
+        puntajes = [s for _, s in prev if s is not None]
+        j.flags.append(f"republicada:{len(prev)}x desde {desde}" + (f"; puntaje anterior {max(puntajes)}" if puntajes else ""))
+
+
+def _salud_fuentes(root: Path, store: Store, stats: dict) -> None:
+    """Fuentes (LinkedIn, Computrabajo, PNUD...) que dejan de traer ofertas sin dar error: se agrega al
+    aviso de salud que revisa el domingo (output/vigia_salud.md)."""
+    from .sources.watch import anotar, volumen_caido
+
+    hist = json.loads(store.kv_get("fuentes_volumen", "{}") or "{}")
+    malas = []
+    for name, n in stats.items():
+        if name == "busqueda_web_claude":
+            continue
+        hist[name] = anotar(hist.get(name), n if isinstance(n, int) else -1)
+        tipico = volumen_caido(hist[name])
+        if tipico is not None:
+            malas.append(f"- Fuente {name}: 0 ofertas nuevas (o error) en 3 corridas; lo típico: {tipico:g}.")
+    store.kv_set("fuentes_volumen", json.dumps(hist))
+    store.commit()
+    if malas:
+        (root / "output").mkdir(exist_ok=True)
+        with open(root / "output/vigia_salud.md", "a", encoding="utf-8") as f:
+            f.write("\n## Fuentes que dejaron de traer ofertas\n" + "\n".join(malas) + "\n")
+
+
 def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | None = None) -> dict:
     agent = profile.get("agente", {})
     store = Store(root / "state/jobs.db")
@@ -83,6 +126,8 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
     web = _web_jobs(root / "state/web_jobs.json", http, store.is_seen)
     stats["busqueda_web_claude"] = len(web)
     found = merge_duplicates(found + web)
+    marcar_republicadas(found, store.anteriores())
+    _salud_fuentes(root, store, stats)
     for j in found:
         verify(j, max_age_days=agent.get("max_antiguedad_dias", 21))
     ranked = [j for j in prefilter(found, profile) if "vencida" not in j.flags]

@@ -55,6 +55,9 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
    - La sección "Descartadas por título" de `candidatas.md` ya la filtró el código: no la puntúes.
    - Las de bandera `cambio_pagina` son renglones nuevos de una página de empleo, no una oferta armada. Si no
      describen una vacante concreta (cargo y forma de postular), van como `descartar` en una línea, sin buscar más.
+   - Bandera `republicada:Nx desde <fecha>`: el mismo cargo de la misma organización ya apareció antes con otro enlace.
+     Si trae `puntaje anterior`, úsalo de referencia y no la analices de cero (salvo que el texto cambie). En `reasons`
+     anota "republicada N veces desde <fecha>": cuesta llenarla (más margen para negociar) o es fantasma.
    - **Lo que Fernando decidió:** antes de puntuar, lee la columna P ("Decisión") de la planilla (rango `Hoja 1!E:P`)
      y ajusta el criterio. Lo marcado `postulé` o `entrevista` indica qué valora; lo marcado `no me interesa` indica qué
      bajar. Si coincide con una oferta nueva, súbela o bájala hasta 10 puntos y dilo en `reasons` o en `gaps`.

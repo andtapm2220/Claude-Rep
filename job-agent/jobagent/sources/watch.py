@@ -161,14 +161,41 @@ def changed_job(page: dict, html: str, est: dict) -> Job | None:
                posted_at=spanish_date(text), valid_through=deadline_in_text(text), flags=["fuente_oficial", "cambio_pagina"])
 
 
+def anotar(hist: list | None, n: int) -> list:
+    """Historial corto de cuántas ofertas (o renglones) trajo una fuente en sus últimas 10 corridas."""
+    return ((hist or []) + [n])[-10:]
+
+
+def volumen_caido(hist: list, minimo: float = 3, proporcion: float = 0.0) -> float | None:
+    """Idea de jobtrawl: una fuente rota no siempre da error; a veces abre bien pero deja de traer ofertas
+    (rediseño, bloqueo con página de aviso). Si las 3 últimas corridas quedan muy por debajo de lo típico
+    (mediana de las anteriores), devuelve lo típico; si no, None. Necesita al menos 6 corridas."""
+    from statistics import median
+
+    if len(hist) < 6:
+        return None
+    tipico = median(hist[:-3])
+    if tipico >= minimo and all(x <= tipico * proporcion for x in hist[-3:]):
+        return tipico
+    return None
+
+
 def health_report(estado: dict, today: str) -> str:
-    """Páginas vigiladas que fallan 3 veces seguidas o que no muestran convocatorias hace 60 días."""
+    """Páginas vigiladas que fallan 3 veces seguidas, que abren pero dejaron de traer ofertas (o se achicaron),
+    o que no muestran convocatorias hace 60 días."""
     from datetime import date
 
     bad = []
     for url, e in sorted(estado.items()):
+        hist = e.get("hist", [])
+        cambio = e.get("tipo") == "cambio"
+        tipico = volumen_caido(hist, 20, 0.3) if cambio else volumen_caido(hist)
         if e.get("fallos", 0) >= 3:
             bad.append(f"- {e.get('nombre', url)}: no abre hace {e['fallos']} corridas ({e.get('error', '')}). {url}")
+        elif tipico is not None:
+            que = f"{hist[-1]} renglones (lo típico: {tipico:g}); ¿bloqueo o rediseño?" if cambio else \
+                f"0 enlaces de convocatoria en 3 corridas (lo típico: {tipico:g}); ¿cambió el diseño?"
+            bad.append(f"- {e.get('nombre', url)}: abre, pero {que} {url}")
         elif e.get("ultimo_enlace") and (date.fromisoformat(today) - date.fromisoformat(e["ultimo_enlace"])).days > 60:
             bad.append(f"- {e.get('nombre', url)}: sin convocatorias desde {e['ultimo_enlace']} (¿cambió de sistema?). {url}")
     head = f"# Salud del vigía ({today}): {len(estado)} páginas, {len(bad)} con problemas\n"
@@ -216,9 +243,11 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
             est["fallos"], est["error"] = est.get("fallos", 0) + 1, type(err).__name__
             continue
         est["fallos"] = 0
+        est["tipo"] = page.get("tipo", "enlaces")
         est.setdefault("ultimo_enlace", today)
         if page.get("tipo") == "cambio":
             j = changed_job(page, html, est)
+            est["hist"] = anotar(est.get("hist"), len(est["lineas"]))
             if j:
                 est["ultimo_enlace"] = today
                 jobs.append(j)
@@ -226,7 +255,9 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
         if page.get("tipo") == "rss":
             from ..http import find_emails, html_to_text
 
-            items = [(u, t, d) for u, t, d in parse_rss(html) if not is_seen(u)][: page.get("max_new", 15)]
+            todos = parse_rss(html)
+            est["hist"] = anotar(est.get("hist"), len(todos))
+            items = [(u, t, d) for u, t, d in todos if not is_seen(u)][: page.get("max_new", 15)]
             log.info("vigía %s (RSS): %d nuevas", name, len(items))
             for u, t, d in items:
                 desc = html_to_text(d)
@@ -243,6 +274,7 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
         # Impactpool y similares marcan estado en el texto del enlace
         links = [(u, re.sub(r"^(new job|closing soon|closing tomorrow|closing today|job is closed)\s*:?\s*", "", t, flags=re.I))
                  for u, t in links if not re.match(r"job is closed|closed", t, re.I)]
+        est["hist"] = anotar(est.get("hist"), len(links))
         if links:
             est["ultimo_enlace"] = today
         new = [(u, t) for u, t in links if not is_seen(u)][: page.get("max_new", 15)]

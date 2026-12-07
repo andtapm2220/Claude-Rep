@@ -43,7 +43,9 @@ que `TAREA_DIARIA.md`.
    informe una línea "Programa: <nombre>, abre/cierra <fecha>, <url>". Si ninguna, no escribas nada.
 6d. **Salud del vigía:** lee `output/vigia_salud.md` (lo deja `collect`). Para hasta 3 páginas con problemas, abre el
    sitio de la institución y busca su nueva página de empleo; si la encuentras, corrige `empleo_url` en
-   `config/directorio_financiero.yaml` o `config/directorio.yaml`. Si no, deja una línea en el informe.
+   `config/directorio_financiero.yaml` o `config/directorio.yaml`. Si no, deja una línea en el informe. Las que
+   "abren pero" no traen ofertas suelen haber cambiado de diseño: abre la página y ajusta su `link_pattern` o pásala a
+   `tipo: cambio`. Una fuente de la sección "Fuentes que dejaron de traer ofertas" va al informe en una línea.
 6e. **Solo el primer domingo del mes, redescubrir:** `python -m jobagent descubrir config/universo/*.csv --out
    state/descubrimiento.json` (Python, sin IA, ~5 min). Compara con `config/directorio_financiero.yaml` y agrega las
    instituciones que ahora tienen página (`modo` enlaces: con su `link_pattern`; `modo` cambio: con `tipo: cambio`).
