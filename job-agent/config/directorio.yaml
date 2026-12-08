@@ -118,32 +118,32 @@ transnacionales:
   - {nombre: "Visa / Mastercard (oficinas regionales)", prioridad: baja, verificado: verificar}
   # Telecomunicaciones y tecnología
   - {nombre: "Tigo Bolivia (Millicom)", prioridad: alta, verificado: verificar}
-  - {nombre: "Viva / Nuevatel", prioridad: media, verificado: si}
+  - {nombre: "Viva / Nuevatel", prioridad: alta, verificado: si, empleo_url: "https://helios-hub.nuevatel.com/jobs/", link_pattern: '/jobs/[a-z0-9-]+-\d+/?$', max_new: 5, nota: "Telecomunicaciones, sede La Paz (08-12-2026)"}
   - {nombre: "PedidosYa (Delivery Hero)", prioridad: media, verificado: si}
   - {nombre: "BairesDev", prioridad: media, verificado: si, nota: "Contrata remoto desde La Paz"}
   - {nombre: "Yango", prioridad: baja, verificado: verificar}
-  - {nombre: "Huawei Bolivia", prioridad: baja, verificado: verificar}
+  - {nombre: "Huawei / Samsung / LG / Xiaomi Bolivia", prioridad: media, verificado: si, nota: "Sin página de empleo en Bolivia (08-12-2026): publican solo en LinkedIn; buscar finanzas, controller o business analyst"}
   # Consumo masivo, industria y agroindustria
-  - {nombre: "CBN - Cervecería Boliviana Nacional (AB InBev)", prioridad: alta, verificado: verificar}
-  - {nombre: "Embol (embotelladora Coca-Cola)", prioridad: alta, verificado: verificar}
+  - {nombre: "CBN - Cervecería Boliviana Nacional (AB InBev)", prioridad: alta, verificado: si, empleo_url: "https://cbn.evaluarjobs.com/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Mayoría operativas o prácticas; programa trainee en cbn.vacantes.kolab.ee"}
+  - {nombre: "Embol (embotelladora Coca-Cola)", prioridad: alta, verificado: si, empleo_url: "https://embol.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Planta en La Paz; tuvo Ejecutivo de Finanzas (08-12-2026)"}
   - {cubierto_por: vigía directorio_financiero, nombre: "PIL Andina (Grupo Gloria)", prioridad: media, verificado: verificar}
-  - {nombre: "SOBOCE (Grupo Gloria)", prioridad: media, verificado: si}
+  - {nombre: "SOBOCE (Grupo Gloria)", prioridad: alta, verificado: si, empleo_url: "https://soboce.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Cemento, planta Viacha; ha publicado Planeación y Control Financiero"}
   - {nombre: "Itacamba Cemento (Votorantim)", prioridad: baja, verificado: verificar}
   - {nombre: "Unilever Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Nestlé Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Cargill Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "ADM-SAO", prioridad: media, verificado: verificar}
   - {nombre: "Bayer / Syngenta (agro)", prioridad: baja, verificado: verificar}
-  - {nombre: "Laboratorios Bagó Bolivia", prioridad: baja, verificado: verificar}
+  - {nombre: "Laboratorios Bagó Bolivia", prioridad: media, verificado: si, empleo_url: "https://bagobolivia.evaluar.com/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Farmacéutica"}
   - {nombre: "DHL / FedEx", prioridad: baja, verificado: si}
 
 sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAFI y agencias de bolsa: BBV/ABAV.
   # ── Grupos financieros: banco + SAFI + agencia de bolsa + seguros (comparten RRHH) ──
-  - {nombre: "Grupo BNB: Banco Nacional de Bolivia, BNB SAFI, BNB Valores", prioridad: alta, verificado: si}
+  - {nombre: "Grupo BNB: Banco Nacional de Bolivia, BNB SAFI, BNB Valores, BNB Leasing", prioridad: alta, verificado: si, empleo_url: "https://bnb.evaluar.com/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Portal evaluar del banco; las filiales (SAFI, Valores, Leasing) publican ahí (08-12-2026)"}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Mercantil Santa Cruz: Banco, Santa Cruz Investments SAFI, Mercantil Santa Cruz Agencia de Bolsa", prioridad: alta, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo BISA: Banco BISA, BISA SAFI, BISA Agencia de Bolsa, BISA Seguros", prioridad: alta, verificado: si}
-  - {nombre: "Grupo Credicorp: Banco de Crédito de Bolivia (BCP), Credifondo SAFI, Credibolsa, Crediseguro", prioridad: alta, verificado: si}
-  - {nombre: "Grupo Unión: Banco Unión, SAFI Unión, Valores Unión", prioridad: alta, verificado: si, nota: "Estatal mayoritario"}
+  - {nombre: "Grupo Credicorp: Banco de Crédito de Bolivia (BCP), Credifondo SAFI, Credibolsa, Crediseguro", prioridad: alta, verificado: si, empleo_url: "https://bcpbolivia.evaluar.com/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "E-Talent BCP; las filiales no tienen página propia (08-12-2026)"}
+  - {nombre: "Grupo Unión: Banco Unión, SAFI Unión, Valores Unión", prioridad: alta, verificado: si, empleo_url: "https://bancounion.evaluar.com/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Estatal mayoritario; SAFI y Valores Unión ya vigiladas en directorio_financiero"}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Fortaleza: Banco Fortaleza, Fortaleza SAFI", prioridad: alta, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Ganadero: Banco Ganadero, Ganadero SAFI, GanaValores", prioridad: media, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Banco Económico", prioridad: media, verificado: si}
@@ -155,7 +155,8 @@ sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAF
   - {cubierto_por: vigía directorio_financiero, nombre: "Banco PYME Ecofuturo", prioridad: media, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Banco PYME de la Comunidad", prioridad: baja, verificado: si}
   # ── SAFI y agencias de bolsa independientes ──
-  - {nombre: "Panamerican Investments SAFI y Panamerican Securities", prioridad: alta, verificado: si}
+  - {nombre: "Panamerican Investments SAFI y Panamerican Securities", prioridad: alta, verificado: si, nota: "Sin página de empleo (revisado 08-12-2026); buscar en LinkedIn y por correo de CV"}
+  - {nombre: "Fortaleza Leasing", prioridad: alta, verificado: si, nota: "Sin página propia; ligada a Banco Fortaleza (vigilado); revisar LinkedIn"}
   - {nombre: "Capital+ SAFI", prioridad: alta, verificado: si}
   - {nombre: "Marca Verde SAFI", prioridad: media, verificado: si}
   - {nombre: "Alianza SAFI", prioridad: media, verificado: si}
@@ -173,7 +174,7 @@ sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAF
   - {nombre: "APS - Autoridad de Fiscalización de Pensiones y Seguros", prioridad: media, verificado: verificar}
   - {cubierto_por: vigía directorio_financiero, nombre: "Banco Central de Bolivia (BCB)", prioridad: alta, verificado: si}
   # ── Instituciones Financieras de Desarrollo (ASFI) ──
-  - {nombre: "IDEPRO IFD", prioridad: alta, verificado: si}
+  - {nombre: "IDEPRO IFD", prioridad: alta, verificado: si, empleo_url: "https://www.idepro.com.bo/trabajaconnosotros", tipo: cambio, nota: "Página fija; también publica en LinkedIn (08-12-2026)"}
   - {nombre: "CRECER IFD", prioridad: alta, verificado: si}
   - {nombre: "Fundación Pro Mujer IFD", prioridad: alta, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Diaconía FRIF IFD", prioridad: media, verificado: si}
@@ -227,7 +228,11 @@ sector_publico:   # Agregado 24-nov-2026. Con empleo_url: la página respondió 
 
 empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-2026.
   - {nombre: "Farmacorp (Nexocorp)", prioridad: alta, verificado: si, empleo_url: "https://nexocorp.evaluar.com", nota: "Portal de vacantes del grupo"}
-  - {nombre: "Imcruz (Inchcape Bolivia)", prioridad: alta, verificado: si, nota: "Vacantes en inchcape.com/en/careers (filtro Bolivia, carga por JavaScript)"}
+  - {nombre: "Imcruz (Inchcape Bolivia)", prioridad: alta, verificado: si, empleo_url: "https://careers.inchcape.com/search/?q=bolivia", link_pattern: '/job/[^/?#]+/\d+/?$', max_new: 5, nota: "SuccessFactors; la búsqueda puede traer otros países (p. ej. Lima)"}
+  - {nombre: "Grupo Venado (Industrias Venado)", prioridad: media, verificado: si, empleo_url: "https://grupovenado.com/unete-al-equipo-grupo-venado/", link_pattern: '/postulacion/[^/?#]+/?$', max_new: 5, nota: "Consumo masivo, El Alto; muchas operativas"}
+  - {nombre: "Pinturas Monopol", prioridad: media, verificado: si, empleo_url: "https://monopol.evaluarjobs.com/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Sede La Paz; sin ofertas el 08-12-2026"}
+  - {nombre: "Tigre Bolivia (Plasmar)", prioridad: baja, verificado: si, empleo_url: "https://www.tigre.com.bo/trabaja-con-nosotros", tipo: cambio, nota: "Tuberías PVC, planta El Alto"}
+  - {nombre: "Entel S.A. (área de finanzas)", prioridad: media, verificado: si, nota: "Sin página de empleo vigilable"}
   - {nombre: "Toyosa", prioridad: alta, verificado: si, nota: "Publica en LinkedIn y bolsas locales"}
   - {nombre: "Hipermaxi", prioridad: media, verificado: si}
   - {nombre: "Ketal", prioridad: media, verificado: si}
@@ -237,7 +242,7 @@ empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-
   - {nombre: "Gravetal Bolivia", prioridad: media, verificado: si}
   - {nombre: "Coboce", prioridad: media, verificado: si}
   - {nombre: "Sofía Ltda", prioridad: baja, verificado: si}
-  - {nombre: "Delizia", prioridad: baja, verificado: si}
+  - {nombre: "Delizia", prioridad: media, verificado: si, empleo_url: "https://delizia.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Alimentos, La Paz/El Alto; sin ofertas el 08-12-2026"}
   - {nombre: "Laboratorios Inti / Droguería Inti", prioridad: baja, verificado: si}
   - {nombre: "Grupo Nacional Vida (seguros y empresas)", prioridad: media, verificado: verificar}
   - {nombre: "Cooperativas telefónicas Cotel, Cotas y Comteco", prioridad: baja, verificado: si}
@@ -301,3 +306,9 @@ internacional_sede_afuera:   # Agregado 25-11-2026: puestos FUERA de Bolivia pag
   - {nombre: "IICA (San José)", prioridad: baja, verificado: si, nota: "iica.int/en/oportunidades-de-empleo-en/"}
   - {nombre: "EUROsociAL / FIIAPP (Madrid)", prioridad: media, verificado: verificar, nota: "Finanzas públicas y fiscalidad; buscar en fiiapp.org trabaja con nosotros"}
   - {nombre: "Programas de cooperación francófona (AFD París, Expertise France, OIF)", prioridad: media, verificado: verificar, nota: "Tu francés C1 es ventaja; Expertise France publica misiones de finanzas públicas en LatAm"}
+
+inmobiliarias_y_constructoras:   # Agregado 08-12-2026: destino de la inversión de los grupos ricos de La Paz. Casi ninguna tiene portal de empleo.
+  - {nombre: "Constructora e Inmobiliaria Pacífico S.A.", prioridad: baja, verificado: si, nota: "La Paz; sin página de empleo, publica en Facebook/LinkedIn"}
+  - {nombre: "Constructora Worker SRL", prioridad: baja, verificado: si, nota: "Desarrollos inmobiliarios en La Paz"}
+  - {nombre: "PROCICON SRL", prioridad: baja, verificado: si, nota: "Obras civiles"}
+  - {nombre: "Socios grandes de CADECO La Paz (Sinohydro, Ingelec, Uriona)", prioridad: baja, verificado: si, nota: "Lista de 207 socios en cadecolp.org; buscar gerencia o jefatura financiera"}
