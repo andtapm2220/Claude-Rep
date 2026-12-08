@@ -33,6 +33,8 @@ def _web_jobs(path: Path, http: Http, is_seen) -> list[Job]:
         return []
     try:
         items = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(items, dict):  # state/vigia_pc_*.json: {"fecha", "abiertas", "ofertas"}
+            items = items.get("ofertas", [])
     except json.JSONDecodeError:
         log.warning("web_jobs.json inválido, se ignora")
         return []
@@ -130,6 +132,10 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
     fb = _web_jobs(root / "state/facebook_jobs.json", http, store.is_seen)
     stats["facebook_local"] = len(fb)
     web += fb
+    # Páginas que rechazan servidores extranjeros (solo_pc): las baja la PC de Fernando (tools/vigia_pc.py)
+    pc = [j for f in sorted((root / "state").glob("vigia_pc_*.json")) for j in _web_jobs(f, http, store.is_seen)]
+    stats["vigia_desde_pc"] = len(pc)
+    web += pc
     found = merge_duplicates(found + web)
     marcar_republicadas(found, store.anteriores())
     _salud_fuentes(root, store, stats)

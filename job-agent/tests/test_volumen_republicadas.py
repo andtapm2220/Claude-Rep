@@ -31,3 +31,14 @@ def test_republicada_lleva_fecha_y_puntaje_anterior(tmp_path):
     marcar_republicadas([nuevo, otro], s.anteriores())
     assert any(f.startswith("republicada:1x desde") and "puntaje anterior 78" in f for f in nuevo.flags)
     assert not any(f.startswith("republicada") for f in otro.flags)
+
+
+def test_solo_pc_va_a_la_pc_o_a_la_busqueda_web():
+    from jobagent import directorio
+    e = [{"nombre": "CAF", "empleo_url": "https://caf.com/empleo", "solo_pc": "si", "prioridad": "alta", "categoria": "x"},
+         {"nombre": "BNB", "empleo_url": "https://bnb.evaluar.com/", "prioridad": "alta", "categoria": "x"}]
+    assert [p["name"] for p in directorio.watch_pages(e)] == ["BNB"]                 # la nube no intenta CAF
+    assert [p["name"] for p in directorio.watch_pages(e, solo_pc=True)] == ["CAF"]  # la PC sí
+    assert [x["nombre"] for x in directorio.everyone(e)] == ["CAF"]                  # sin PC reciente: búsqueda web
+    e[0]["_pc"] = True
+    assert directorio.everyone(e) == []                                              # con PC activa: no se busca

@@ -216,7 +216,7 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
         pages += directorio.watch_pages(directorio.load(root, profile))
     from ..store import Store
 
-    store = Store(root / "state/jobs.db")  # memoria del vigía en la misma base que ya se guarda con git
+    store = Store(Path(src["db"]) if src.get("db") else root / "state/jobs.db")  # memoria del vigía (la PC usa su propia base)
     estado = json.loads(store.kv_get("vigia_estado", "{}") or "{}")
     today = date.today().isoformat()
     pages = list({p["url"]: p for p in reversed(pages)}.values())[::-1]  # misma página para 2 empresas: una vez
