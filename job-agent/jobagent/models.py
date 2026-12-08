@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 # Parámetros de la URL que IDENTIFICAN la oferta (p. ej. el sistema ERA del Depto. de Estado usa ?jnum=79606).
 # El resto (utm_*, _ref, returnToSearch, sesión...) es ruido y se descarta.
 ID_PARAMS = ("jnum", "jobid", "job_id", "jid", "vacancyid", "reqid", "requisitionid", "opportunityid",
-             "postingid", "ajid", "id", "job", "codigo")
+             "postingid", "ajid", "id", "job", "codigo", "fbid", "story_fbid")
 
 
 def canon_url(url: str) -> str:

@@ -30,3 +30,10 @@ def test_facebook_se_valida_con_el_texto_del_post():
             posted_at=ahora - timedelta(days=2))
     assert validate(j, SinRed(), now=ahora) == "abierta"
     assert j.valid_through and j.valid_through.date() == date(2026, 12, 20)
+
+
+def test_fotos_de_facebook_no_colisionan():
+    from jobagent.models import canon_url
+    a = canon_url("https://www.facebook.com/photo/?fbid=111&set=a.1")
+    b = canon_url("https://www.facebook.com/photo/?fbid=222&set=a.1")
+    assert a != b
