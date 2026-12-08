@@ -14,6 +14,8 @@ agregadores:   # una sola página que trae vacantes de MUCHOS empleadores en Bol
   - {nombre: "Impactpool - Bolivia", prioridad: alta, verificado: si, empleo_url: "https://www.impactpool.org/countries/Bolivia", link_pattern: "/jobs/\\d+", max_new: 30, org: "", nota: "ONU, BID, Banco Mundial, UNV, ONG internacionales"}
   - {nombre: "BID - feed de vacantes Bolivia", prioridad: alta, verificado: si, empleo_url: "https://jobs.iadb.org/services/rss/job/?locale=es_ES&keywords=(Bolivia)", tipo: rss, org: "BID"}
   - {nombre: "EY - vacantes Bolivia", prioridad: alta, verificado: si, empleo_url: "https://careers.ey.com/ey/search/?q=&locationsearch=Bolivia", link_pattern: "/ey/job/", org: "EY"}
+  - {nombre: "UNjobs - Bolivia", prioridad: alta, verificado: si, empleo_url: "https://unjobs.org/duty_stations/bolivia", link_pattern: "/vacancies/\\d+", max_new: 30, org: "", nota: "Agregador de TODAS las agencias ONU, ONG internacionales y cooperación con sede en Bolivia (25 ofertas el 08-12-2026)"}
+  - {nombre: "ReliefWeb - Bolivia", prioridad: alta, verificado: si, empleo_url: "https://reliefweb.int/jobs/rss.xml?advanced-search=%28C39%29", tipo: rss, max_new: 30, org: "", nota: "RSS público (C39 = Bolivia), no necesita RELIEFWEB_APPNAME; ONG y ONU"}
 
 embajadas:   # 34 embajadas en La Paz según Wikipedia (nov-2026) + otras misiones
   - {nombre: "Estados Unidos", prioridad: alta, verificado: si, empleo_url: "https://erajobs.state.gov/dos-era/bol/vacancysearch/searchVacancies.hms", tipo: era_post, link_pattern: "jnum=", nota: "Postulación por sistema ERA (la lista sale por POST)"}
@@ -250,12 +252,12 @@ ong_think_tanks_academia:   # Agregado 24-nov-2026.
   - {nombre: "Oxfam Bolivia", prioridad: alta, verificado: si, empleo_url: "https://bolivia.oxfam.org/convocatorias", link_pattern: "oxfam\\.org/[a-z0-9-]*(?:consultor|servicio-de|evaluacion|tdr|puesto|oficial|coordinador|asistente|especialista|analista|tecnic)[a-z0-9-]*/?$", nota: "Convocatorias y consultorías"}
   - {nombre: "WWF Bolivia", prioridad: baja, verificado: si, empleo_url: "https://www.wwf.org.bo/sobre_nosotros/staff_convocatorias/", link_pattern: "smartrecruiters\\.com/"}
   - {nombre: "Fundación Jubileo", prioridad: alta, verificado: si, nota: "Finanzas públicas y fiscalidad; publica convocatorias como PDF en jubileobolivia.org.bo"}
-  - {nombre: "Fundación ARU", prioridad: alta, verificado: si}
+  - {nombre: "Fundación ARU", prioridad: alta, verificado: si, empleo_url: "https://www.aru.org.bo/convocatorias/", link_pattern: "aru\\.org\\.bo/[a-z0-9-]*(convocatoria|consultor|requerimiento|vacante)[a-z0-9-]*/?$"}
   - {nombre: "INESAD", prioridad: alta, verificado: si}
   - {nombre: "IISEC - Universidad Católica Boliviana", prioridad: alta, verificado: si, nota: "Convocatorias como PDF 'Arte de Convocatoria' en lpz.ucb.edu.bo"}
   - {nombre: "PROFIN (Fundación para el Desarrollo Productivo y Financiero)", prioridad: alta, verificado: si}
   - {nombre: "Fundación Konrad Adenauer (KAS Bolivia)", prioridad: alta, verificado: si}
-  - {nombre: "Friedrich Ebert (FES Bolivia)", prioridad: alta, verificado: si, nota: "Publica requerimientos de personal como noticias en bolivia.fes.de"}
+  - {nombre: "Friedrich Ebert (FES Bolivia)", prioridad: alta, verificado: si, empleo_url: "https://bolivia.fes.de/", link_pattern: "/noticias/[a-z0-9-]*(requerimiento|convocatoria|consultor)[a-z0-9-]*\\.html", nota: "Publica requerimientos de personal como noticias en bolivia.fes.de"}
   - {nombre: "Fundación Milenio", prioridad: media, verificado: si}
   - {nombre: "CEDLA", prioridad: media, verificado: si}
   - {nombre: "CIPCA", prioridad: media, verificado: si, nota: "cipca.org.bo/trabaja-con-nosotros bloquea acceso automático"}
@@ -288,9 +290,9 @@ internacional_sede_afuera:   # Agregado 25-11-2026: puestos FUERA de Bolivia pag
   - {nombre: "ONU Secretaría y agencias - nivel P (careers.un.org)", prioridad: alta, verificado: si, nota: "Puestos P2/P3 de finanzas y presupuesto (Budget Officer, Finance Officer, Programme Management). Sitio bloquea lectura automática: usar resultados de búsqueda"}
   - {nombre: "PNUD sede y oficinas regionales (jobs.undp.org)", prioridad: media, verificado: si, nota: "Puestos internacionales de finanzas; Panamá es el centro regional"}
   - {nombre: "CEPAL / ILPES (Santiago)", prioridad: alta, verificado: si, nota: "Vacantes vía careers.un.org; ILPES = planificación y presupuesto público, encaje directo"}
-  - {nombre: "Comunidad Andina - Secretaría General (Lima)", prioridad: alta, verificado: si, nota: "comunidadandina.org/convocatorias/vacantes-personal/ (lista por JS). Plazas para nacionales de BO/CO/EC/PE"}
-  - {nombre: "FLAR - Fondo Latinoamericano de Reservas (Bogotá)", prioridad: alta, verificado: si, nota: "flar.com/trabaje-con-nosotros/ (ofertas en ventanas sin enlace propio). Bolivia es país miembro; estudios económicos y riesgos"}
-  - {nombre: "CEMLA (Ciudad de México)", prioridad: media, verificado: si, nota: "cemla.org/oportunidades.html; vacantes ocasionales; pide maestría en economía o finanzas"}
+  - {nombre: "Comunidad Andina - Secretaría General (Lima)", prioridad: alta, verificado: si, empleo_url: "https://www.comunidadandina.org/convocatorias/vacantes-personal/", tipo: cambio, org: "Comunidad Andina", nota: "Lista por JS: se vigila el cambio de texto. Plazas para nacionales de BO/CO/EC/PE"}
+  - {nombre: "FLAR - Fondo Latinoamericano de Reservas (Bogotá)", prioridad: alta, verificado: si, empleo_url: "https://flar.com/trabaje-con-nosotros/", tipo: cambio, org: "FLAR", nota: "Ofertas en ventanas sin enlace propio: se vigila el cambio de texto. Bolivia es país miembro"}
+  - {nombre: "CEMLA (Ciudad de México)", prioridad: media, verificado: si, empleo_url: "https://www.cemla.org/oportunidades.html", link_pattern: "/PDF/_op/[^/]+\\.pdf$", org: "CEMLA", nota: "Vacantes ocasionales en PDF; pide maestría en economía o finanzas"}
   - {nombre: "CIAT - Centro Interamericano de Administraciones Tributarias (Panamá)", prioridad: media, verificado: si, nota: "Sin página de empleo; convocatorias en noticias o LinkedIn"}
   - {nombre: "OEA / OAS (Washington)", prioridad: media, verificado: si, nota: "oas.org/dhrs/consultancy.htm y vacantes en PDF; pasantías 3 veces al año"}
   - {nombre: "ALADI (Montevideo)", prioridad: baja, verificado: si, nota: "Concursos en PDF por nacionalidad; en 2026 Bolivia no estuvo en la lista"}

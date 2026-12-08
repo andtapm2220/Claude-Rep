@@ -19,7 +19,8 @@ que `TAREA_DIARIA.md`.
 3. **Búsqueda amplia, en orden de prioridad:**
    - `python -m jobagent rotacion --todo` lista todos los empleadores del directorio sin página vigilada, con los de
      prioridad alta primero. Búscalos todos, agrupando 4-5 por búsqueda.
-   - Facebook: 4-6 búsquedas `site:facebook.com` de convocatorias de finanzas, banca y presupuesto en La Paz.
+   - Facebook: no se busca aquí (la nube está bloqueada); llega por `state/facebook_jobs.json` desde la PC de Fernando.
+     Si `collect` reporta `facebook_local: 0` dos domingos seguidos, avisa en una línea que revise la tarea local.
    - Internacional (sede fuera de Bolivia): 4-6 búsquedas SIN la palabra Bolivia, p. ej. "budget officer OR finance
      officer OR public finance specialist vacancy 2026 Latin America", "economista OR especialista finanzas públicas
      vacante organismo internacional Washington OR Lima OR Panamá OR Santiago". Sirven puestos en sede, regionales y

@@ -1,0 +1,33 @@
+# Búsqueda en Facebook desde la PC de Fernando (tools/facebook_local.py).
+# Facebook bloquea las IP de la nube (probado el 08-12-2026), por eso esto NO corre en las tareas de la nube.
+# Sin iniciar sesión: solo posts públicos. Poco volumen a propósito (pausas entre consultas).
+
+dias_max: 21            # posts más viejos se ignoran (igual que max_antiguedad_dias del perfil)
+por_consulta: 10        # resultados leídos por búsqueda
+pausa_seg: 6            # pausa entre llamadas, para no gatillar el límite de Facebook
+
+# Búsquedas de posts (como en la barra de Facebook). Las que encontraron ofertas reales el 08-12-2026 van primero.
+busquedas:
+  - convocatoria analista financiero La Paz
+  - estamos contratando finanzas La Paz
+  - requerimiento de personal La Paz
+  - convocatoria presupuesto Bolivia
+  - convocatoria consultor finanzas Bolivia
+  - oportunidad laboral La Paz finanzas
+  - convocatoria embajada La Paz
+  - cooperación convocatoria personal Bolivia
+  - convocatoria Naciones Unidas Bolivia
+  - convocatoria banco La Paz analista
+  - convocatoria planificación financiera Bolivia
+  - convocatoria pública externa profesional finanzas
+
+# Páginas públicas cuyos últimos posts se leen (usuario de facebook.com/<usuario>). Si una no existe, el script
+# lo avisa y se puede corregir aquí.
+paginas:
+  - PNUDBolivia
+  - BancoUnionSA
+
+# Un post cuenta solo si su texto tiene alguna de estas palabras (sin tildes, minúsculas).
+palabras_oferta: [convocatoria, contratando, contratar, vacante, requerimiento de personal, postula, postular,
+                  oportunidad laboral, busca incorporar, buscamos, consultoria, consultor, terminos de referencia,
+                  hoja de vida, curriculum, cv, empleo, trabaja con nosotros]

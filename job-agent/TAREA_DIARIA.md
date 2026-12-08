@@ -30,11 +30,12 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
    - FP&A o financial analyst remoto para LatAm pagado en USD/EUR;
    - **1 búsqueda internacional** (sede fuera de Bolivia, SIN la palabra Bolivia): puestos de finanzas públicas,
      presupuesto o economista en organismos internacionales y regionales (BM, BID, CAF, FMI, ONU, CEPAL, CAN, FLAR);
-   - publicaciones públicas en Facebook o LinkedIn con convocatorias de finanzas en La Paz.
-   - **Facebook, siempre 2 búsquedas propias** (según la encuesta del BID de 2022, entre 17 % y 33 % de las empresas
-     bolivianas reclutan por Facebook/Instagram y solo 5 % por LinkedIn): `site:facebook.com convocatoria analista
-     financiero La Paz` y `site:facebook.com "trabajo" finanzas banco La Paz` (o variantes con FP&A, presupuesto,
-     riesgos). Solo cuentan publicaciones con cargo concreto y URL propia del post o de la página.
+   - publicaciones públicas en LinkedIn con convocatorias de finanzas en La Paz.
+   - **Facebook NO se busca aquí.** El buscador web no respeta `site:facebook.com` (traía PDFs viejos) y Facebook
+     bloquea la nube. Lo hace la PC de Fernando (`tools/facebook_local.py`, tarea local a las 05:50 y 19:50) y deja
+     `state/facebook_jobs.json` en el repo; `collect` lo lee solo (fuente `facebook_local`).
+   - **Embajadas, organismos, ONG y sedes afuera salen TODOS los días en la rotación**: búscalos todos, agrupando 4-5
+     por búsqueda, aunque la lista sea larga.
 
    Solo cuentan convocatorias concretas y **abiertas** cuya URL apareció en los resultados. Nunca inventes URLs.
    Guárdalas en `state/web_jobs.json` como una lista de objetos con estos campos: `theme`, `url`, `title`,

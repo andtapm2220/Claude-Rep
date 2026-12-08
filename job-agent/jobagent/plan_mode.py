@@ -125,6 +125,11 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
             stats[name] = f"error: {type(e).__name__}"
     web = _web_jobs(root / "state/web_jobs.json", http, store.is_seen)
     stats["busqueda_web_claude"] = len(web)
+    # Facebook bloquea las IP de la nube: la búsqueda la hace la PC de Fernando (tools/facebook_local.py)
+    # y sube state/facebook_jobs.json al repo con el mismo formato que web_jobs.json.
+    fb = _web_jobs(root / "state/facebook_jobs.json", http, store.is_seen)
+    stats["facebook_local"] = len(fb)
+    web += fb
     found = merge_duplicates(found + web)
     marcar_republicadas(found, store.anteriores())
     _salud_fuentes(root, store, stats)

@@ -1,5 +1,8 @@
 state/*
 !state/jobs.db
+!state/facebook_jobs.json
+.venv-fb/
+facebook_state.json
 output/
 config/cv.pdf
 __pycache__/

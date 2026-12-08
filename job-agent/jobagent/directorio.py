@@ -3,6 +3,8 @@
 - Los que tienen `empleo_url` los revisa el vigía a diario.
 - Los que tienen `cubierto_por` ya llegan por otra fuente diaria (p. ej. Impactpool) y no se buscan aparte.
 - El resto entra en una rotación: alta cada 2 días (el domingo se busca todo), media cada 3 días, baja cada 7, mensual cada 30.
+- Excepción (08-12-2026, pedido de Fernando: "todas las ofertas de prestigio"): embajadas, organismos internacionales,
+  ONG y sedes afuera se buscan TODOS los días, sea cual sea su prioridad (salvo las de prioridad mensual).
 """
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ from pathlib import Path
 import yaml
 
 CADA = {"alta": 2, "media": 3, "baja": 7, "mensual": 30}
+PRESTIGIO = ("embajadas", "organismos_internacionales", "ong_think_tanks_academia", "internacional_sede_afuera")
 
 
 def load(root: Path, profile: dict) -> list[dict]:
@@ -41,7 +44,8 @@ def rotation(entries: list[dict], today: date | None = None) -> list[dict]:
     picked = []
     for prio, every in CADA.items():
         tier = sorted((e for e in pending if e["prioridad"] == prio), key=lambda e: e["nombre"])
-        picked += [e for i, e in enumerate(tier) if i % every == today.toordinal() % every]
+        picked += [e for i, e in enumerate(tier)
+                   if (e["categoria"] in PRESTIGIO and prio != "mensual") or i % every == today.toordinal() % every]
     return picked
 
 
