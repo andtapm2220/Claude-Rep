@@ -130,10 +130,6 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
     fb = _web_jobs(root / "state/facebook_jobs.json", http, store.is_seen)
     stats["facebook_local"] = len(fb)
     web += fb
-    # Páginas de empleo que bloquean servidores extranjeros: las baja la PC (tools/vigia_local.py)
-    pc = _web_jobs(root / "state/vigia_local_jobs.json", http, store.is_seen)
-    stats["vigia_desde_pc"] = len(pc)
-    web += pc
     found = merge_duplicates(found + web)
     marcar_republicadas(found, store.anteriores())
     _salud_fuentes(root, store, stats)

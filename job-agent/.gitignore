@@ -9,6 +9,3 @@ __pycache__/
 .pytest_cache/
 .env
 config/cv.local.md
-!state/vigia_local_jobs.json
-!state/vigia_local.json
-.venv-vigia/
