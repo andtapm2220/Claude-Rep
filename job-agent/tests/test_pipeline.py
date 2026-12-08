@@ -42,6 +42,8 @@ def test_prefilter_excludes_and_ranks():
         job(url="https://x.bo/4", title="Analista", location="Santa Cruz", remote=False),
         job(url="https://x.bo/5", title="Analista", location="Remoto", country="", remote=True),
     ]
+    for j in jobs:  # prefilter mide la antigüedad contra la fecha real: ofertas recientes respecto de hoy
+        j.posted_at = datetime.now(timezone.utc) - timedelta(days=2)
     kept = prefilter(jobs, PROFILE)
     titles = [j.title for j in kept]
     assert "Vendedor mayorista" not in titles  # excluido por título
