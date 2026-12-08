@@ -125,6 +125,12 @@ fuentes:
       - {name: "Redesma/CEBEM", url: "https://cebem.org/?page_id=12999", link_must_contain: "/boletin/2026/", max_new: 25}
       - {name: "UNITAS", url: "https://redunitas.org/download-category/convocatorias/", org: "Red UNITAS"}
       - {name: "WCS Bolivia", url: "https://bolivia.wcs.org/es-es/Nosotros/oportunidades-Laborales.aspx", org: "WCS Bolivia"}
+      # Bolsas de trabajo bolivianas (agregadas 08-12-2026; solo las categorías de finanzas/administración)
+      - {name: "Trabajando.com.bo - Finanzas", url: "https://trabajando.com.bo/trabajo/contabilidad-y-finanzas", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10}
+      - {name: "Trabajando.com.bo - Administración", url: "https://trabajando.com.bo/trabajo/administracion-y-oficina", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10}
+      - {name: "Mipleo - Administración y Finanzas", url: "https://bo.mipleo.com/administracion-contabilidad-finanzas", link_pattern: '/oferta-de-trabajo-en-[^/]+/[^/?#]+-\d+\.html?$', max_new: 10}
+      # Consultorías del Estado publicadas en SICOES (consultorías de línea y por producto, p. ej. VIPFE, PAR III)
+      - {name: "Infosiscon - consultorías La Paz (SICOES)", url: "https://infosiscon.com/consultorias-la-paz.html", link_pattern: 'infosiscon\.com/[^/]+-lct\d+\.html$', max_new: 15}
       # Agrega las de entidades que te interesen, p. ej.:
       # - {name: "BCB", url: "https://www.bcb.gob.bo/...convocatorias...", org: "Banco Central de Bolivia"}
       # - {name: "MEFP", url: "https://www.economiayfinanzas.gob.bo/...", org: "MEFP"}
