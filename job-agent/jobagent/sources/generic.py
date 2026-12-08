@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+
+import requests
 import re
 
 from bs4 import BeautifulSoup
@@ -41,7 +43,8 @@ def page_to_job(url: str, http: Http, source: str = "manual") -> Job | None:
         return None
     if "pdf" in r.headers.get("content-type", "").lower() or r.content[:5] == b"%PDF-":
         return pdf_to_job(url, r.content, source)
-    r.encoding = r.encoding if r.encoding and r.encoding.lower() != "iso-8859-1" else "utf-8"
+    if isinstance(r, requests.Response):  # la respuesta de curl_cffi (respaldo de http.get) ya viene decodificada
+        r.encoding = r.encoding if r.encoding and r.encoding.lower() != "iso-8859-1" else "utf-8"
     html = r.text
     posts = json_ld(html, "JobPosting")
     if posts:

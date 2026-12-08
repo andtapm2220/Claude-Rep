@@ -202,6 +202,21 @@ def health_report(estado: dict, today: str) -> str:
     return head + ("\n".join(bad) + "\n" if bad else "Todo bien.\n")
 
 
+def desde_pc(root, dias: int = 3) -> set[str]:
+    """URLs que la PC de Fernando abrió hace poco (state/vigia_local.json); si la PC dejó de correr, vuelve la nube."""
+    import json
+    from datetime import date, timedelta
+
+    p = root / "state/vigia_local.json"
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if d.get("fecha", "") < (date.today() - timedelta(days=dias)).isoformat():
+        return set()
+    return set(d.get("paginas", []))
+
+
 def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
     import json
     from datetime import date
@@ -216,10 +231,16 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
         pages += directorio.watch_pages(directorio.load(root, profile))
     from ..store import Store
 
-    store = Store(root / "state/jobs.db")  # memoria del vigía en la misma base que ya se guarda con git
+    store = Store(Path(src["db"]) if src.get("db") else root / "state/jobs.db")  # memoria del vigía (la PC usa otra base)
     estado = json.loads(store.kv_get("vigia_estado", "{}") or "{}")
     today = date.today().isoformat()
     pages = list({p["url"]: p for p in reversed(pages)}.values())[::-1]  # misma página para 2 empresas: una vez
+    if not src.get("db"):  # en la nube: las páginas que bloquean servidores extranjeros las baja la PC (tools/vigia_local.py)
+        local = desde_pc(root)
+        for p in pages:
+            if p["url"] in local:
+                estado.setdefault(p["url"], {}).update(nombre=p.get("name", p["url"]), fallos=0, via="PC")
+        pages = [p for p in pages if p["url"] not in local]
 
     def bajar(page):  # descargas en paralelo (sitios distintos); el resto sigue en orden
         try:
