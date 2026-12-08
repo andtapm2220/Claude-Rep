@@ -24,6 +24,11 @@ roles_objetivo:
   - "Analista de riesgos o inversiones (banca, microfinanzas, fondos)"
   - "Business analyst / analista de datos financieros"
   - "Oficial de programa o de finanzas en ONG o cooperación"
+  # 08-12-2026: más allá de "analista"
+  - "Especialista / Responsable / Jefe de finanzas, planificación financiera o presupuesto"
+  - "Coordinador o gerente de proyectos financieros o de inversiones"
+  - "Especialista en innovación, transformación digital o inteligencia artificial (sobre todo en bancos)"
+  - "Finance specialist / finance manager con inglés o francés como idioma de trabajo"
 
 keywords:
   - presupuesto
@@ -51,6 +56,16 @@ keywords:
   - inteligencia de negocios
   - proyectos
   - planificacion
+  - especialista
+  - responsable
+  - jefe
+  - coordinador
+  - gerente
+  - innovacion
+  - inteligencia artificial
+  - transformacion digital
+  - finance manager
+  - specialist
 
 excluir_titulo:
   - vendedor
@@ -98,6 +113,12 @@ preferencias: |
     o proyección internacional). Consultorías por producto valen si son de organismos serios.
   - No le interesan: ventas puras con metas comerciales, call center, cargos operativos/administrativos
     básicos, contabilidad pura sin análisis, ni puestos junior por debajo de su nivel.
+  - (08-12-2026) Quiere HABLAR INGLÉS TODOS LOS DÍAS: sube los puestos donde el inglés (o el francés) es idioma de
+    trabajo (aviso redactado en inglés, "inglés avanzado/fluido indispensable", reportar a casa matriz, equipos
+    internacionales, organismos, embajadas, remoto para empresas de EE. UU./Europa). Banderas `ingles_trabajo`, `frances`.
+  - Sube también los que EXIGEN maestría (bandera `pide_maestria`: menos competencia, él la tiene) y los de
+    innovación, transformación digital o IA, sobre todo en bancos (bandera `innovacion_ia`).
+  - Cargos más allá de "analista": especialista, responsable, jefe, coordinador, gerente.
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  Configuración del agente
@@ -151,10 +172,12 @@ fuentes:
   # Bajo volumen a propósito: sólo últimas 24 h, 1 página por búsqueda, pausas de 4-9 s.
   linkedin:
     enabled: true
-    queries: ["analista financiero", "finanzas", "presupuesto", "financial analyst"]
+    queries: ["analista financiero", "finanzas", "presupuesto", "financial analyst", "especialista financiero",
+              "jefe de finanzas", "planificación financiera", "finance manager", "innovación", "inteligencia artificial",
+              "transformación digital", "business analyst"]   # ampliado 08-12-2026
     locations: ["Bolivia"]
     time_range: r86400        # últimas 24 h
-    max_details: 30
+    max_details: 45
 
   # ONU/ONG/cooperación por país (requiere secreto RELIEFWEB_APPNAME aprobado, gratis)
   reliefweb:

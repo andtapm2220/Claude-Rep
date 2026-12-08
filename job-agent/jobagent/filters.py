@@ -9,6 +9,30 @@ from .models import Job, norm
 # Fuentes ya seleccionadas para el perfil (o institucionales): no se descartan por ubicación ni palabras clave
 CURATED = ("web:", "alerta:", "vigia:", "pnud", "reliefweb", "manual")
 
+# Lo que Fernando prioriza (08-12-2026): hablar inglés (o francés) todos los días, puestos que exigen maestría
+# (menos competencia) e innovación / IA, sobre todo en bancos. Bandera -> bonus en el prefiltro.
+SENALES = {
+    "ingles_trabajo": (4, re.compile(r"\b(ingles|english)\b[^.]{0,40}\b(avanzado|fluido|fluent|fluency|c1|c2|b2|nativo|native|"
+                                     r"proficien\w*|excelente|dominio|required|requerido|indispensable)|"
+                                     r"\b(dominio|nivel avanzado|fluidez)[^.]{0,25}\b(ingles|english)\b|\bbilingu\w*")),
+    "frances": (3, re.compile(r"\b(frances|french|francais)\b")),
+    "pide_maestria": (3, re.compile(r"\b(maestria|magister|master'?s?|mba|postgrado|posgrado)\b")),
+    "innovacion_ia": (3, re.compile(r"inteligencia artificial|\bia\b|\bai\b|machine learning|transformacion digital|"
+                                    r"analitica avanzada|ciencia de datos|data science|genai")),
+}
+_EN = re.compile(r"\b(the|and|with|you|will|our|for|experience|skills)\b")
+
+
+def senales(j: Job) -> list[str]:
+    """Banderas de idioma de trabajo, maestría e innovación/IA a partir del título y la descripción."""
+    txt = norm(f"{j.title}\n{j.description}")
+    out = [k for k, (_, rx) in SENALES.items() if rx.search(txt)]
+    if "innovacion_ia" not in out and re.search(r"innovacion|digital|\bdata\b|datos", norm(j.title)):  # en la descripción es relleno
+        out.append("innovacion_ia")
+    if "ingles_trabajo" not in out and len(_EN.findall(txt[:3000])) >= 25:  # aviso redactado en inglés
+        out.append("ingles_trabajo")
+    return out
+
 
 def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
     excl = [norm(x) for x in profile.get("excluir_titulo", [])]
@@ -48,6 +72,10 @@ def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
                 s += 3
             elif k in desc:
                 s += 1
+        for f in senales(j):
+            if f not in j.flags:
+                j.flags.append(f)
+            s += SENALES[f][0]
         if age is not None:
             s += max(0, 2 - age / 7)  # pequeño bonus a lo reciente
         j.prefilter_score = s

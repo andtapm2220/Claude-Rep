@@ -31,6 +31,10 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
    - **1 búsqueda internacional** (sede fuera de Bolivia, SIN la palabra Bolivia): puestos de finanzas públicas,
      presupuesto o economista en organismos internacionales y regionales (BM, BID, CAF, FMI, ONU, CEPAL, CAN, FLAR);
    - publicaciones públicas en LinkedIn con convocatorias de finanzas en La Paz.
+   - **Inglés diario (pedido de Fernando, 08-12-2026):** 1 búsqueda en inglés de puestos en La Paz o remotos LatAm
+     donde el inglés es idioma de trabajo ("finance specialist OR finance manager OR FP&A La Paz Bolivia fluent English"),
+     y 1 de innovación / IA / transformación digital en bancos de Bolivia ("banco Bolivia innovación OR inteligencia
+     artificial OR transformación digital convocatoria").
    - **Facebook NO se busca aquí.** El buscador web no respeta `site:facebook.com` (traía PDFs viejos) y Facebook
      bloquea la nube. Lo hace la PC de Fernando (`tools/facebook_local.py`, tarea local a las 05:50 y 19:50) y deja
      `state/facebook_jobs.json` en el repo; `collect` lo lee solo (fuente `facebook_local`).
@@ -62,6 +66,9 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
    - **Lo que Fernando decidió:** antes de puntuar, lee la columna P ("Decisión") de la planilla (rango `Hoja 1!E:P`)
      y ajusta el criterio. Lo marcado `postulé` o `entrevista` indica qué valora; lo marcado `no me interesa` indica qué
      bajar. Si coincide con una oferta nueva, súbela o bájala hasta 10 puntos y dilo en `reasons` o en `gaps`.
+   - Banderas `ingles_trabajo`, `frances`, `pide_maestria`, `innovacion_ia` (las pone el código): son lo que Fernando
+     prioriza. Si el puesto encaja, súbelo hasta 8 puntos y anota en `reasons` "inglés diario" / "pide maestría" /
+     "innovación-IA". Si la bandera es relleno del aviso (p. ej. "se valora inglés"), no subas nada.
    - Licitaciones para empresas, eventos o puestos operativos van como `descartar`.
    - `red_flags` lista señales de estafa u oferta fantasma.
 

@@ -110,3 +110,15 @@ def test_score_jobs_with_fake_claude(monkeypatch):
     sent = calls[0]
     assert sent["fallbacks"] == "default" and sent["output_config"]["format"]["type"] == "json_schema"
     assert sent["system"][0]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_senales_ingles_maestria_ia():
+    from jobagent.filters import senales
+    a = job(title="Especialista en Innovación", description="Requisitos: Maestría en finanzas. Inglés avanzado (indispensable). "
+            "Experiencia en inteligencia artificial aplicada a banca.")
+    assert set(senales(a)) == {"ingles_trabajo", "pide_maestria", "innovacion_ia"}
+    b = job(title="Finance Manager", description=("You will lead the team and work with our partners. The role requires "
+            "experience and skills in budgeting, and you will report to the CFO. ") * 4)
+    assert "ingles_trabajo" in senales(b)
+    c = job(title="Contador", description="Licenciatura en contaduría. Se valora inglés básico.")
+    assert senales(c) == []
