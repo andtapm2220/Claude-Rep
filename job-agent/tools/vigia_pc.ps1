@@ -30,5 +30,5 @@ if (-not (Test-Path $py)) {
     }
 }
 
-& $py tools\vigia_pc.py --push *>> $log
+& $py tools\vigia_pc.py --push 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
 Log "fin (código $LASTEXITCODE)"
