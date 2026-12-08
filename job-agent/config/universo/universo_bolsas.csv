@@ -1,0 +1,10 @@
+nombre,categoria,sitio,empleo_url,plataforma,verificado,fuente
+TopTrabajos Bolivia,bolsa_de_trabajo,https://www.toptrabajos.com/bo,https://www.toptrabajos.com/bo/empleos,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP, probar desde la nube
+TumomoPegas,bolsa_de_trabajo,https://tumomopegas.com,https://tumomopegas.com/,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP
+Acciontrabajo Bolivia,bolsa_de_trabajo,https://bo.acciontrabajo.com,https://bo.acciontrabajo.com/,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP
+TrabajosDiarios Bolivia,bolsa_de_trabajo,https://bo.trabajosdiarios.com,https://bo.trabajosdiarios.com/,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP
+Conecta2,bolsa_de_trabajo,https://conecta2.dev,https://conecta2.dev/empleos,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP
+Jobconvo,bolsa_de_trabajo,https://app.jobconvo.com,https://app.jobconvo.com/,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP
+Gestión Bolivia (consultorías SICOES),bolsa_de_trabajo,https://gestionbolivia.com,https://gestionbolivia.com/,propio,no,búsqueda 08-12-2026; bloqueado por el firewall del MEFP
+Jooble Bolivia,bolsa_de_trabajo,https://bo.jooble.org,https://bo.jooble.org/trabajo-finanzas/La-Paz,propio,no,búsqueda 08-12-2026; el DNS del MEFP no lo resuelve
+Indeed Bolivia,bolsa_de_trabajo,https://bo.indeed.com,https://bo.indeed.com/jobs?q=finanzas&l=La+Paz,propio,no,búsqueda 08-12-2026; el DNS del MEFP no lo resuelve
