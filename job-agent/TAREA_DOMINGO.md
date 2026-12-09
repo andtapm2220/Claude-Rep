@@ -28,7 +28,7 @@ que `TAREA_DIARIA.md`.
    - Después, búsquedas libres de: finanzas públicas y gestión fiscal (BID, BM, CAF, UE, cooperación), FP&A y
      finanzas remoto en USD/EUR, banca y microfinanzas en La Paz, y consultorías por producto.
    - Cada 10 búsquedas, guarda lo encontrado en `state/web_jobs.json`, con el mismo formato que la corrida diaria.
-4. `python -m jobagent collect --max 80 2>&1 | tail -2`.
+4. `python -m jobagent collect --max 80 2>&1 | tail -2`. Córrelo SOLO, en segundo plano (`run_in_background`), y espera su aviso de fin sin relanzarlo: puede pasar los 10 min del límite de una orden normal y, si se corta, se pierde todo lo recolectado (09-12-2026). No lo juntes en la misma orden con otra cosa (p. ej. escribir `state/web_jobs.json`).
 5. **Puntuar por tandas de 20**, en el orden en que aparecen en `output/candidatas.md`:
    - Escribe `state/scores.json` con esas 20.
    - Corre `python -m jobagent publish --parcial` y agrega las filas de `output/sheet_rows.json` a la planilla (antes de agregar, lee la columna N (URL) de la planilla (`Hoja 1!N:N`) y quita de las filas las que ya estén (misma URL, o mismo código de convocatoria y organización, p. ej. "ON - 334 - 2026" de Banco Unión)).

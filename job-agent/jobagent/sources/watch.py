@@ -241,6 +241,16 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
     estado = json.loads(store.kv_get("vigia_estado", "{}") or "{}")
     today = date.today().isoformat()
     pages = list({p["url"]: p for p in reversed(pages)}.values())[::-1]  # misma página para 2 empresas: una vez
+    # La salud solo habla de lo que se vigila hoy (antes listaba páginas ya pasadas a la PC o con URL nueva)
+    estado = {u: e for u, e in estado.items() if u in {p["url"] for p in pages}}
+    # Página que falla 5+ corridas seguidas: se reintenta una vez por semana (cada intento fallido cuesta minutos)
+    def en_pausa(p):
+        e = estado.get(p["url"], {})
+        return e.get("fallos", 0) >= 5 and (date.fromisoformat(today) - date.fromisoformat(e.get("intento", today))).days < 7
+    pausadas = [p for p in pages if en_pausa(p)]
+    pages = [p for p in pages if not en_pausa(p)]
+    if pausadas:
+        log.info("vigía: %d páginas en pausa semanal por fallar seguido: %s", len(pausadas), ", ".join(p.get("name", "") for p in pausadas))
 
     def bajar(page):  # descargas en paralelo (sitios distintos); el resto sigue en orden
         try:
@@ -259,6 +269,7 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
         url, name = page["url"], page.get("name", page["url"])
         est = estado.setdefault(url, {})
         est["nombre"] = name
+        est["intento"] = today
         if err is not None:
             log.warning("vigía %s: no se pudo abrir (%s)", name, err)
             est["fallos"], est["error"] = est.get("fallos", 0) + 1, type(err).__name__

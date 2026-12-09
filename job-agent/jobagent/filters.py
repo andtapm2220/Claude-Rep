@@ -106,9 +106,14 @@ def select_candidates(ranked: list[Job], total: int = 40, max_curated: int = 15)
     """Cupos para que ninguna fuente acapare la evaluación: primero lo que trajo la búsqueda web (ya elegido
     para el perfil), luego portales y LinkedIn, y del vigía/PNUD/alertas como máximo la mitad de las plazas
     (o `max_curated`). Si los portales no llenan su parte, el vigía completa el resto."""
-    web = [j for j in ranked if j.source.startswith("web:")]
-    curated_all = [j for j in ranked if j.source.startswith(CURATED) and not j.source.startswith("web:")]
-    boards = [j for j in ranked if not j.source.startswith(CURATED)]
+    # Solo la búsqueda web de Claude pasa primero. Lo que la PC sube con el mismo formato (vigia_pc, facebook) compite
+    # por su puntaje: el 09-12-2026 diez ofertas de CAF coparon la noche y "Jefe Nacional de Planificación
+    # Financiera" (Etika, el mejor prefiltro del día) quedó sin evaluar.
+    de_pc = lambda j: j.source.startswith(("web:vigia_pc", "web:facebook"))
+    web = [j for j in ranked if j.source.startswith("web:") and not de_pc(j)]
+    curated_all = [j for j in ranked if (j.source.startswith(CURATED) and not j.source.startswith("web:"))
+                   or j.source.startswith("web:vigia_pc")]
+    boards = [j for j in ranked if not j.source.startswith(CURATED) or j.source.startswith("web:facebook")]
     out = web[:total]
     cap = min(max_curated, max(1, total // 2))
     curated = curated_all[:cap]

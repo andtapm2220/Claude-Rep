@@ -246,3 +246,30 @@ def test_workable_api():
     j = nuevas[0]
     assert (j.title, j.country, j.location, j.company) == ("Contador Junior", "BO", "Cochabamba, Bolivia", "Jalasoft")
     assert "IFRS" in j.description and j.posted_at.date().isoformat() == "2026-11-21"
+
+
+def test_vigia_pc_no_copa_los_cupos_de_la_busqueda_web():
+    from jobagent.filters import select_candidates
+    pc = [Job(source="web:vigia_pc:CAF", url=f"https://caf/{i}", title="t") for i in range(10)]
+    claude = [Job(source="web:finanzas", url="https://w/1", title="t")]
+    vig = [Job(source="vigia:Etika", url=f"https://e/{i}", title="t") for i in range(5)]
+    out = select_candidates(claude + vig + pc, total=10, max_curated=5)
+    assert out[0].url == "https://w/1" and sum(j.source.startswith("web:vigia_pc") for j in out) <= 5
+
+
+def test_buena_sin_cupo_no_se_marca_vista(tmp_path):
+    import json as _json
+
+    from jobagent.models import job_to_dict
+    from jobagent.plan_mode import publish
+    from jobagent.store import Store
+    (tmp_path / "state").mkdir()
+    a = Job(source="t", url="https://x/a", title="A", description="d" * 300, flags=["vigencia:abierta"])
+    buena = Job(source="t", url="https://x/b", title="B", description="d" * 300, prefilter_score=20)
+    floja = Job(source="t", url="https://x/c", title="C", description="d" * 300, prefilter_score=2)
+    (tmp_path / "state/pending.json").write_text(_json.dumps(
+        {"stats": {}, "found": [job_to_dict(j) for j in (a, buena, floja)], "candidates": [a.key]}))
+    (tmp_path / "state/scores.json").write_text(_json.dumps([{"id": a.key, "score": 50, "verdict": "parcial"}]))
+    publish(tmp_path, {"agente": {"confianza_minima": 0}})
+    s = Store(tmp_path / "state/jobs.db")
+    assert s.is_seen("https://x/a") and s.is_seen("https://x/c") and not s.is_seen("https://x/b")

@@ -220,6 +220,9 @@ def publish(root: Path, profile: dict, parcial: bool = False) -> dict:
             continue  # candidata sin puntaje: se reintenta después
         if parcial and j.score is None:
             continue  # en modo parcial, las no candidatas se guardan al final
+        if (j.score is None and j.key not in cand and j.prefilter_score >= agent.get("prefiltro_reintentar", 8)
+                and status_of(j) != "cerrada" and "vencida" not in j.flags and "no_cumple_titulo" not in j.flags):
+            continue  # buena pero sin cupo hoy: no se marca vista y la próxima corrida la vuelve a considerar
         store.save(j, status="notificado" if j.key in pick_keys else "visto")
     store.kv_set("last_run", datetime.now(timezone.utc).isoformat())
     store.commit()
