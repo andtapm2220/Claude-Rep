@@ -16,18 +16,30 @@ if (-not (Test-Connection -ComputerName github.com -Count 1 -Quiet -ErrorAction 
     catch { Log "sin internet; se omite"; exit 0 }
 }
 
+$uv = Get-Command uv -ErrorAction SilentlyContinue
 if (-not (Test-Path $py)) {
     Log "creando .venv-vigia"
-    if (Get-Command uv -ErrorAction SilentlyContinue) {
-        uv venv -q .venv-vigia 2>&1 | Out-Null
-        uv pip install -q --python $py -r requirements.txt 2>&1 | Out-Null
+    if ($uv) {
+        uv venv -q .venv-vigia 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
     } else {
         $base = Get-Command py -ErrorAction SilentlyContinue
         if (-not $base) { $base = Get-Command python -ErrorAction SilentlyContinue }
         if (-not $base) { Log "ERROR: no hay Python ni uv en esta PC"; exit 1 }
-        & $base.Source -m venv .venv-vigia
-        & $py -m pip install -q -r requirements.txt 2>&1 | Out-Null
+        & $base.Source -m venv .venv-vigia 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
     }
+}
+# Si faltan librerías (instalación cortada o requirements nuevos) se instalan, y el error queda en el registro.
+# (09-12-2026: en la laptop la instalación falló en silencio y cada corrida terminaba en "No module named requests")
+& $py -c "import requests, yaml, bs4, curl_cffi" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Log "instalando librerías"
+    if ($uv) { uv pip install -q --python $py -r requirements.txt 2>&1 | Out-File -FilePath $log -Append -Encoding utf8 }
+    else {
+        & $py -m ensurepip -q 2>&1 | Out-Null
+        & $py -m pip install -q -r requirements.txt 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
+    }
+    & $py -c "import requests, yaml, bs4" 2>$null
+    if ($LASTEXITCODE -ne 0) { Log "ERROR: no se pudieron instalar las librerías (ver líneas de arriba)"; exit 1 }
 }
 
 & $py tools\vigia_pc.py --push 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
