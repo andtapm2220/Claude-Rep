@@ -232,3 +232,17 @@ def test_validate_audit_fixes_never_false_open():
     a = Job(source="trabajito", url="https://x/1", title="Analista")
     b = Job(source="trabajito", url="https://x/2", title="Analista")
     assert len(merge_duplicates([a, b])) == 2  # sin empresa no se pisan
+
+
+def test_workable_api():
+    # Jalasoft publica en Workable (09-12-2026); su web y la página de Workable rechazan lectores automáticos, la API JSON no
+    import json as _json
+    data = _json.dumps({"jobs": [
+        {"title": "Contador Junior", "url": "https://apply.workable.com/j/AAA", "city": "Cochabamba", "country": "Bolivia",
+         "published_on": "2026-11-21", "description": "<p>Contabilidad IFRS, inglés avanzado</p>"},
+        {"title": "Visto", "url": "https://apply.workable.com/j/BBB", "country": "Colombia"}]})
+    nuevas, todas = watch.workable_jobs(data, {"name": "Jalasoft", "org": "Jalasoft"}, lambda u: u.endswith("BBB"))
+    assert len(todas) == 2 and len(nuevas) == 1
+    j = nuevas[0]
+    assert (j.title, j.country, j.location, j.company) == ("Contador Junior", "BO", "Cochabamba, Bolivia", "Jalasoft")
+    assert "IFRS" in j.description and j.posted_at.date().isoformat() == "2026-11-21"

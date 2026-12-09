@@ -16,7 +16,7 @@ from urllib.parse import urljoin
 
 from ..http import Http
 from ..models import Job, canon_url
-from . import deadline_in_text, spanish_date
+from . import deadline_in_text, parse_iso, spanish_date
 from .generic import page_to_job
 
 log = logging.getLogger(__name__)
@@ -202,6 +202,27 @@ def health_report(estado: dict, today: str) -> str:
     return head + ("\n".join(bad) + "\n" if bad else "Todo bien.\n")
 
 
+def workable_jobs(text: str, page: dict, is_seen) -> tuple[list[Job], list[dict]]:
+    """API pública de un portal Workable (apply.workable.com/api/v1/widget/accounts/<cuenta>?details=true).
+    Devuelve (ofertas nuevas como Job, todas las del JSON). ValueError si la respuesta no es JSON."""
+    import json
+
+    from ..http import find_emails, html_to_text
+
+    todas = json.loads(text).get("jobs", [])
+    out = []
+    for o in [o for o in todas if o.get("url") and not is_seen(o["url"])][: page.get("max_new", 15)]:
+        desc = html_to_text(o.get("description") or "")
+        lugar = ", ".join(x for x in (o.get("city"), o.get("country")) if x)
+        j = Job(source=f"vigia:{page.get('name', '')}", url=o["url"], title=(o.get("title") or "")[:200],
+                company=page.get("org", ""), country="BO" if "bolivia" in lugar.lower() else "",
+                location=lugar or page.get("location", ""), remote=bool(o.get("telecommuting")), description=desc[:8000],
+                apply_url=o.get("application_url") or o["url"], apply_emails=find_emails(desc), flags=["fuente_oficial"])
+        j.posted_at = parse_iso(o.get("published_on") or o.get("created_at"))
+        out.append(j)
+    return out, todas
+
+
 def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
     import json
     from datetime import date
@@ -251,6 +272,16 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
             if j:
                 est["ultimo_enlace"] = today
                 jobs.append(j)
+            continue
+        if page.get("tipo") == "workable":
+            try:
+                ofertas = workable_jobs(html, page, is_seen)
+            except ValueError:
+                est["fallos"], est["error"] = est.get("fallos", 0) + 1, "no_es_json"
+                continue
+            est["hist"] = anotar(est.get("hist"), len(ofertas[1]))
+            log.info("vigía %s (Workable): %d ofertas, %d nuevas", name, len(ofertas[1]), len(ofertas[0]))
+            jobs += ofertas[0]
             continue
         if page.get("tipo") == "rss":
             from ..http import find_emails, html_to_text
