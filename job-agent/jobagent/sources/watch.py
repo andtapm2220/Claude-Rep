@@ -202,6 +202,33 @@ def health_report(estado: dict, today: str) -> str:
     return head + ("\n".join(bad) + "\n" if bad else "Todo bien.\n")
 
 
+def wp_jobs(text: str, page: dict, is_seen) -> tuple[list[Job], list[dict]]:
+    """Portales WordPress con WP Job Manager (todos los *.evaluar.com): /wp-json/wp/v2/job-listings?per_page=100.
+    Trae TODAS las vacantes con su texto completo (la página /job-listings/ muestra solo las 10 últimas).
+    Devuelve (nuevas como Job, todas las vigentes). ValueError si la respuesta no es JSON."""
+    import json
+
+    from ..http import find_emails, html_to_text
+
+    todas = [o for o in json.loads(text) if isinstance(o, dict) and not (o.get("meta") or {}).get("_filled")]
+    out = []
+    for o in [o for o in todas if o.get("link") and not is_seen(o["link"])][: page.get("max_new", 15)]:
+        meta = o.get("meta") or {}
+        desc = html_to_text((o.get("content") or {}).get("rendered", ""))
+        lugar = (meta.get("_job_location") or "").strip().title()
+        correo = meta.get("_application") or ""
+        j = Job(source=f"vigia:{page.get('name', '')}", url=o["link"],
+                title=unescape(re.sub(r"<[^>]+>", "", (o.get("title") or {}).get("rendered", "")))[:200],
+                company=(meta.get("_company_name") or "").strip() or page.get("org", ""), country="BO",
+                location=f"{lugar}, Bolivia" if lugar else page.get("location", "Bolivia"),
+                remote=bool(meta.get("_remote_position")), description=desc[:8000], apply_url=o["link"],
+                apply_emails=find_emails(f"{desc} {correo}"), flags=["fuente_oficial"])
+        j.posted_at = parse_iso(o.get("date"))
+        j.valid_through = deadline_in_text(desc)
+        out.append(j)
+    return out, todas
+
+
 def workable_jobs(text: str, page: dict, is_seen) -> tuple[list[Job], list[dict]]:
     """API pública de un portal Workable (apply.workable.com/api/v1/widget/accounts/<cuenta>?details=true).
     Devuelve (ofertas nuevas como Job, todas las del JSON). ValueError si la respuesta no es JSON."""
@@ -284,14 +311,14 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
                 est["ultimo_enlace"] = today
                 jobs.append(j)
             continue
-        if page.get("tipo") == "workable":
+        if page.get("tipo") in ("workable", "wp_jobs"):
             try:
-                ofertas = workable_jobs(html, page, is_seen)
+                ofertas = (workable_jobs if page["tipo"] == "workable" else wp_jobs)(html, page, is_seen)
             except ValueError:
                 est["fallos"], est["error"] = est.get("fallos", 0) + 1, "no_es_json"
                 continue
             est["hist"] = anotar(est.get("hist"), len(ofertas[1]))
-            log.info("vigía %s (Workable): %d ofertas, %d nuevas", name, len(ofertas[1]), len(ofertas[0]))
+            log.info("vigía %s (%s): %d ofertas, %d nuevas", name, page["tipo"], len(ofertas[1]), len(ofertas[0]))
             jobs += ofertas[0]
             continue
         if page.get("tipo") == "rss":

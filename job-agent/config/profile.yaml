@@ -181,7 +181,8 @@ fuentes:
 
   # ONU/ONG/cooperación por país (requiere secreto RELIEFWEB_APPNAME aprobado, gratis)
   reliefweb:
-    enabled: true
+    enabled: false                   # 09-12-2026: su API exige RELIEFWEB_APPNAME aprobado y nunca se configuró; ReliefWeb
+                                     # Bolivia ya se vigila por RSS en el directorio (casi nunca publica para Bolivia)
 
   # "Google" con Claude: busca en organismos internacionales, embajadas, cooperación, ONG,
   # sector público, posts públicos de Facebook/LinkedIn y búsqueda general.
@@ -206,12 +207,15 @@ fuentes:
     max_pages: 4
     max_details: 80
   trabajopolis:
-    enabled: true                    # tiene Cloudflare: si bloquea, se omite sin error
+    enabled: false                   # 09-12-2026: Cloudflare la bloquea siempre (0 en todas las corridas)
     regions: ["la-paz"]
     max_details: 40
   getonbrd:
     enabled: true
+    # 09-12-2026: antes buscaba con las palabras del perfil en español ("presupuesto", "gestion fiscal") y daba 0
+    queries: ["finance", "finanzas", "financial analyst", "FP&A", "business analyst", "controller"]
     countries: ["Bolivia"]           # presencial en estos países; el remoto se acepta aparte
     accept_remote: true
   remotive:
     enabled: true
+    queries: ["finance", "financial analyst", "FP&A", "business analyst"]   # 09-12-2026: en inglés (antes 0)

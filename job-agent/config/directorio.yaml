@@ -124,26 +124,26 @@ transnacionales:
   - {nombre: "Yango", prioridad: baja, verificado: verificar}
   - {nombre: "Huawei / Samsung / LG / Xiaomi Bolivia", prioridad: media, verificado: si, nota: "Sin página de empleo en Bolivia (08-12-2026): publican solo en LinkedIn; buscar finanzas, controller o business analyst"}
   # Consumo masivo, industria y agroindustria
-  - {nombre: "CBN - Cervecería Boliviana Nacional (AB InBev)", prioridad: alta, verificado: si, empleo_url: "https://cbn.evaluarjobs.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Mayoría operativas o prácticas; programa trainee en cbn.vacantes.kolab.ee"}
-  - {nombre: "Embol (embotelladora Coca-Cola)", prioridad: alta, verificado: si, empleo_url: "https://embol.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Planta en La Paz; tuvo Ejecutivo de Finanzas (08-12-2026)"}
+  - {nombre: "CBN - Cervecería Boliviana Nacional (AB InBev)", prioridad: alta, verificado: si, empleo_url: "https://cbn.evaluarjobs.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Mayoría operativas o prácticas; programa trainee en cbn.vacantes.kolab.ee"}
+  - {nombre: "Embol (embotelladora Coca-Cola)", prioridad: alta, verificado: si, empleo_url: "https://embol.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Planta en La Paz; tuvo Ejecutivo de Finanzas (08-12-2026)"}
   - {cubierto_por: vigía directorio_financiero, nombre: "PIL Andina (Grupo Gloria)", prioridad: media, verificado: verificar}
-  - {nombre: "SOBOCE (Grupo Gloria)", prioridad: alta, verificado: si, empleo_url: "https://soboce.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Cemento, planta Viacha; ha publicado Planeación y Control Financiero"}
+  - {nombre: "SOBOCE (Grupo Gloria)", prioridad: alta, verificado: si, empleo_url: "https://soboce.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Cemento, planta Viacha; ha publicado Planeación y Control Financiero"}
   - {nombre: "Itacamba Cemento (Votorantim)", prioridad: baja, verificado: verificar}
   - {nombre: "Unilever Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Nestlé Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Cargill Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "ADM-SAO", prioridad: media, verificado: verificar}
   - {nombre: "Bayer / Syngenta (agro)", prioridad: baja, verificado: verificar}
-  - {nombre: "Laboratorios Bagó Bolivia", prioridad: media, verificado: si, empleo_url: "https://bagobolivia.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Farmacéutica"}
+  - {nombre: "Laboratorios Bagó Bolivia", prioridad: media, verificado: si, empleo_url: "https://bagobolivia.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Farmacéutica"}
   - {nombre: "DHL / FedEx", prioridad: baja, verificado: si}
 
 sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAFI y agencias de bolsa: BBV/ABAV.
   # ── Grupos financieros: banco + SAFI + agencia de bolsa + seguros (comparten RRHH) ──
-  - {nombre: "Grupo BNB: Banco Nacional de Bolivia, BNB SAFI, BNB Valores, BNB Leasing", prioridad: alta, verificado: si, empleo_url: "https://bnb.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Portal evaluar del banco; las filiales (SAFI, Valores, Leasing) publican ahí (08-12-2026)"}
+  - {nombre: "Grupo BNB: Banco Nacional de Bolivia, BNB SAFI, BNB Valores, BNB Leasing", prioridad: alta, verificado: si, empleo_url: "https://bnb.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Portal evaluar del banco; las filiales (SAFI, Valores, Leasing) publican ahí (08-12-2026)"}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Mercantil Santa Cruz: Banco, Santa Cruz Investments SAFI, Mercantil Santa Cruz Agencia de Bolsa", prioridad: alta, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo BISA: Banco BISA, BISA SAFI, BISA Agencia de Bolsa, BISA Seguros", prioridad: alta, verificado: si}
-  - {nombre: "Grupo Credicorp: Banco de Crédito de Bolivia (BCP), Credifondo SAFI, Credibolsa, Crediseguro", prioridad: alta, verificado: si, empleo_url: "https://bcpbolivia.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "E-Talent BCP; las filiales no tienen página propia (08-12-2026)"}
-  - {nombre: "Grupo Unión: Banco Unión, SAFI Unión, Valores Unión", prioridad: alta, verificado: si, empleo_url: "https://bancounion.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Estatal mayoritario; SAFI y Valores Unión ya vigiladas en directorio_financiero"}
+  - {nombre: "Grupo Credicorp: Banco de Crédito de Bolivia (BCP), Credifondo SAFI, Credibolsa, Crediseguro", prioridad: alta, verificado: si, empleo_url: "https://bcpbolivia.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "E-Talent BCP; las filiales no tienen página propia (08-12-2026)"}
+  - {nombre: "Grupo Unión: Banco Unión, SAFI Unión, Valores Unión", prioridad: alta, verificado: si, empleo_url: "https://bancounion.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Estatal mayoritario; SAFI y Valores Unión ya vigiladas en directorio_financiero"}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Fortaleza: Banco Fortaleza, Fortaleza SAFI", prioridad: alta, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Grupo Ganadero: Banco Ganadero, Ganadero SAFI, GanaValores", prioridad: media, verificado: si}
   - {cubierto_por: vigía directorio_financiero, nombre: "Banco Económico", prioridad: media, verificado: si}
@@ -230,7 +230,7 @@ empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-
   - {cubierto_por: vigía directorio_financiero, nombre: "Farmacorp (Nexocorp)", prioridad: alta, verificado: si, nota: "Portal de vacantes del grupo: nexocorp.evaluar.com (vigilado en directorio_financiero)"}
   - {nombre: "Imcruz (Inchcape Bolivia)", prioridad: alta, verificado: si, empleo_url: "https://careers.inchcape.com/search/?q=bolivia", link_pattern: '/job/[^/?#]+/\d+/?$', max_new: 5, nota: "SuccessFactors; la búsqueda puede traer otros países (p. ej. Lima)"}
   - {nombre: "Grupo Venado (Industrias Venado)", prioridad: media, verificado: si, empleo_url: "https://grupovenado.com/unete-al-equipo-grupo-venado/", link_pattern: '/postulacion/[^/?#]+/?$', max_new: 5, nota: "Consumo masivo, El Alto; muchas operativas"}
-  - {nombre: "Pinturas Monopol", prioridad: media, verificado: si, empleo_url: "https://monopol.evaluarjobs.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Sede La Paz; sin ofertas el 08-12-2026"}
+  - {nombre: "Pinturas Monopol", prioridad: media, verificado: si, empleo_url: "https://monopol.evaluarjobs.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Sede La Paz; sin ofertas el 08-12-2026"}
   - {nombre: "Tigre Bolivia (Plasmar)", prioridad: baja, verificado: si, empleo_url: "https://www.tigre.com.bo/trabaja-con-nosotros", tipo: cambio, nota: "Tuberías PVC, planta El Alto"}
   - {nombre: "Entel S.A. (área de finanzas)", prioridad: media, verificado: si, nota: "Sin página de empleo vigilable"}
   - {nombre: "Toyosa", prioridad: alta, verificado: si, nota: "Publica en LinkedIn y bolsas locales"}
@@ -242,7 +242,7 @@ empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-
   - {nombre: "Gravetal Bolivia", prioridad: media, verificado: si}
   - {nombre: "Coboce", prioridad: media, verificado: si}
   - {nombre: "Sofía Ltda", prioridad: baja, verificado: si}
-  - {nombre: "Delizia", prioridad: media, verificado: si, empleo_url: "https://delizia.evaluar.com/job-listings/", link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Alimentos, La Paz/El Alto; sin ofertas el 08-12-2026"}
+  - {nombre: "Delizia", prioridad: media, verificado: si, empleo_url: "https://delizia.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Alimentos, La Paz/El Alto; sin ofertas el 08-12-2026"}
   - {nombre: "Laboratorios Inti / Droguería Inti", prioridad: baja, verificado: si}
   - {nombre: "Grupo Nacional Vida (seguros y empresas)", prioridad: media, verificado: verificar}
   - {nombre: "Cooperativas telefónicas Cotel, Cotas y Comteco", prioridad: baja, verificado: si}

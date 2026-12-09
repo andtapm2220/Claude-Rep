@@ -273,3 +273,18 @@ def test_buena_sin_cupo_no_se_marca_vista(tmp_path):
     publish(tmp_path, {"agente": {"confianza_minima": 0}})
     s = Store(tmp_path / "state/jobs.db")
     assert s.is_seen("https://x/a") and s.is_seen("https://x/c") and not s.is_seen("https://x/b")
+
+
+def test_wp_jobs_evaluar():
+    # *.evaluar.com: /job-listings/ muestra solo 10; la API de WordPress trae todas (Mercantil: 19 el 09-12-2026)
+    import json as _json
+    data = _json.dumps([
+        {"link": "https://postulate.evaluar.com/trabajo/analista-1/", "date": "2026-11-26T15:46:00",
+         "title": {"rendered": "ANALISTA DE PREVENCI&#211;N"}, "content": {"rendered": "<p>Plazo: hasta el 30 de diciembre de 2026</p>"},
+         "meta": {"_job_location": "LA PAZ", "_application": "rrhh@bmsc.com.bo", "_company_name": "BANCO MERCANTIL SANTA CRUZ", "_filled": 0}},
+        {"link": "https://postulate.evaluar.com/trabajo/cubierta/", "title": {"rendered": "X"}, "meta": {"_filled": 1}}])
+    nuevas, todas = watch.wp_jobs(data, {"name": "Mercantil", "org": "Mercantil"}, lambda u: False)
+    assert len(todas) == 1 and len(nuevas) == 1
+    j = nuevas[0]
+    assert (j.title, j.company, j.location) == ("ANALISTA DE PREVENCIÓN", "BANCO MERCANTIL SANTA CRUZ", "La Paz, Bolivia")
+    assert j.apply_emails == ["rrhh@bmsc.com.bo"] and j.valid_through.date().isoformat() == "2026-12-30"
