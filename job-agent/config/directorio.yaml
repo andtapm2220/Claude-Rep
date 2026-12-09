@@ -84,11 +84,14 @@ organismos_internacionales:
 
 mineras:
   - {nombre: "Minera San Cristóbal (San Cristobal Mining)", prioridad: alta, verificado: si, nota: "Mayor minera privada; estudia ampliación"}
-  - {nombre: "Sinchi Wayra / Santacruz Silver Mining", prioridad: alta, verificado: si}
-  - {nombre: "Sociedad Minera Illapa", prioridad: alta, verificado: si}
+  - {nombre: "Sinchi Wayra / Santacruz Silver Mining", prioridad: alta, verificado: si, nota: "Canadiense (Vancouver). Compró a Glencore todo lo que tenía en Bolivia en 2022 (Sinchi Wayra e Illapa): Glencore ya no opera en el país"}
+  - {nombre: "Sociedad Minera Illapa", prioridad: alta, verificado: si, nota: "Ex Glencore, hoy de Santacruz Silver (canadiense)"}
   - {nombre: "Empresa Minera Manquiri (Andean Precious Metals) - San Bartolomé", prioridad: alta, verificado: si}
   - {nombre: "New Pacific Metals (Silver Sand, Carangas)", prioridad: media, verificado: si}
   - {nombre: "Eloro Resources (Iska Iska)", prioridad: media, verificado: si}
+  - {nombre: "Pan American Silver (San Vicente, Potosí)", prioridad: media, verificado: si, nota: "Canadiense; su portal global (panamericansilver.com/careers) casi no publica lo de Bolivia: LinkedIn y búsqueda web"}
+  - {nombre: "Silver Elephant Mining (Pulacayo, Apuradita)", prioridad: baja, verificado: si, nota: "Canadiense, junior"}
+  - {nombre: "BP Silver (Cosuño)", prioridad: baja, verificado: verificar, nota: "Canadiense, exploración"}
   - {nombre: "COMIBOL", prioridad: media, verificado: si, nota: "Estatal"}
   - {nombre: "Empresa Minera Huanuni", prioridad: baja, verificado: verificar, nota: "Estatal"}
   - {nombre: "Empresa Minera Colquiri", prioridad: baja, verificado: verificar, nota: "Estatal"}
@@ -110,7 +113,7 @@ hidrocarburos_y_energia:
 
 transnacionales:
   # Finanzas y auditoría (las más afines a tu perfil)
-  - {nombre: "PwC Bolivia", prioridad: alta, verificado: verificar}
+  - {nombre: "PwC Bolivia", prioridad: alta, verificado: si, empleo_url: "https://www.pwc.com/bo/es/Oportunidades_laborales_BO/descubri-tu-carrera-en-pwc.html", tipo: cambio, nota: "Publica 'Búsquedas abiertas' con número de referencia; se postula con formulario a bo_talentos@pwc.com. También LinkedIn (PwC Bolivia)"}
   - {nombre: "Deloitte Bolivia", prioridad: alta, verificado: verificar}
   - {nombre: "EY Bolivia", cubierto_por: Impactpool, prioridad: alta, verificado: verificar}
   - {nombre: "KPMG Bolivia", prioridad: alta, verificado: verificar}
@@ -331,3 +334,16 @@ bolsas_de_trabajo_pc:   # 09-12-2026: Cloudflare rechaza los servidores de la nu
   - {nombre: "Trabajópolis - últimos 3 días (todo el país)", prioridad: media, verificado: si, empleo_url: "https://www.trabajopolis.bo/recientes/3-dias", link_pattern: '/trabajo/\d+/[^"#?]+', max_new: 20, org: "", solo_pc: si}
   - {nombre: "Trabajando.com.bo - Finanzas", prioridad: alta, verificado: si, empleo_url: "https://trabajando.com.bo/trabajo/contabilidad-y-finanzas", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10, org: "", solo_pc: si}
   - {nombre: "Trabajando.com.bo - Administración", prioridad: media, verificado: si, empleo_url: "https://trabajando.com.bo/trabajo/administracion-y-oficina", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10, org: "", solo_pc: si}
+
+hoteles:   # Agregado 09-12-2026. Puestos de contraloría, finanzas, revenue management; varios exigen inglés diario.
+  - {nombre: "Atix Hotel / Grupo Casa Grande (Casa Grande Hotel y Suites)", prioridad: media, verificado: si, nota: "Atix es miembro de Design Hotels (colección ligada a Marriott); los de mayor nivel en La Paz"}
+  - {nombre: "Suites Camino Real", prioridad: baja, verificado: si}
+  - {nombre: "Stannum Boutique Hotel & Spa", prioridad: baja, verificado: si}
+  - {nombre: "Hotel Presidente", prioridad: baja, verificado: si}
+  - {nombre: "Hotel Europa", prioridad: baja, verificado: si}
+
+belleza_y_cuidado_personal:   # Agregado 09-12-2026. Venta directa = más de la mitad de los cosméticos en Bolivia (Euromonitor).
+  # Sedes en Santa Cruz, con oficinas en La Paz; contratan planeamiento financiero, comercial y control de gestión.
+  - {nombre: "Belcorp Bolivia (Ésika, L'Bel, Cyzone)", prioridad: media, verificado: si}
+  - {nombre: "Yanbal Bolivia", prioridad: media, verificado: si}
+  - {nombre: "Natura &Co Bolivia (Natura, Avon)", prioridad: media, verificado: si}
