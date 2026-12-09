@@ -119,7 +119,9 @@ def mezclar(nuevos: list[dict], dias_max: int) -> list[dict]:
 def git(*args: str) -> str:
     r = subprocess.run(["git", "-C", str(ROOT.parent), *args], capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()[:300]}")
+        # El push puede llevar el token en la URL (x-access-token:TOKEN@): nunca debe llegar al registro
+        msg = re.sub(r"(x-access-token:)[^@\s]+@", r"\1***@", f"git {' '.join(args)}: {r.stderr.strip()[:300]}")
+        raise RuntimeError(msg)
     return r.stdout.strip()
 
 
