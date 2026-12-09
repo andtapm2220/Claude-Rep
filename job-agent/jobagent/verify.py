@@ -64,7 +64,7 @@ def verify(job: Job, max_age_days: int = 21, check_dns: bool = True, now: dateti
         flags.append("sin_fecha"); trust -= 10
     elif age <= 7:
         flags.append("reciente"); trust += 10
-    elif age > max_age_days:
+    elif age > max_age_days and "listado_vigente" not in flags:  # sitio que solo lista abiertas (CAF): sigue vigente
         flags.append("antigua"); trust -= 25
 
     if job.valid_through and job.valid_through < now:

@@ -73,7 +73,7 @@ def a_item(j) -> dict:
             "posted_date": j.posted_at.date().isoformat() if j.posted_at else "",
             "deadline": j.valid_through.date().isoformat() if j.valid_through else "",
             "description": j.description[:6000], "contact_email": ", ".join(j.apply_emails),
-            "visto": date.today().isoformat()}
+            "flags": [f for f in j.flags if f == "listado_vigente"], "visto": date.today().isoformat()}
 
 
 def main() -> int:

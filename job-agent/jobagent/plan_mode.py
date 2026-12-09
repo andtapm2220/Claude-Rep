@@ -58,7 +58,7 @@ def _web_jobs(path: Path, http: Http, is_seen) -> list[Job]:
             remote=bool(it.get("remote")), posted_at=parse_iso(it.get("posted_date") or None),
             valid_through=parse_iso((it["deadline"] + "T23:59:59") if it.get("deadline") else None),
             description=desc, apply_emails=find_emails(desc + " " + it.get("contact_email", "")),
-            apply_url=url, flags=["url_en_resultados_busqueda"],
+            apply_url=url, flags=["url_en_resultados_busqueda", *it.get("flags", [])],
         ))
     return jobs
 

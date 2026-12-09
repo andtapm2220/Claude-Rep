@@ -49,7 +49,7 @@ def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
         if any(e and e in title for e in excl):
             continue
         age = j.age_days()
-        if age is not None and age > max_age:
+        if age is not None and age > max_age and "listado_vigente" not in j.flags:
             continue
         loc = norm(f"{j.location} {j.country}")
         curated = j.source.startswith(CURATED)

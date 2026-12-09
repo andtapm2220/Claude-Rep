@@ -122,3 +122,13 @@ def test_senales_ingles_maestria_ia():
     assert "ingles_trabajo" in senales(b)
     c = job(title="Contador", description="Licenciatura en contaduría. Se valora inglés básico.")
     assert senales(c) == []
+
+
+def test_listado_vigente_no_se_descarta_por_fecha_vieja():
+    # CAF publica sin fecha límite y deja la convocatoria en su lista mientras está abierta (09-12-2026)
+    vieja = NOW - timedelta(days=97)
+    normal = job(url="https://x.bo/a", posted_at=vieja, source="web:vigia_pc:CAF")
+    vigente = job(url="https://x.bo/b", posted_at=vieja, source="web:vigia_pc:CAF", flags=["listado_vigente"])
+    kept = {j.url for j in prefilter([normal, vigente], PROFILE)}
+    assert kept == {"https://x.bo/b"}
+    assert "antigua" not in verify(vigente, check_dns=False, now=NOW).flags

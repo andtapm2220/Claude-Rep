@@ -323,6 +323,8 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
             j.country = j.country or "BO"
             j.location = j.location or page.get("location", "Bolivia")
             j.flags.append("fuente_oficial")
+            if page.get("listado_vigente"):  # el sitio solo lista convocatorias abiertas: la fecha de publicación no la descarta
+                j.flags.append("listado_vigente")
             jobs.append(j)
     store.kv_set("vigia_estado", json.dumps(estado, ensure_ascii=False))
     store.commit()
