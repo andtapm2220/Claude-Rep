@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) {
     if ($uv) { uv pip install -q --python $py -r requirements.txt 2>&1 | Out-File -FilePath $log -Append -Encoding utf8 }
     else {
         & $py -m ensurepip -q 2>&1 | Out-Null
-        & $py -m pip install -q -r requirements.txt 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
+        & $py -m pip install -q --disable-pip-version-check -r requirements.txt 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
     }
     & $py -c "import requests, yaml, bs4" 2>$null
     if ($LASTEXITCODE -ne 0) { Log "ERROR: no se pudieron instalar las librerías (ver líneas de arriba)"; exit 1 }
