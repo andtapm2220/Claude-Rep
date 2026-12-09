@@ -246,7 +246,6 @@ empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-
   - {nombre: "Laboratorios Inti / Droguería Inti", prioridad: baja, verificado: si}
   - {nombre: "Grupo Nacional Vida (seguros y empresas)", prioridad: media, verificado: verificar}
   - {nombre: "Cooperativas telefónicas Cotel, Cotas y Comteco", prioridad: baja, verificado: si}
-  - {nombre: "Jalasoft", prioridad: baja, verificado: si, nota: "Ofertas casi todas técnicas"}
   - {nombre: "Crowe Bolivia", prioridad: alta, verificado: si, nota: "Oficina en Calacoto; sitio bloquea acceso automático"}
   - {nombre: "Ruizmier (Ruiz Mier, Rivera, Peláez, Auza)", prioridad: alta, verificado: verificar}
   - {nombre: "Berthin Amengual & Asociados", prioridad: alta, verificado: verificar}
@@ -312,3 +311,16 @@ inmobiliarias_y_constructoras:   # Agregado 08-12-2026: destino de la inversión
   - {nombre: "Constructora Worker SRL", prioridad: baja, verificado: si, nota: "Desarrollos inmobiliarios en La Paz"}
   - {nombre: "PROCICON SRL", prioridad: baja, verificado: si, nota: "Obras civiles"}
   - {nombre: "Socios grandes de CADECO La Paz (Sinohydro, Ingelec, Uriona)", prioridad: baja, verificado: si, nota: "Lista de 207 socios en cadecolp.org; buscar gerencia o jefatura financiera"}
+
+software_exportador:   # Agregado 09-12-2026: empresas de software en Bolivia con clientes en EE. UU./Europa. Además de ingenieros
+  # contratan finanzas, contabilidad (IFRS/US GAAP), comercial, product owner y RR. HH., casi siempre con inglés diario.
+  # El sector exporta ~95-124 MM USD/año (Cadex 2024); el núcleo está en Cochabamba pero varias tienen oficina en La Paz.
+  - {nombre: "AssureSoft", prioridad: alta, verificado: si, empleo_url: "https://www.assuresoft.com/careers/open-positions", link_pattern: '/careers/open-positions/jobs/e_board/\d+$', max_new: 8, org: "AssureSoft", nota: "Sede Miami; oficinas en Green Tower (La Paz), Cochabamba y Santa Cruz; portal Greenhouse"}
+  - {nombre: "CodeRoad (ex Coderoad-Mojix)", prioridad: alta, verificado: si, empleo_url: "https://job-boards.greenhouse.io/coderoad", link_pattern: '/coderoad/jobs/\d+', max_new: 8, org: "CodeRoad", nota: "Nacida en La Paz; vacantes 'Latin America' (People Business Partner, Product Owner, Account Executive...)"}
+  - {nombre: "Jalasoft", prioridad: media, verificado: si, nota: "La mayor de Bolivia (+1.000 personas, Cochabamba). Ha publicado Accounting Analyst con IFRS e inglés avanzado; su web bloquea acceso automático: LinkedIn y búsqueda web"}
+  - {nombre: "Digital Harbor", prioridad: media, verificado: si, nota: "Cochabamba, clientes en EE. UU.; vacantes solo en LinkedIn o career@dharbor.com"}
+  - {nombre: "Truextend", prioridad: media, verificado: si, nota: "Cochabamba, exporta servicios de software"}
+  - {nombre: "Connaxis", prioridad: baja, verificado: si, nota: "Cochabamba, exportadora de software"}
+  - {nombre: "Nearshore Code", prioridad: media, verificado: verificar, nota: "Oficinas en La Paz y Cochabamba"}
+  - {nombre: "Believe Solutions", prioridad: baja, verificado: verificar, nota: "Cochabamba"}
+  - {nombre: "Linkser / ATC / Síntesis (pagos y fintech, La Paz)", prioridad: media, verificado: verificar, nota: "Procesadoras de tarjetas y pagos; puestos de finanzas, riesgo e innovación"}

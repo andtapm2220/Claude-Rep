@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import logging
+import re
 
 import requests
-import re
 
 from bs4 import BeautifulSoup
 
@@ -67,7 +67,8 @@ def page_to_job(url: str, http: Http, source: str = "manual") -> Job | None:
     soup = BeautifulSoup(html, "html.parser")
     for t in soup(["script", "style", "nav", "footer", "header", "noscript"]):
         t.decompose()
-    title = (soup.find("h1").get_text(" ", strip=True) if soup.find("h1") else
+    cargo = soup.find("h1") or soup.find(class_=re.compile(r"job-?title|position-?title", re.I))  # AssureSoft: h2.job-title
+    title = (cargo.get_text(" ", strip=True) if cargo else
              (soup.title.get_text(strip=True) if soup.title else url))
     text = re.sub(r"\n\s*\n+", "\n", soup.get_text("\n")).strip()
     return Job(source=source, url=url, title=title[:200], description=text[:8000],
