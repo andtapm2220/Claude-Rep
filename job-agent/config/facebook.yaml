@@ -26,6 +26,7 @@ busquedas:
 paginas:
   - PNUDBolivia
   - BancoUnionSA
+  - trabajopolis.bo          # 09-12-2026: publica cada oferta de su bolsa; su web bloquea a la nube
 
 # Un post cuenta solo si su texto tiene alguna de estas palabras (sin tildes, minúsculas).
 palabras_oferta: [convocatoria, contratando, contratar, vacante, requerimiento de personal, postula, postular,

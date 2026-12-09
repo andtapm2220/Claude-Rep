@@ -147,8 +147,6 @@ fuentes:
       - {name: "UNITAS", url: "https://redunitas.org/download-category/convocatorias/", org: "Red UNITAS"}
       - {name: "WCS Bolivia", url: "https://bolivia.wcs.org/es-es/Nosotros/oportunidades-Laborales.aspx", org: "WCS Bolivia"}
       # Bolsas de trabajo bolivianas (agregadas 08-12-2026; solo las categorías de finanzas/administración)
-      - {name: "Trabajando.com.bo - Finanzas", url: "https://trabajando.com.bo/trabajo/contabilidad-y-finanzas", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10}
-      - {name: "Trabajando.com.bo - Administración", url: "https://trabajando.com.bo/trabajo/administracion-y-oficina", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10}
       - {name: "Mipleo - Administración y Finanzas", url: "https://bo.mipleo.com/administracion-contabilidad-finanzas", link_pattern: '/oferta-de-trabajo-en-[^/]+/[^/?#]+-\d+\.html?$', max_new: 10}
       # Probadas desde la nube el 08-12-2026 (desde la PC las bloquea el firewall del MEFP; no probar ahí)
       - {name: "TopTrabajos Bolivia", url: "https://www.toptrabajos.com/bo/empleos", link_pattern: '/bo/empleos/[^/?#]+/?$', max_new: 10}

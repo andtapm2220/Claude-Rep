@@ -324,3 +324,10 @@ software_exportador:   # Agregado 09-12-2026: empresas de software en Bolivia co
   - {nombre: "Nearshore Code", prioridad: media, verificado: verificar, nota: "Oficinas en La Paz y Cochabamba"}
   - {nombre: "Believe Solutions", prioridad: baja, verificado: verificar, nota: "Cochabamba"}
   - {nombre: "Linkser / ATC / Síntesis (pagos y fintech, La Paz)", prioridad: media, verificado: verificar, nota: "Procesadoras de tarjetas y pagos; puestos de finanzas, riesgo e innovación"}
+
+bolsas_de_trabajo_pc:   # 09-12-2026: Cloudflare rechaza los servidores de la nube; desde una conexión boliviana de hogar abren.
+  # Las baja la PC/laptop (tools/vigia_pc.py). En la red del MEFP las bloquea FortiGuard: cuenta la laptop de la casa.
+  - {nombre: "Trabajópolis - La Paz", prioridad: alta, verificado: si, empleo_url: "https://www.trabajopolis.bo/empleos/la-paz", link_pattern: '/trabajo/\d+/[^"#?]+', max_new: 30, org: "", solo_pc: si, nota: "Mayor bolsa de Bolivia (~165 ofertas en La Paz); también publica cada oferta en su página de Facebook"}
+  - {nombre: "Trabajópolis - últimos 3 días (todo el país)", prioridad: media, verificado: si, empleo_url: "https://www.trabajopolis.bo/recientes/3-dias", link_pattern: '/trabajo/\d+/[^"#?]+', max_new: 20, org: "", solo_pc: si}
+  - {nombre: "Trabajando.com.bo - Finanzas", prioridad: alta, verificado: si, empleo_url: "https://trabajando.com.bo/trabajo/contabilidad-y-finanzas", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10, org: "", solo_pc: si}
+  - {nombre: "Trabajando.com.bo - Administración", prioridad: media, verificado: si, empleo_url: "https://trabajando.com.bo/trabajo/administracion-y-oficina", link_pattern: '/trabajo/[^/]+/[^/]+/[^/?#]+-\d+/?$', max_new: 10, org: "", solo_pc: si}
