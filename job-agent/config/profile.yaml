@@ -188,7 +188,8 @@ fuentes:
               "commodity trading", "comercialización minerales"]   # 10-12-2026: trading y cobertura en mineras   # ampliado 08-12-2026
     locations: ["Bolivia"]
     time_range: r86400        # últimas 24 h
-    max_details: 45
+    max_details: 70             # 10-12-2026: ahora se pagina (hasta 5 páginas de 10 por búsqueda)
+    paginas: 5
 
   # ONU/ONG/cooperación por país (requiere secreto RELIEFWEB_APPNAME aprobado, gratis)
   reliefweb:

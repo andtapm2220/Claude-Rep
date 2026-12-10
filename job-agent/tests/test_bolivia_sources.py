@@ -288,3 +288,29 @@ def test_wp_jobs_evaluar():
     j = nuevas[0]
     assert (j.title, j.company, j.location) == ("ANALISTA DE PREVENCIÓN", "BANCO MERCANTIL SANTA CRUZ", "La Paz, Bolivia")
     assert j.apply_emails == ["rrhh@bmsc.com.bo"] and j.valid_through.date().isoformat() == "2026-12-30"
+
+
+def test_linkedin_pagina_y_prioriza(monkeypatch):
+    # 10-12-2026: antes solo se leía la primera página de 10 por búsqueda
+    from types import SimpleNamespace
+
+    from jobagent.sources import linkedin
+    monkeypatch.setattr(linkedin.time, "sleep", lambda s: None)
+
+    def card(i, title, loc):
+        return (f'<div class="base-card" data-entity-urn="urn:li:jobPosting:{i}"><h3 class="base-search-card__title">{title}</h3>'
+                f'<span class="job-search-card__location">{loc}</span></div>')
+    pag1 = "".join(card(i, "Cajero", "Santa Cruz, Bolivia") for i in range(1, 10)) + card(10, "Vendedor", "La Paz")
+    pag2 = card(11, "Analista financiero", "La Paz, Bolivia") + card(12, "Cajero", "Santa Cruz")  # < 5: última
+    pedidos = []
+
+    def text(url):
+        pedidos.append(url)
+        if "jobPosting/" in url:
+            return f"<h1>{url.rsplit('/', 1)[1]}</h1>"
+        return pag1 if "start=0" in url else pag2 if "start=10" in url else ""
+    prof = {"keywords": ["analista"], "ciudades": ["La Paz"], "excluir_titulo": ["vendedor"]}
+    jobs = linkedin.fetch({"queries": ["finanzas"], "paginas": 5, "max_details": 3}, prof, SimpleNamespace(text=text), lambda u: False)
+    assert any("start=10" in u for u in pedidos) and not any("start=20" in u for u in pedidos)  # p2 trajo < 5: corta
+    assert [j.url.rsplit("/", 1)[1] for j in jobs][0] == "11"  # el analista de La Paz se abre primero
+    assert not any("jobPosting/10" in u for u in pedidos)  # "Vendedor" excluido antes de abrir
