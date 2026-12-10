@@ -26,6 +26,23 @@ OTRA_CIUDAD_OK = re.compile(r"la paz|el alto|remoto|remote|teletrabajo")  # la o
 _EN = re.compile(r"\b(the|and|with|you|will|our|for|experience|skills)\b")
 
 
+def empresas_objetivo(profile: dict) -> list[tuple[str, re.Pattern]]:
+    """profile.empresas_objetivo ("Nombre|alias|alias") -> [(nombre, regex que reconoce cualquiera de sus nombres)]."""
+    out = []
+    for e in profile.get("empresas_objetivo", []) or []:
+        nombres = [norm(x.strip()) for x in str(e).split("|") if x.strip()]
+        if nombres:
+            out.append((str(e).split("|")[0].strip(),
+                        re.compile(r"\b(" + "|".join(re.escape(n) for n in nombres) + r")\b")))
+    return out
+
+
+def es_objetivo(company: str, objetivos: list[tuple[str, re.Pattern]]) -> str:
+    """Nombre de la empresa objetivo a la que corresponde `company` ('' si ninguna)."""
+    c = norm(company)
+    return next((n for n, rx in objetivos if c and rx.search(c)), "")
+
+
 def senales(j: Job) -> list[str]:
     """Banderas de idioma de trabajo, maestría e innovación/IA a partir del título y la descripción."""
     txt = norm(f"{j.title}\n{j.description}")
@@ -45,6 +62,7 @@ def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
     countries = [norm(c) for c in profile.get("paises_region", [])]
     remote_ok = profile.get("acepta_remoto", True)
     max_age = profile.get("agente", {}).get("max_antiguedad_dias", 21)
+    objetivos = empresas_objetivo(profile)
 
     kept = []
     for j in jobs:
@@ -79,6 +97,10 @@ def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
             if f not in j.flags:
                 j.flags.append(f)
             s += SENALES[f][0]
+        if es_objetivo(j.company, objetivos):  # empresa objetivo: pasa aunque el cargo no use las palabras clave
+            s += 5
+            if "empresa_objetivo" not in j.flags:
+                j.flags.append("empresa_objetivo")
         if age is not None:
             s += max(0, 2 - age / 7)  # pequeño bonus a lo reciente
         # Bolivia fuera de La Paz/El Alto y presencial: baja en la fila. El 60 % de lo de LinkedIn era Santa Cruz,

@@ -314,3 +314,69 @@ def test_linkedin_pagina_y_prioriza(monkeypatch):
     assert any("start=10" in u for u in pedidos) and not any("start=20" in u for u in pedidos)  # p2 trajo < 5: corta
     assert [j.url.rsplit("/", 1)[1] for j in jobs][0] == "11"  # el analista de La Paz se abre primero
     assert not any("jobPosting/10" in u for u in pedidos)  # "Vendedor" excluido antes de abrir
+
+
+def test_linkedin_busca_empresas_objetivo(monkeypatch):
+    # 10-12-2026: "Especialista de Gestión Integral de Riesgos" del BNB no usa palabras clave; se busca por empresa
+    from jobagent.sources import linkedin
+    monkeypatch.setattr(linkedin.time, "sleep", lambda s: None)
+
+    def card(i, title, comp):
+        return (f'<div class="base-card" data-entity-urn="urn:li:jobPosting:{i}"><h3 class="base-search-card__title">{title}</h3>'
+                f'<h4 class="base-search-card__subtitle">{comp}</h4><span class="job-search-card__location">La Paz</span></div>')
+    pagina = (card(1, "Especialista de Gestión Integral de Riesgos", "Banco Nacional de Bolivia S.A.")
+              + card(2, "Data Scientist", "BCP Banco de Crédito de Bolivia S.A.") + card(3, "Cajero", "Otra Empresa SRL"))
+
+    def text(url):
+        if "jobPosting/" in url:
+            return f"<h1>{url.rsplit('/', 1)[1]}</h1>"
+        return pagina if "keywords=Banco" in url and "start=0" in url else ""
+    prof = {"keywords": ["analista"], "empresas_objetivo": ["Banco Nacional de Bolivia|BNB", "Banco de Crédito de Bolivia|BCP"]}
+    src = {"queries": [], "empresas_por_dia": 2, "max_details": 10}
+    jobs = linkedin.fetch(src, prof, SimpleNamespace(text=text), lambda u: False)
+    assert sorted(j.url.rsplit("/", 1)[1] for j in jobs) == ["1", "2"]  # la de otra empresa no se abre
+
+
+def test_tanda_empresas_rota_y_cubre_todas():
+    from jobagent.sources.linkedin import tanda_empresas
+    prof = {"empresas_objetivo": [f"Empresa {c}" for c in "ABCDEFG"]}
+    vistas = {n for d in range(3) for n, _ in tanda_empresas(prof, 3, 700000 + d)}
+    assert len(vistas) == 7
+
+
+def test_empresa_objetivo_pasa_el_prefiltro_sin_palabras_clave():
+    prof = {"keywords": ["finanzas"], "empresas_objetivo": ["Banco Nacional de Bolivia|BNB", "EY|Ernst & Young"]}
+    a = Job(source="linkedin", url="a", title="Especialista de Gestión Integral de Riesgos", company="BNB", country="BO")
+    b = Job(source="linkedin", url="b", title="Especialista de Gestión Integral de Riesgos", company="Keyence", country="BO")
+    out = prefilter([a, b], prof)
+    assert [j.url for j in out] == ["a"] and "empresa_objetivo" in out[0].flags  # "ey" de Keyence no cuenta
+
+
+def test_informe_semanal(tmp_path):
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    from jobagent.informe import generar
+    hoy = datetime(2026, 12, 13, 12, tzinfo=timezone.utc)
+    (tmp_path / "state").mkdir(); (tmp_path / "config").mkdir()
+    (tmp_path / "config/convocatorias_anuales.yaml").write_text(
+        '- {programa: "BM YPP", ventana: "sept-2027", ajuste: alta}\n', encoding="utf-8")
+    db = sqlite3.connect(str(tmp_path / "state/jobs.db"))
+    db.execute("CREATE TABLE jobs(key,url,source,title,company,first_seen,score,trust,status,data)")
+    filas = [("1", "Analista de Riesgos", "Banco Nacional de Bolivia S.A.", 1, 80, (hoy + timedelta(days=5)).isoformat()),
+             ("2", "Oficial", "Banco Nacional de Bolivia S.A.", 2, None, ""),
+             ("3", "Oficial 2", "Banco Nacional de Bolivia S.A.", 3, None, ""),
+             ("4", "Viejo", "Otra", 20, 40, "")]
+    for k, t, c, dias, s, vt in filas:
+        d = {"title": t, "company": c, "url": f"u{k}", "valid_through": vt}
+        db.execute("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)",
+                   (k, f"u{k}", "linkedin", t, c, (hoy - timedelta(days=dias)).isoformat(), s, 60, "visto", json.dumps(d)))
+    db.commit(); db.close()
+    prof = {"empresas_objetivo": ["Banco Nacional de Bolivia|BNB", "KPMG"], "agente": {"puntaje_minimo": 65}}
+    wb = lambda url: {"projects": {"P1": {"project_name": "Agua", "status": "Pipeline", "url": "x"}}} if "Pipeline" in url else {}
+    md = generar(tmp_path, prof, hoy=hoy, http_get=wb)
+    assert "Ofertas nuevas vistas: **3**" in md
+    assert "empezaron a contratar" in md and "Banco Nacional de Bolivia S.A. (3)" in md
+    assert "**Banco Nacional de Bolivia**" in md and "Sin ofertas vistas en 30 días: KPMG" in md
+    assert "18-12 · **80** Analista de Riesgos" in md
+    assert "[alta] Agua" in md and "BM YPP: sept-2027" in md

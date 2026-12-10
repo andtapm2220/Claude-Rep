@@ -9,6 +9,7 @@
 > - **Salida:** la mejor oferta abierta y el enlace a la planilla. Reglas para Claude en `CLAUDE.md`.
 > - **Aprendizaje:** marca en la columna P de la planilla `postulé`, `entrevista` o `no me interesa`; la corrida diaria
 >   la lee antes de puntuar. `python -m jobagent fuentes` mide qué fuentes rinden (el domingo se revisa).
+>   `python -m jobagent informe` (domingo, sin IA) deja `output/informe_semanal.md`: qué se movió, mejores ofertas, empresa objetivo de la semana, cierres próximos, proyectos del Banco Mundial y programas anuales. Las `empresas_objetivo` de `config/profile.yaml` se buscan en LinkedIn por nombre (una tanda por día) y suman +5 en el prefiltro.
 > - **Pendiente:** validar las viñetas `VALIDAR` del CV. Lo que sigue abajo describe el modo con API (GitHub Actions), hoy secundario.
 
 Todos los días, a las 07:43 (hora de Bolivia), el agente:

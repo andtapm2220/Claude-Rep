@@ -103,6 +103,41 @@ excluir_titulo:
 seniority: "semi-senior (unos 4-5 años de experiencia profesional; ha liderado equipo de 10)"
 salario_minimo_bs: 0          # COMPLETAR si quieres filtrar por sueldo mínimo mensual en Bs
 ciudades: ["La Paz", "El Alto"]
+# Empresas objetivo (10-12-2026): se traen TODAS sus ofertas aunque el cargo no use las palabras clave
+# (p. ej. BNB "Especialista de Gestión Integral de Riesgos"). LinkedIn busca cada día una tanda (linkedin.empresas_por_dia)
+# por el nombre y se queda con las tarjetas de esa empresa; en todas las fuentes suman +5 en el prefiltro.
+# Formato: "Nombre para buscar|alias|alias" (los alias cortos se comparan como palabra entera).
+empresas_objetivo:
+  - "Banco Nacional de Bolivia|BNB"
+  - "Banco de Crédito de Bolivia|BCP"
+  - "Banco Mercantil Santa Cruz|Mercantil"
+  - "Banco Unión"
+  - "Banco BISA|BISA"
+  - "Banco Económico"
+  - "Banco Ganadero"
+  - "Banco FIE"
+  - "BancoSol|Banco Solidario"
+  - "Banco Central de Bolivia|BCB"
+  - "PwC|PricewaterhouseCoopers"
+  - "KPMG"
+  - "Deloitte"
+  - "EY|Ernst & Young"
+  - "CAF|Banco de Desarrollo de America Latina"
+  - "Banco Interamericano de Desarrollo|BID|IDB"
+  - "Banco Mundial|World Bank"
+  - "PNUD|UNDP"
+  - "GIZ|Cooperación Alemana"
+  - "Santacruz Silver|Sinchi Wayra|Illapa"
+  - "Minera San Cristóbal"
+  - "Pan American Silver"
+  - "Embol|Coca-Cola"
+  - "Cervecería Boliviana Nacional|CBN|AB InBev"
+  - "Tigo|Millicom"
+  - "Entel"
+  - "YPFB"
+  - "Etika"
+  - "Jalasoft"
+  - "Belcorp|Yanbal|Natura"
 acepta_remoto: true
 # presencial fuera de Bolivia: Fernando se mudaría por un puesto internacional (25-11-2026)
 paises_region: ["Bolivia", "Estados Unidos", "United States", "Washington", "Peru", "Lima", "Colombia", "Bogota",
@@ -190,6 +225,9 @@ fuentes:
     time_range: r86400        # últimas 24 h
     max_details: 70             # 10-12-2026: ahora se pagina (hasta 5 páginas de 10 por búsqueda)
     paginas: 5
+    empresas_por_dia: 10        # tanda diaria de empresas_objetivo (30 / 10 = ciclo de 3 días)
+    empresas_rango: r259200     # últimos 3 días, para no perder nada entre tandas
+    empresas_paginas: 2
 
   # ONU/ONG/cooperación por país (requiere secreto RELIEFWEB_APPNAME aprobado, gratis)
   reliefweb:

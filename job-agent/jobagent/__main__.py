@@ -197,6 +197,18 @@ def cmd_fuentes(args) -> int:
     return 0
 
 
+def cmd_informe(args) -> int:
+    """Informe semanal de una página (Python, sin IA): output/informe_semanal.md."""
+    from .informe import generar
+
+    profile, _ = load_profile()
+    md = generar(ROOT, profile)
+    (ROOT / "output").mkdir(exist_ok=True)
+    (ROOT / "output/informe_semanal.md").write_text(md, encoding="utf-8")
+    print(md)
+    return 0
+
+
 def cmd_descubrir(args) -> int:
     from .descubrir import run
 
@@ -354,6 +366,7 @@ def main(argv=None) -> int:
     ro = sub.add_parser("rotacion", help="empleadores del directorio que toca buscar hoy")
     ro.add_argument("--todo", action="store_true", help="todo el directorio (corrida profunda del domingo)")
     sub.add_parser("fuentes", help="rendimiento por fuente (vistas, puntuadas, recomendables)")
+    sub.add_parser("informe", help="informe semanal de una página, sin IA (output/informe_semanal.md)")
     de = sub.add_parser("descubrir", help="una vez: encuentra la página de empleo de cada institución de un CSV")
     de.add_argument("csv", nargs="+")
     de.add_argument("--out", default="state/descubrimiento.json")
@@ -362,7 +375,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     return {"run": cmd_run, "poll": cmd_poll, "chatid": cmd_chatid, "network": cmd_network,
             "collect": cmd_collect, "publish": cmd_publish,
-            "rotacion": cmd_rotacion, "fuentes": cmd_fuentes, "descubrir": cmd_descubrir}[args.cmd](args)
+            "rotacion": cmd_rotacion, "fuentes": cmd_fuentes, "informe": cmd_informe, "descubrir": cmd_descubrir}[args.cmd](args)
 
 
 if __name__ == "__main__":

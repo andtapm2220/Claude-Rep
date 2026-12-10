@@ -51,6 +51,8 @@ que `TAREA_DIARIA.md`.
    state/descubrimiento.json` (Python, sin IA, ~5 min). Compara con `config/directorio_financiero.yaml` y agrega las
    instituciones que ahora tienen página (`modo` enlaces: con su `link_pattern`; `modo` cambio: con `tipo: cambio`).
    Mira solo las filas nuevas, no el archivo entero.
+6f. **Informe semanal:** `python -m jobagent informe` (Python, sin IA, < 1 min) deja `output/informe_semanal.md`. No lo
+   reescribas ni lo amplíes: inclúyelo tal cual al final del informe del paso 7 y súbelo con el commit.
 7. **Informe (corto):** la mejor oferta recomendada de la noche (cargo, organización, puntaje, cierre y enlace), el
    enlace a la planilla (https://docs.google.com/spreadsheets/d/18mk6iS-QoWXZFO-MEaf9bgmnVXPWoYItaswq4sl03XY) y, en una línea, los empleadores del directorio que ya no operan en Bolivia. Si el vigía tiene páginas con problemas
    sin resolver, una línea "Vigía: N páginas sin abrir (ver output/vigia_salud.md)".
