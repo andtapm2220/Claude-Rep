@@ -20,6 +20,9 @@ SENALES = {
     "innovacion_ia": (3, re.compile(r"inteligencia artificial|\bia\b|\bai\b|machine learning|transformacion digital|"
                                     r"analitica avanzada|ciencia de datos|data science|genai")),
 }
+OTRA_CIUDAD = re.compile(r"santa cruz|cochabamba|sucre|chuquisaca|tarija|oruro|potosi|beni|trinidad|pando|cobija|"
+                         r"riberalta|montero|yacuiba|yapacani|tupiza|camiri|guayaramerin|quillacollo|warnes")
+OTRA_CIUDAD_OK = re.compile(r"la paz|el alto|remoto|remote|teletrabajo")  # la oferta dice que también es para La Paz
 _EN = re.compile(r"\b(the|and|with|you|will|our|for|experience|skills)\b")
 
 
@@ -78,6 +81,12 @@ def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
             s += SENALES[f][0]
         if age is not None:
             s += max(0, 2 - age / 7)  # pequeño bonus a lo reciente
+        # Bolivia fuera de La Paz/El Alto y presencial: baja en la fila. El 60 % de lo de LinkedIn era Santa Cruz,
+        # Cochabamba o provincias y ocupaba cupos de evaluación con puntajes de 10-20 (revisión del 10-12-2026).
+        if (not j.remote and OTRA_CIUDAD.search(loc) and not any(c in loc for c in cities)
+                and not OTRA_CIUDAD_OK.search(norm(f"{j.title} {desc[:1500]}"))):
+            s -= 6
+            j.flags.append("otra_ciudad")
         j.prefilter_score = s
         if s > 0 or not kws:
             kept.append(j)

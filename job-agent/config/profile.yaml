@@ -29,6 +29,7 @@ roles_objetivo:
   - "Coordinador o gerente de proyectos financieros o de inversiones"
   - "Especialista en innovación, transformación digital o inteligencia artificial (sobre todo en bancos)"
   - "Finance specialist / finance manager con inglés o francés como idioma de trabajo"
+  - "Comercialización de minerales / commodity trading / cobertura de riesgo de precios (LME) en mineras"   # 10-12-2026
 
 keywords:
   - presupuesto
@@ -66,6 +67,17 @@ keywords:
   - transformacion digital
   - finance manager
   - specialist
+  - commodity                  # 10-12-2026: comercialización y cobertura en mineras (Sinchi Wayra, San Cristóbal...)
+  - commodities
+  - trader
+  - trading
+  - hedging
+  - cobertura
+  - riesgo de precio
+  - comercializacion de minerales
+  - concentrados
+  - tesoreria
+  - treasury
 
 excluir_titulo:
   - vendedor
@@ -172,7 +184,8 @@ fuentes:
     enabled: true
     queries: ["analista financiero", "finanzas", "presupuesto", "financial analyst", "especialista financiero",
               "jefe de finanzas", "planificación financiera", "finance manager", "innovación", "inteligencia artificial",
-              "transformación digital", "business analyst"]   # ampliado 08-12-2026
+              "transformación digital", "business analyst",
+              "commodity trading", "comercialización minerales"]   # 10-12-2026: trading y cobertura en mineras   # ampliado 08-12-2026
     locations: ["Bolivia"]
     time_range: r86400        # últimas 24 h
     max_details: 45

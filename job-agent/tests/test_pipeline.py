@@ -132,3 +132,14 @@ def test_listado_vigente_no_se_descarta_por_fecha_vieja():
     kept = {j.url for j in prefilter([normal, vigente], PROFILE)}
     assert kept == {"https://x.bo/b"}
     assert "antigua" not in verify(vigente, check_dns=False, now=NOW).flags
+
+
+def test_otra_ciudad_baja_pero_no_se_descarta():
+    hoy = datetime.now(timezone.utc)
+    lp = job(url="https://x.bo/lp", location="La Paz, Bolivia", posted_at=hoy)
+    sc = job(url="https://x.bo/sc", location="Santa Cruz de la Sierra, Santa Cruz, Bolivia", posted_at=hoy)
+    ambas = job(url="https://x.bo/am", location="Santa Cruz, Bolivia", posted_at=hoy,
+                description="Analista económico para La Paz y Santa Cruz. " * 10)
+    kept = {j.url: j for j in prefilter([lp, sc, ambas], {**PROFILE, "paises_region": ["Bolivia"]})}
+    assert "otra_ciudad" in kept["https://x.bo/sc"].flags and "otra_ciudad" not in kept["https://x.bo/am"].flags
+    assert kept["https://x.bo/lp"].prefilter_score - kept["https://x.bo/sc"].prefilter_score >= 6

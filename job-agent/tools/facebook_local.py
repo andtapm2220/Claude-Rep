@@ -35,6 +35,14 @@ OUT = ROOT / "state" / "facebook_jobs.json"
 RAMA = "claude/vigilant-archimedes-nvd4mi"
 
 
+_CARGOS = ["Analista", "Especialista", "Consultor", "Consultora", "Oficial", "Asistente", "Jefe", "Jefa", "Gerente",
+           "Coordinador", "Coordinadora", "Responsable", "Auditor", "Contador", "Director", "Directora", "Asociado",
+           "Asociada", "Administrador", "Administradora", "Encargado", "Encargada", "Ejecutivo", "Ejecutiva", "Técnico",
+           "Técnica", "Supervisor", "Financial", "Finance", "Budget", "Program", "Project"]
+# Con mayúscula inicial o todo en mayúsculas: "oficial de la Embajada" o "profesional, organizado" no son cargos
+CARGO = re.compile(r"\b(?:" + "|".join(f"{c}|{c.upper()}" for c in _CARGOS) + r")\b[^.!?\n#\U0001F300-\U0001FAFF\u2190-\u27BF]{3,90}")
+
+
 def norm(s: str) -> str:
     return unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
 
@@ -57,6 +65,10 @@ def a_item(post, fuente: str, palabras: list[str], desde: datetime) -> dict | No
     except Exception:
         autor = ""
     primera = re.split(r"(?<=[.!?])\s|\s[|•]\s", texto, maxsplit=1)[0]
+    # Muchos posts empiezan con "📢 Oportunidad laboral" y el cargo va después: si nombra un cargo, ese es el título
+    cargo = CARGO.search(texto)
+    if cargo and (len(primera) < 25 or not CARGO.search(primera)):
+        primera = cargo.group(0).strip(" :-–")
     lugar = "La Paz, Bolivia" if "la paz" in t or "el alto" in t else "Bolivia"
     return {
         "theme": "facebook", "url": url.replace("web.facebook.com", "www.facebook.com"),
@@ -125,6 +137,15 @@ def git(*args: str) -> str:
     return r.stdout.strip()
 
 
+def remoto() -> str:
+    """En la PC del trabajo git usa otra cuenta sin permiso: si gh tiene la cuenta andtapm2220, se empuja con su token."""
+    try:
+        t = subprocess.run(["gh", "auth", "token", "--user", "andtapm2220"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        t = ""
+    return f"https://x-access-token:{t}@github.com/andtapm2220/Claude-Rep.git" if t else "origin"
+
+
 def subir(n_nuevos: int) -> str:
     git("pull", "--rebase", "--autostash", "origin", RAMA)
     git("add", "-f", "job-agent/state/facebook_jobs.json")
@@ -133,7 +154,7 @@ def subir(n_nuevos: int) -> str:
     git("commit", "-m", f"job-agent: facebook desde la PC ({n_nuevos} posts nuevos)")
     for intento in range(4):
         try:
-            git("push", "origin", RAMA)
+            git("push", remoto(), RAMA)
             return "subido"
         except RuntimeError:
             if intento == 3:

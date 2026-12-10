@@ -35,6 +35,9 @@ Claude del usuario: la IA es la propia sesión; el código Python solo hace lo m
      donde el inglés es idioma de trabajo ("finance specialist OR finance manager OR FP&A La Paz Bolivia fluent English"),
      y 1 de innovación / IA / transformación digital en bancos de Bolivia ("banco Bolivia innovación OR inteligencia
      artificial OR transformación digital convocatoria").
+   - **Comercialización de minerales (10-12-2026):** 1 búsqueda de trading / cobertura de precios en mineras de Bolivia
+     ("Sinchi Wayra OR San Cristóbal OR Santacruz Silver OR Manquiri comercialización OR commodity trader OR hedging
+     convocatoria"). Puesto escaso y en inglés: si aparece, súbele el puntaje como finanzas aplicadas.
    - **Facebook NO se busca aquí.** El buscador web no respeta `site:facebook.com` (traía PDFs viejos) y Facebook
      bloquea la nube. Lo hace la PC de Fernando (`tools/facebook_local.py`, tarea local a las 05:50 y 19:50) y deja
      `state/facebook_jobs.json` en el repo; `collect` lo lee solo (fuente `facebook_local`).

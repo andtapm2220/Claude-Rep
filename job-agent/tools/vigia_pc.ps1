@@ -44,3 +44,19 @@ if ($LASTEXITCODE -ne 0) {
 
 & $py tools\vigia_pc.py --push 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
 Log "fin (código $LASTEXITCODE)"
+
+# Facebook (tools/facebook_local.py) cada 6 horas como máximo: más seguido gatilla el límite de Facebook.
+# Antes se corría a mano y quedaba días sin actualizar (última vez 08-12-2026).
+$marca = Join-Path $jobAgent "state\facebook_ultima.txt"
+$toca = -not (Test-Path $marca) -or ((Get-Date) - (Get-Item $marca).LastWriteTime).TotalHours -ge 6
+if ($toca) {
+    & $py -c "import facebook_gql_scraper" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Log "instalando facebook-gql-scraper"
+        if ($uv) { uv pip install -q --python $py facebook-gql-scraper 2>&1 | Out-File -FilePath $log -Append -Encoding utf8 }
+        else { & $py -m pip install -q --disable-pip-version-check facebook-gql-scraper 2>&1 | Out-File -FilePath $log -Append -Encoding utf8 }
+    }
+    Set-Content -Path $marca -Value (Get-Date -Format s)
+    & $py tools\facebook_local.py --push 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
+    Log "facebook fin (código $LASTEXITCODE)"
+}
