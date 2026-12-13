@@ -171,6 +171,9 @@ def main() -> int:
     ap.add_argument("--push", action="store_true", help="commitear y subir el resultado")
     a = ap.parse_args()
     cfg = yaml.safe_load((ROOT / "config" / "facebook.yaml").read_text(encoding="utf-8")) or {}
+    if a.push:
+        # Traer antes de mezclar: otra PC también sube este archivo y, si se trae después, el autostash choca
+        git("pull", "--rebase", "--autostash", "origin", RAMA)
     antes = {it["url"] for it in mezclar([], cfg.get("dias_max", 21))}
     nuevos, avisos = buscar(cfg)
     total = mezclar(nuevos, cfg.get("dias_max", 21))
