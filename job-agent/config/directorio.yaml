@@ -83,8 +83,8 @@ organismos_internacionales:
   - {nombre: "Helvetas / Swisscontact", prioridad: media, verificado: si}
 
 mineras:
-  - {nombre: "Minera San Cristóbal (San Cristobal Mining)", prioridad: alta, verificado: si, nota: "Mayor minera privada; estudia ampliación"}
-  - {nombre: "Sinchi Wayra / Santacruz Silver Mining", prioridad: alta, verificado: si, nota: "Canadiense (Vancouver). Compró a Glencore todo lo que tenía en Bolivia en 2022 (Sinchi Wayra e Illapa): Glencore ya no opera en el país"}
+  - {nombre: "Minera San Cristóbal (San Cristobal Mining)", prioridad: alta, verificado: si, empleo_url: "https://www.minerasancristobal.com/v3/es/inicio/oportunidadesdeempleo/", link_pattern: 'oportunidades-rc-[^/?#]+/?$', max_new: 8, listado_vigente: si, nota: "Mayor minera privada; estudia ampliación"}
+  - {nombre: "Sinchi Wayra / Santacruz Silver Mining", prioridad: alta, verificado: si, empleo_url: "https://sinchiwayra.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Canadiense (Vancouver). Compró a Glencore todo lo que tenía en Bolivia en 2022 (Sinchi Wayra e Illapa): Glencore ya no opera en el país"}
   - {nombre: "Sociedad Minera Illapa", prioridad: alta, verificado: si, nota: "Ex Glencore, hoy de Santacruz Silver (canadiense)"}
   - {nombre: "Empresa Minera Manquiri (Andean Precious Metals) - San Bartolomé", prioridad: alta, verificado: si}
   - {nombre: "New Pacific Metals (Silver Sand, Carangas)", prioridad: media, verificado: si}
@@ -103,8 +103,9 @@ mineras:
 hidrocarburos_y_energia:
   - {nombre: "YPFB y subsidiarias (Andina, Chaco, Transporte, Refinación)", prioridad: media, verificado: si, nota: "Estatal"}
   - {nombre: "Repsol Bolivia", prioridad: alta, verificado: si}
-  - {nombre: "Petrobras Bolivia", prioridad: media, verificado: si, nota: "Reportes de salida de hecho del país: confirmar"}
-  - {nombre: "TotalEnergies EP Bolivie", prioridad: alta, verificado: verificar}
+  - {nombre: "Petrobras Bolivia", prioridad: media, verificado: si, nota: "Sigue como filial de Petrobras International Braspetro B.V. (revisado 14-12-2026)"}
+  - {nombre: "TotalEnergies EP Bolivie", prioridad: alta, verificado: si, empleo_url: "https://jobs.totalenergies.com/en_US/careers/SearchJobs/Bolivia", link_pattern: '/careers/JobDetail/[^?#]+/\d+$', max_new: 8, listado_vigente: si}
+  - {nombre: "Halliburton Bolivia", prioridad: media, verificado: si, empleo_url: "https://jobs.halliburton.com/search/?q=&locationsearch=Bolivia", link_pattern: '/job/[^?#]*Bolivia[^?#]*/\d+/?$', max_new: 8, listado_vigente: si, nota: "Santa Cruz; ha publicado pasantía de finanzas (14-12-2026)"}
   - {nombre: "Pluspetrol Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Shell Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Vintage Petroleum Boliviana", prioridad: baja, verificado: verificar}
