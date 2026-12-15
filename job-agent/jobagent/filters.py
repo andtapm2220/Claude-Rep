@@ -73,7 +73,7 @@ def prefilter(jobs: list[Job], profile: dict) -> list[Job]:
         if age is not None and age > max_age and "listado_vigente" not in j.flags:
             continue
         loc = norm(f"{j.location} {j.country}")
-        curated = j.source.startswith(CURATED) and not j.source.startswith("web:portal_pc")
+        curated = j.source.startswith(CURATED)
         in_place = curated or (
             j.remote and remote_ok
             or any(c in loc for c in cities)
@@ -140,12 +140,11 @@ def select_candidates(ranked: list[Job], total: int = 40, max_curated: int = 15)
     # Solo la búsqueda web de Claude pasa primero. Lo que la PC sube con el mismo formato (vigia_pc, facebook) compite
     # por su puntaje: el 09-12-2026 diez ofertas de CAF coparon la noche y "Jefe Nacional de Planificación
     # Financiera" (Etika, el mejor prefiltro del día) quedó sin evaluar.
-    de_pc = lambda j: j.source.startswith(("web:vigia_pc", "web:facebook", "web:portal_pc"))
+    de_pc = lambda j: j.source.startswith(("web:vigia_pc", "web:facebook"))
     web = [j for j in ranked if j.source.startswith("web:") and not de_pc(j)]
     curated_all = [j for j in ranked if (j.source.startswith(CURATED) and not j.source.startswith("web:"))
                    or j.source.startswith("web:vigia_pc")]
-    boards = [j for j in ranked
-              if not j.source.startswith(CURATED) or j.source.startswith(("web:facebook", "web:portal_pc"))]
+    boards = [j for j in ranked if not j.source.startswith(CURATED) or j.source.startswith("web:facebook")]
     out = web[:total]
     cap = min(max_curated, max(1, total // 2))
     curated = curated_all[:cap]

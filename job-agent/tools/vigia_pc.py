@@ -70,13 +70,12 @@ def subir(n: int) -> str:
 
 
 def a_item(j) -> dict:
-    tema = "vigia_pc:" if j.source.startswith("vigia:") else "portal_pc:"  # un portal compite como portal
-    return {"theme": tema + j.source.split(":", 1)[-1], "url": j.url, "title": unescape(j.title),
+    return {"theme": "vigia_pc:" + j.source.split(":", 1)[-1], "url": j.url, "title": unescape(j.title),
             "organization": j.company, "location": j.location, "remote": j.remote,
             "posted_date": j.posted_at.date().isoformat() if j.posted_at else "",
             "deadline": j.valid_through.date().isoformat() if j.valid_through else "",
             "description": j.description[:6000], "contact_email": ", ".join(j.apply_emails),
-            "flags": [f for f in j.flags if f in ("listado_vigente", "empresa_verificada_portal")], "visto": date.today().isoformat()}
+            "flags": [f for f in j.flags if f == "listado_vigente"], "visto": date.today().isoformat()}
 
 
 def main() -> int:
@@ -91,7 +90,7 @@ def main() -> int:
     import yaml
     from jobagent import directorio
     from jobagent.http import Http
-    from jobagent.sources import all_fetchers, watch
+    from jobagent.sources import watch
     from jobagent.store import Store
 
     profile = yaml.safe_load((ROOT / "config/profile.yaml").read_text(encoding="utf-8"))
@@ -109,18 +108,6 @@ def main() -> int:
     previo = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     corte = (date.today() - timedelta(days=DIAS_MAX)).isoformat()
     por_url = {it["url"]: it for it in previo.get("ofertas", []) if it.get("visto", "") >= corte}
-    # Portales que la nube no logra leer (fuentes.<nombre>.solo_pc en profile.yaml)
-    visto = Store(ROOT / "state/jobs.db").is_seen
-    for nombre, fetch in all_fetchers().items():
-        src = (profile.get("fuentes") or {}).get(nombre, {})
-        if not (src.get("enabled") and src.get("solo_pc")):
-            continue
-        try:  # lo ya subido no se vuelve a bajar cada 2 horas
-            del_portal = fetch(src, profile, Http(), lambda u: u in por_url or visto(u))
-            print(f"  {nombre}: {len(del_portal)} ofertas nuevas")
-            jobs += del_portal
-        except Exception as e:  # noqa: BLE001 — un portal caído no frena el vigía
-            print(f"  NO  {nombre} ({type(e).__name__}: {e})")
     nuevos = [a_item(j) for j in jobs if j.url not in por_url]
     por_url.update({it["url"]: it for it in nuevos})
     if abiertas:  # si no abrió ninguna (sin internet), no se marca la PC como activa: la nube sigue buscando en la web

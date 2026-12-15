@@ -252,7 +252,6 @@ fuentes:
     max_details: 80
   computrabajo:
     enabled: true
-    solo_pc: true                    # la nube no logra leerlo: lo baja la PC (tools/vigia_pc.py)
     regions: ["la-paz"]              # bo.computrabajo.com/empleos-en-<slug>
     keyword_pages: ["analista-financiero", "analista", "finanzas"]  # bo.computrabajo.com/trabajo-de-<slug>
     max_pages: 4
