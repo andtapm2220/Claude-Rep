@@ -106,8 +106,9 @@ def validate(job: Job, http: Http, now: datetime | None = None, max_age_days: in
     # fechas sin zona (p. ej. alertas por email) rompían las restas: se asumen hora de Bolivia
     job.posted_at, job.valid_through = (d.replace(tzinfo=BO) if d and d.tzinfo is None else d
                                         for d in (job.posted_at, job.valid_through))
-    # Facebook no se abre desde la nube (muro de login): se valida con el texto del post que bajó la PC de Fernando
-    got = (job.description, {}) if "facebook.com/" in job.url and job.description else page_text(job.url, http)
+    # Facebook y Computrabajo no se abren desde la nube: se validan con el texto que bajó la PC de Fernando
+    solo_texto = any(d in job.url for d in ("facebook.com/", "computrabajo.com/")) and job.description
+    got = (job.description, {}) if solo_texto else page_text(job.url, http)
     if got is None:
         status = "no_verificada"
         job.flags.append("pagina_no_accesible")

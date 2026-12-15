@@ -114,7 +114,7 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
     stats: dict[str, int | str] = {}
     for name, fetch in all_fetchers().items():
         src = (profile.get("fuentes") or {}).get(name, {})
-        if not src.get("enabled", False) or name == "explorador_web":  # la búsqueda web la hace Claude en la sesión
+        if not src.get("enabled", False) or src.get("solo_pc") or name == "explorador_web":  # solo_pc: PC; web: Claude
             continue
         if limit_sources:
             src = {**src, "max_pages": 1, "max_details": limit_sources}

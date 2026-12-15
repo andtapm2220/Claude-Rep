@@ -70,6 +70,8 @@ Todos los días, a las 07:43 (hora de Bolivia), el agente:
   careers-page, Teamtailor, SuccessFactors, Odoo...). Lo vigilable quedó en `config/directorio_financiero.yaml`
   (68 páginas el 26-11; revisadas a mano las dudosas). Lo que no tiene página NO entra a la rotación de búsquedas,
   para no gastar tokens; se vuelve a probar el primer domingo de cada mes (TAREA_DOMINGO 6e).
+- **Computrabajo** lo baja la PC (`fuentes.computrabajo.solo_pc` en `profile.yaml`), porque desde la nube no llegaba
+  ninguna oferta. Viaja en `state/vigia_pc_<PC>.json` y en la nube compite como portal (`web:portal_pc:`).
 - **Dos modos del vigía:** con `link_pattern` saca cada oferta con su enlace; con `tipo: cambio` guarda la huella de
   cada renglón de la página y, si aparecen renglones nuevos que parecen una vacante, Claude ve solo esos renglones.
   La primera visita solo toma la foto. Las descargas van en paralelo (87 páginas en ~2 min).

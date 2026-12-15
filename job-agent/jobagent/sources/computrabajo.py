@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import datetime, timezone
 
 from bs4 import BeautifulSoup
 
 from ..http import Http, find_emails
 from ..models import Job
-from . import relative_date
+from . import MESES, relative_date, spanish_date
 
 log = logging.getLogger(__name__)
 BASE = "https://bo.computrabajo.com"
@@ -16,6 +17,16 @@ BASE = "https://bo.computrabajo.com"
 
 def _clean(s: str) -> str:
     return " ".join((s or "").split())
+
+
+def fecha(texto: str, now: datetime | None = None) -> datetime | None:
+    """'Hace 3 días' o, pasada una semana, '14 de noviembre' (sin año: el más reciente que no sea futuro)."""
+    m = re.fullmatch(r"(?i)\d{1,2} de (" + "|".join(MESES) + ")", texto.strip())
+    if not m:
+        return relative_date(texto, now)
+    now = now or datetime.now(timezone.utc)
+    d = spanish_date(f"{texto} {now.year}")
+    return spanish_date(f"{texto} {now.year - 1}") if d and d > now else d
 
 
 def parse_list(html: str) -> list[Job]:
@@ -31,7 +42,7 @@ def parse_list(html: str) -> list[Job]:
         ps = [_clean(p.get_text(" ")) for p in art.find_all("p")]
         loc = next((p for p in ps[1:] if "," in p and len(p) < 60), "")
         sal = art.select_one(".i_salary")
-        date_txt = next((p for p in ps if re.search(r"(?i)hace|ayer|hoy", p)), "")
+        date_txt = next((p for p in ps if re.search(r"(?i)hace|ayer|hoy", p) or re.fullmatch(r"(?i)\d{1,2} de [a-z]+", p)), "")
         out.append(Job(
             source="computrabajo",
             url=url,
@@ -40,7 +51,7 @@ def parse_list(html: str) -> list[Job]:
             location=loc,
             country="BO",
             salary=_clean(sal.parent.get_text(" ")) if sal else "",
-            posted_at=relative_date(date_txt),
+            posted_at=fecha(date_txt),
             apply_url=url,
             flags=["empresa_verificada_portal"] if art.select_one(".i_verificada") else [],
         ))
