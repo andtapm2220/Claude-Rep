@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-17",
+ "fecha": "2026-12-18",
  "abiertas": [
   "https://agetic.gob.bo/recursos-humanos/oportunidad-de-empleo",
   "https://coopsagradafamilia.com/recursoshumanos/convocatorias",
@@ -4508,6 +4508,20 @@
    "contact_email": "",
    "flags": [],
    "visto": "2026-12-17"
+  },
+  {
+   "theme": "vigia_pc:FUBODE IFD",
+   "url": "https://www.fubode.org/index.php/unete-a-nuestro-equipo#cambio-2026-12-18",
+   "title": "Oficial 11.75 Fubode IFD",
+   "organization": "FUBODE IFD",
+   "location": "Bolivia",
+   "remote": false,
+   "posted_date": "",
+   "deadline": "",
+   "description": "Cambio nuevo en la página de empleo de FUBODE IFD (https://www.fubode.org/index.php/unete-a-nuestro-equipo):\nOficial 11.75 Fubode IFD\nCompra 11.75 Venta 11.85 UFV 3.39603 TRE",
+   "contact_email": "",
+   "flags": [],
+   "visto": "2026-12-18"
   }
  ]
 }
