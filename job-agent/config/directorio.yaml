@@ -111,6 +111,9 @@ hidrocarburos_y_energia:
   - {nombre: "Vintage Petroleum Boliviana", prioridad: baja, verificado: verificar}
   - {nombre: "Canacol Energy", prioridad: baja, verificado: verificar}
   - {nombre: "ENDE (y filiales)", prioridad: baja, verificado: si, nota: "Estatal"}
+  # 22-12-2026: empresas grandes de La Paz que faltaban (padrón de comercio); también ZTE, Colgate, Copa, Avianca, La Papelera y Soalpro
+  - {nombre: "DELAPAZ (Distribuidora de Electricidad La Paz)", prioridad: media, verificado: si, nota: "Estatal, filial de ENDE. Sin página de empleo: sus 'convocatorias' son compras a proveedores, no puestos"}
+  - {nombre: "COBEE (Compañía Boliviana de Energía Eléctrica)", prioridad: media, verificado: si, nota: "cobee.com/trabaja-con-nosotros existe, pero carga con JavaScript y el vigía no la lee"}
 
 transnacionales:
   # Finanzas y auditoría (las más afines a tu perfil)
@@ -127,6 +130,7 @@ transnacionales:
   - {nombre: "BairesDev", prioridad: media, verificado: si, nota: "Contrata remoto desde La Paz"}
   - {nombre: "Yango", prioridad: baja, verificado: verificar}
   - {nombre: "Huawei / Samsung / LG / Xiaomi Bolivia", prioridad: media, verificado: si, nota: "Sin página de empleo en Bolivia (08-12-2026): publican solo en LinkedIn; buscar finanzas, controller o business analyst"}
+  - {nombre: "ZTE Bolivia", prioridad: media, verificado: si, nota: "Su portal (job.zte.com.cn) bloquea el acceso automático; buscar en LinkedIn finanzas, controller o project finance. Inglés probable"}
   # Consumo masivo, industria y agroindustria
   - {nombre: "CBN - Cervecería Boliviana Nacional (AB InBev)", prioridad: alta, verificado: si, empleo_url: "https://cbn.evaluarjobs.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Mayoría operativas o prácticas; programa trainee en cbn.vacantes.kolab.ee"}
   - {nombre: "Embol (embotelladora Coca-Cola)", prioridad: alta, verificado: si, empleo_url: "https://embol.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Planta en La Paz; tuvo Ejecutivo de Finanzas (08-12-2026)"}
@@ -134,12 +138,15 @@ transnacionales:
   - {nombre: "SOBOCE (Grupo Gloria)", prioridad: alta, verificado: si, empleo_url: "https://soboce.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Cemento, planta Viacha; ha publicado Planeación y Control Financiero"}
   - {nombre: "Itacamba Cemento (Votorantim)", prioridad: baja, verificado: verificar}
   - {nombre: "Unilever Bolivia", prioridad: media, verificado: verificar}
+  - {nombre: "Colgate-Palmolive Bolivia", prioridad: media, verificado: si, empleo_url: "https://jobs.colgate.com/search/?q=&locationsearch=Bolivia", link_pattern: '/job/(?:La-Paz|El-Alto|Santa-Cruz|Cochabamba|Bolivia|LPB|VVI|CBB)-[^?#]+/\d+/?$', max_new: 5, listado_vigente: si, nota: "Sin ofertas en Bolivia el 22-12-2026"}
   - {nombre: "Nestlé Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "Cargill Bolivia", prioridad: media, verificado: verificar}
   - {nombre: "ADM-SAO", prioridad: media, verificado: verificar}
   - {nombre: "Bayer / Syngenta (agro)", prioridad: baja, verificado: verificar}
   - {nombre: "Laboratorios Bagó Bolivia", prioridad: media, verificado: si, empleo_url: "https://bagobolivia.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Farmacéutica"}
   - {nombre: "DHL / FedEx", prioridad: baja, verificado: si}
+  - {nombre: "Avianca Bolivia", prioridad: media, verificado: si, empleo_url: "https://jobs.avianca.com/search/?q=&locationsearch=Bolivia", link_pattern: '/job/(?:La-Paz|El-Alto|Santa-Cruz|Cochabamba|Bolivia|LPB|VVI|CBB)-[^?#]+/\d+/?$', max_new: 5, listado_vigente: si, nota: "Si no hay ofertas en Bolivia la página muestra las de Colombia: por eso el patrón exige ciudad boliviana"}
+  - {nombre: "Copa Airlines Bolivia", prioridad: media, verificado: si, nota: "Sin página de empleo vigilable (22-12-2026)"}
 
 sistema_financiero:   # Fuente: ASFI, entidades con licencia al 30-abr-2026; SAFI y agencias de bolsa: BBV/ABAV.
   # ── Grupos financieros: banco + SAFI + agencia de bolsa + seguros (comparten RRHH) ──
@@ -247,6 +254,8 @@ empresas_nacionales:   # Grupos privados y consultoras locales. Agregado 24-nov-
   - {nombre: "Coboce", prioridad: media, verificado: si}
   - {nombre: "Sofía Ltda", prioridad: baja, verificado: si}
   - {nombre: "Delizia", prioridad: media, verificado: si, empleo_url: "https://delizia.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Alimentos, La Paz/El Alto; sin ofertas el 08-12-2026"}
+  - {nombre: "La Papelera", prioridad: media, verificado: si, empleo_url: "https://lapapelera.evaluar.com/wp-json/wp/v2/job-listings?per_page=100", tipo: wp_jobs, link_pattern: '/trabajo/(?![^/]*(?:talento|trabaja-con-nosotros|unete))[^/?#]+/?$', max_new: 5, nota: "Papel y envases, El Alto y Calacoto"}
+  - {nombre: "Soalpro", prioridad: media, verificado: si, empleo_url: "https://www.soalpro.com/trabaja.html", tipo: cambio, nota: "Alimentos, El Alto/La Paz; el 22-12-2026 la página decía 'Próximamente'"}
   - {nombre: "Laboratorios Inti / Droguería Inti", prioridad: baja, verificado: si}
   - {nombre: "Grupo Nacional Vida (seguros y empresas)", prioridad: media, verificado: verificar}
   - {nombre: "Cooperativas telefónicas Cotel, Cotas y Comteco", prioridad: baja, verificado: si}
