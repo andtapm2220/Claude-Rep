@@ -108,6 +108,10 @@ def validate(job: Job, http: Http, now: datetime | None = None, max_age_days: in
                                         for d in (job.posted_at, job.valid_through))
     # Facebook no se abre desde la nube (muro de login): se valida con el texto del post que bajó la PC de Fernando
     got = (job.description, {}) if "facebook.com/" in job.url and job.description else page_text(job.url, http)
+    if got is None and job.source.startswith("web:vigia_pc") and job.description:
+        # Trabajópolis, Trabajando y CAF bloquean la nube: vale el texto y las fechas que leyó la PC al abrir la página
+        got = (job.description, {})
+        job.flags.append("validada_con_lectura_de_la_pc")
     if got is None:
         status = "no_verificada"
         job.flags.append("pagina_no_accesible")

@@ -12,7 +12,7 @@ import hashlib
 import logging
 import re
 from html import unescape
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin
 
 from ..http import Http
 from ..models import Job, canon_url
@@ -41,12 +41,22 @@ def parse_rss(xml: str) -> list[tuple[str, str, str]]:
     return out
 
 
+def _url_limpia(href: str, base: str) -> str:
+    """href -> URL absoluta. Redesma publicó del 11 al 16-12-2026 enlaces con comillas y el dominio repetido
+    (`"/cebem.org/boletin/..."`): abrían la portada del sitio y se evaluaron 180 veces con un texto ajeno."""
+    href = href.replace("https:/Portals", "/Portals").strip(" \t\r\n\"'\u201c\u201d")
+    host = re.sub(r"^https?://([^/]+).*$", r"\1", base)
+    if href.startswith(f"/{host}/"):
+        href = href[len(host) + 1:]
+    return urljoin(base, href)
+
+
 def extract_links(html: str, base: str, must_contain: str | None = None,
                   link_pattern: str | None = None) -> list[tuple[str, str]]:
     out, seen = [], set()
     for href, inner in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, re.S | re.I):
         text = " ".join(unescape(re.sub(r"<[^>]+>", " ", inner)).split())
-        url = urljoin(base, unescape(href).replace("https:/Portals", "/Portals"))
+        url = _url_limpia(unescape(href), base)
         if NOISE.search(url) or re.sub(r"#.*$", "", url).rstrip("/") == base.rstrip("/"):
             continue
         if must_contain and must_contain not in url:
@@ -124,24 +134,45 @@ def era_job(url: str, http: Http, source: str) -> Job | None:
                flags=["fuente_oficial"])
 
 
-def _lines(html: str) -> dict[str, str]:
+# Cotización del dólar en la cabecera de bancos y cooperativas: cambia a diario y "Oficial: 11,74" parecía un cargo
+COTIZACION = re.compile(r"\b(?:oficial|compra|venta|ufv|usd|tipo de cambio|cotizaci[oó]n)\b[^a-z]{0,12}(?:bs\.?\s*)?\d+[.,]\d|"
+                        r"\btipo de cambio\b|\busd\s*/\s*bob\b", re.I)
+# Avisos publicados solo como imagen o PDF (p. ej. ".../040-ANALISTA-DE-RIESGOS-INTEGRALES.png")
+ARCHIVO = re.compile(r"""(?:src|href)=["']([^"']+\.(?:png|jpe?g|webp|pdf))["']""", re.I)
+AVISO = re.compile(r"convocatoria|vacan|requerimiento|analista|especialista|jef[ea]\b|gerente|subgerente|responsable|"
+                   r"encargad|coordinador|asistente|auxiliar|supervisor|oficial de|consultor", re.I)
+NO_AVISO = re.compile(r"asamblea|junta general|licitaci|elecci|elector|adquisici|compra|consj|accionistas|ampliaci|contrataci", re.I)
+
+
+def _avisos_en_archivo(html: str, base: str) -> dict[str, str]:
+    out = {}
+    for src in ARCHIVO.findall(html):
+        nombre = re.sub(r"[-_%\s]+", " ", re.sub(r"-\d+x\d+(?=\.\w+$)", "", unquote(src).split("/")[-1]).rsplit(".", 1)[0]).strip()
+        if AVISO.search(nombre) and not NO_AVISO.search(nombre):
+            out.setdefault(hashlib.sha1(nombre.lower().encode()).hexdigest()[:10],
+                           f"{nombre} (aviso en imagen o PDF, ábrelo: {_url_limpia(src, base)})")
+    return out
+
+
+def _lines(html: str, base: str = "") -> dict[str, str]:
     """Renglones visibles de la página -> {huella: renglón}. Sin menús ni pie (líneas cortas o repetidas)."""
     from ..http import html_to_text
 
+    archivos = _avisos_en_archivo(html, base)
     html = re.sub(r"(?is)<(script|style|nav|footer|header|noscript)\b.*?</\1>", " ", html)
     out = {}
     for ln in html_to_text(html).splitlines():
         ln = " ".join(ln.split())
-        if len(ln) >= 12 and not re.fullmatch(r"[\d\s/:.,-]+", ln):
+        if len(ln) >= 12 and not re.fullmatch(r"[\d\s/:.,-]+", ln) and not COTIZACION.search(ln):
             out[hashlib.sha1(ln.lower().encode()).hexdigest()[:10]] = ln
-    return out
+    return {**archivos, **out}
 
 
 def changed_job(page: dict, html: str, est: dict) -> Job | None:
     """Modo `tipo: cambio`: páginas de empleo sin enlaces por oferta (texto, tablas, avisos).
     Guarda la huella de cada renglón; si aparecen renglones nuevos que parecen una vacante, arma una oferta
     con SOLO esos renglones (Claude ve el cambio, no la página entera). La primera visita sólo toma la foto."""
-    lines = _lines(html)
+    lines = _lines(html, page["url"])
     prev = est.get("lineas")
     est["lineas"] = sorted(lines)
     if prev is None:

@@ -35,6 +35,8 @@ keywords:
   - presupuesto
   - finanzas publicas
   - gestion fiscal
+  - fiscal                     # 21-12-2026: "Déficit, deuda y justicia fiscal" (Oxfam) quedó fuera por 0,05 puntos
+  - deuda
   - analista financiero
   - FP&A
   - planificacion financiera
@@ -190,7 +192,7 @@ fuentes:
   vigia:
     enabled: true
     pages:
-      - {name: "Redesma/CEBEM", url: "https://cebem.org/?page_id=12999", link_must_contain: "/boletin/2026/", max_new: 25}
+      - {name: "Redesma/CEBEM", url: "https://cebem.org/?page_id=12999", link_pattern: '/boletin/20(?:2[6-9]|[3-9]\d)/', max_new: 25}
       - {name: "UNITAS", url: "https://redunitas.org/download-category/convocatorias/", org: "Red UNITAS"}
       - {name: "WCS Bolivia", url: "https://bolivia.wcs.org/es-es/Nosotros/oportunidades-Laborales.aspx", org: "WCS Bolivia"}
       # Bolsas de trabajo bolivianas (agregadas 08-12-2026; solo las categorías de finanzas/administración)
@@ -222,7 +224,7 @@ fuentes:
               "transformación digital", "business analyst",
               "commodity trading", "comercialización minerales"]   # 10-12-2026: trading y cobertura en mineras   # ampliado 08-12-2026
     locations: ["Bolivia"]
-    time_range: r86400        # últimas 24 h
+    time_range: r259200       # últimos 3 días: con 24 h, lo que quedaba sin cupo no volvía a aparecer
     max_details: 70             # 10-12-2026: ahora se pagina (hasta 5 páginas de 10 por búsqueda)
     paginas: 5
     empresas_por_dia: 10        # tanda diaria de empresas_objetivo (30 / 10 = ciclo de 3 días)

@@ -16,7 +16,7 @@ Todos los días, a las 07:43 (hora de Bolivia), el agente:
 
 1. **Busca** ofertas nuevas en:
    - **Portales:** Trabajito, Computrabajo Bolivia, Trabajópolis (si no bloquea), Get on Board (Latinoamérica) y Remotive (remoto).
-   - **LinkedIn** sin iniciar sesión: no usa tu cuenta, así que no hay cuenta que banear. Trae sólo ofertas de las últimas 24 h, a bajo volumen y con pausas.
+   - **LinkedIn** sin iniciar sesión: no usa tu cuenta, así que no hay cuenta que banear. Trae sólo ofertas de los últimos 3 días, a bajo volumen y con pausas.
    - **Tus alertas por email** (Gmail): LinkedIn, Trabajando, Trabajópolis, Indeed… Creas alertas en cada portal y el agente las lee.
    - **Explorador web con Claude**, el reemplazo de "buscar en Google": organismos internacionales (ONU, BID, Banco Mundial, CAF), embajadas y cooperación (GIZ, JICA, AECID, COSUDE…), ONG, sector público y financiero (ministerios, BCB, ASFI, SICOES), publicaciones **públicas** de Facebook y LinkedIn, y una búsqueda general de tus cargos.
    - **ReliefWeb** (ONU/OCHA): ONG y cooperación en Bolivia, si configuras el appname.
@@ -80,6 +80,9 @@ Todos los días, a las 07:43 (hora de Bolivia), el agente:
   (kv `vigia_estado` → `hist`, kv `fuentes_volumen`). Idea tomada de jobtrawl.
 - **Republicadas:** `collect` marca `republicada:Nx desde <fecha>; puntaje anterior P` cuando una oferta nueva tiene la
   misma organización y cargo que una ya vista (`Store.anteriores`, sin títulos genéricos tipo "Leer convocatoria").
+- **Lectura de páginas (21-12-2026):** si la nube no puede abrir una página que ya leyó la PC (`web:vigia_pc`), la vigencia se
+  decide con el texto y las fechas de la PC (bandera `validada_con_lectura_de_la_pc`). El modo `tipo: cambio` ignora la
+  cotización del dólar y detecta avisos publicados como imagen o PDF por el nombre del archivo.
 - **Filtro de título:** `titulos_propios` en `profile.yaml`. Si una convocatoria solo pide otras carreras (p. ej. el
   BCB pidiendo Ingeniería de Sistemas), se descarta antes de llegar a Claude y se lista aparte en `candidatas.md`.
 

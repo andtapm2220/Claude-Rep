@@ -74,6 +74,7 @@ def deadline_in_text(text: str) -> datetime | None:
     """Plazo de postulación: 'vence el 26 de noviembre 2026', 'hasta el lunes 16 de noviembre de 2026'...
     Si hay varios cargos con plazos distintos, devuelve el más tardío."""
     found = []
+    text = re.sub(r"\s+", " ", text)  # "Envía tu oferta\\nhasta el lunes,\\n4 de enero de 2027": el plazo venía partido en renglones
     # "hasta" solo cuenta si habla de postular/enviar/recibir ("contrato hasta 2027" no es un plazo)
     for m in re.finditer(r"(?:vence|vencimiento|(?:postula\w*|env[ií]\w*|recib\w*|recepci[oó]n|present\w*)[^.\n]{0,40}?hasta|"
                          r"plazo|cierre|fecha l[ií]mite|deadline)[^.\n]{0,40}?"
