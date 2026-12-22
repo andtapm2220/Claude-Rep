@@ -23,6 +23,7 @@ import json
 import re
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -78,21 +79,77 @@ def a_item(post, fuente: str, palabras: list[str], desde: datetime) -> dict | No
     }
 
 
+# Reporte con una línea por oferta (grupo Economistas Bolivia):
+# "⚪ CARGO [NUEVA] (Organización · Lugar · vía X · publicado 8-dic · cierra 23-dic (3 días)): https://..."
+LINEA = re.compile(r"[🔴🟠🟡🟢⚪]\s*([^🔴🟠🟡🟢⚪]{4,220}?)\s*\(([^()·]+(?:\([^()]*\)[^()·]*)?·[^🔴🟠🟡🟢⚪]*?)\):\s*(https?://\S+)")
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def separar_reporte(texto: str, fecha: datetime, fuente: str) -> list[dict]:
+    """Una oferta por cada línea del reporte, con su enlace directo. Lista vacía si el post no es un reporte."""
+    out = []
+    for cargo, datos, url in LINEA.findall(" ".join(texto.split())):
+        partes = [p.strip() for p in datos.split(" · ")]
+        lugar = partes[1] if len(partes) > 1 else ""
+        m = re.search(r"cierra (\d{1,2})-([a-z]{3})", datos)
+        cierre = ""
+        if m and m.group(2) in MESES:
+            mes = MESES.index(m.group(2)) + 1
+            cierre = f"{fecha.year + (mes < fecha.month)}-{mes:02d}-{int(m.group(1)):02d}"
+        li = re.search(r"linkedin\.com/jobs/view/\S*?(\d{8,})", url)  # mismo formato que la fuente LinkedIn: no se repite
+        out.append({
+            "theme": "facebook", "url": f"https://www.linkedin.com/jobs/view/{li.group(1)}" if li else url,
+            "title": cargo.replace("[NUEVA]", "").strip()[:160], "organization": partes[0], "location": lugar,
+            "remote": "remot" in norm(cargo + lugar), "posted_date": fecha.date().isoformat(), "deadline": cierre,
+            "description": f"{cargo} ({datos})", "contact_email": "", "encontrado_por": fuente, "completar": True,
+        })
+    return out if len(out) >= 3 else []
+
+
+def a_items(post, fuente: str, palabras: list[str], desde: datetime) -> list[dict]:
+    ts = getattr(post, "creation_time", None)
+    if ts and datetime.fromtimestamp(int(ts), timezone.utc) >= desde:
+        varias = separar_reporte(getattr(post, "text", "") or "", datetime.fromtimestamp(int(ts), timezone.utc), fuente)
+        if varias:
+            return varias
+    it = a_item(post, fuente, palabras, desde)
+    return [it] if it else []
+
+
+def con_limite(fn, seg: float):
+    """Ejecuta fn() y corta la espera a los `seg` segundos: una llamada colgada no puede trabar la tarea diaria."""
+    res: dict = {}
+
+    def correr():
+        try:
+            res["ok"] = fn()
+        except Exception as e:
+            res["error"] = e
+
+    h = threading.Thread(target=correr, daemon=True)
+    h.start()
+    h.join(seg)
+    if h.is_alive():
+        raise TimeoutError(f"sin respuesta en {seg:g} s")
+    if "error" in res:
+        raise res["error"]
+    return res["ok"]
+
+
 def buscar(cfg: dict) -> tuple[list[dict], list[str]]:
     import facebook_gql_scraper as fgs
 
     desde = datetime.now(timezone.utc) - timedelta(days=cfg.get("dias_max", 21))
     palabras = [norm(p) for p in cfg.get("palabras_oferta", [])]
-    n, pausa = cfg.get("por_consulta", 10), cfg.get("pausa_seg", 6)
+    n, pausa, tope = cfg.get("por_consulta", 10), cfg.get("pausa_seg", 6), cfg.get("limite_seg", 60)
     ctx = fgs.FacebookContext(quiet=True)
     items, avisos = [], []
     eng = fgs.SearchEngine(ctx)
     for q in cfg.get("busquedas", []):
         try:
-            for post in itertools.islice(eng.general.search(q, filter_type="post"), n):
-                it = a_item(post, f"busqueda: {q}", palabras, desde)
-                if it:
-                    items.append(it)
+            items += con_limite(lambda: [
+                it for post in itertools.islice(eng.general.search(q, filter_type="post"), n)
+                for it in a_items(post, f"busqueda: {q}", palabras, desde)], tope)
         except Exception as e:
             avisos.append(f"búsqueda '{q}': {type(e).__name__}: {str(e)[:120]}")
             if "RateLimit" in type(e).__name__:
@@ -100,12 +157,15 @@ def buscar(cfg: dict) -> tuple[list[dict], list[str]]:
         time.sleep(pausa)
     for usuario in cfg.get("paginas", []):
         try:
-            perfil = fgs.Profile.from_username(ctx, username=usuario)
-            for post in itertools.islice(perfil.get_posts(), n):
-                it = a_item(post, f"pagina: {usuario}", palabras, desde)
-                if it:
+            def leer_pagina() -> list[dict]:
+                perfil = fgs.Profile.from_username(ctx, username=usuario)
+                its = [it for post in itertools.islice(perfil.get_posts(), n)
+                       for it in a_items(post, f"pagina: {usuario}", palabras, desde)]
+                for it in its:
                     it["organization"] = it["organization"] or perfil.display_name
-                    items.append(it)
+                return its
+
+            items += con_limite(leer_pagina, tope)
         except Exception as e:
             avisos.append(f"página '{usuario}': {type(e).__name__}: {str(e)[:120]}")
         time.sleep(pausa)

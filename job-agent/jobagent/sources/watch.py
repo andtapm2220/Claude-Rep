@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+from datetime import datetime
 from html import unescape
 from urllib.parse import unquote, urljoin
 
@@ -141,14 +142,22 @@ COTIZACION = re.compile(r"\b(?:oficial|compra|venta|ufv|usd|tipo de cambio|cotiz
 ARCHIVO = re.compile(r"""(?:src|href)=["']([^"']+\.(?:png|jpe?g|webp|pdf))["']""", re.I)
 AVISO = re.compile(r"convocatoria|vacan|requerimiento|analista|especialista|jef[ea]\b|gerente|subgerente|responsable|"
                    r"encargad|coordinador|asistente|auxiliar|supervisor|oficial de|consultor", re.I)
-NO_AVISO = re.compile(r"asamblea|junta general|licitaci|elecci|elector|adquisici|compra|consj|accionistas|ampliaci|contrataci", re.I)
+NO_AVISO = re.compile(r"asamblea|junta general|licitaci|elecci|elector|adquisici|compra|consj|accionistas|ampliaci|contrataci|noconvocatoria|icono", re.I)
+
+
+def _archivo_viejo(src: str, hoy: datetime | None = None) -> bool:
+    """La ruta o el nombre dicen que se subió hace más de 2 meses (/2020/03/, 28.06.24, 26022026). Sin fecha: no."""
+    hoy = hoy or datetime.now()
+    fechas = [(int(a), int(m)) for a, m in re.findall(r"/(20\d\d)[/-](\d\d)/", src)]
+    fechas += [(int(a) % 100 + 2000, int(m)) for m, a in re.findall(r"(?<!\d)\d\d[.\-_]?(0[1-9]|1[0-2])[.\-_]?(20\d\d|\d\d)(?!\d)", src)]
+    return bool(fechas) and (hoy.year * 12 + hoy.month) - max(a * 12 + m for a, m in fechas) > 2
 
 
 def _avisos_en_archivo(html: str, base: str) -> dict[str, str]:
     out = {}
     for src in ARCHIVO.findall(html):
         nombre = re.sub(r"[-_%\s]+", " ", re.sub(r"-\d+x\d+(?=\.\w+$)", "", unquote(src).split("/")[-1]).rsplit(".", 1)[0]).strip()
-        if AVISO.search(nombre) and not NO_AVISO.search(nombre):
+        if AVISO.search(nombre) and not NO_AVISO.search(nombre) and not _archivo_viejo(unquote(src)):
             out.setdefault(hashlib.sha1(nombre.lower().encode()).hexdigest()[:10],
                            f"{nombre} (aviso en imagen o PDF, ábrelo: {_url_limpia(src, base)})")
     return out

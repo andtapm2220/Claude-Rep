@@ -83,6 +83,11 @@ Todos los días, a las 07:43 (hora de Bolivia), el agente:
 - **Lectura de páginas (21-12-2026):** si la nube no puede abrir una página que ya leyó la PC (`web:vigia_pc`), la vigencia se
   decide con el texto y las fechas de la PC (bandera `validada_con_lectura_de_la_pc`). El modo `tipo: cambio` ignora la
   cotización del dólar y detecta avisos publicados como imagen o PDF por el nombre del archivo.
+- **Descarte previo (21-12-2026):** `descarte_previo` (filters.py) quita antes de evaluar otros oficios, pasantías, avisos solo
+  para empresas, otras ciudades, lo ya evaluado con menos de 50 y lo de Facebook y portales con prefiltro menor a 6. Sobre lo
+  evaluado desde el 08-12 habría evitado 250 de 718 sin perder ninguna de 60 o más. Conteo: `evitadas_sin_gastar_claude`.
+- **Facebook:** páginas y búsquedas en `config/facebook.yaml`. El reporte semanal del grupo Economistas Bolivia se separa en una
+  oferta por línea (`separar_reporte`). Una consulta colgada se salta a los 60 s.
 - **Filtro de título:** `titulos_propios` en `profile.yaml`. Si una convocatoria solo pide otras carreras (p. ej. el
   BCB pidiendo Ingeniería de Sistemas), se descarta antes de llegar a Claude y se lista aparte en `candidatas.md`.
 

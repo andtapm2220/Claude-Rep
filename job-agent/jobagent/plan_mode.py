@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,6 +26,38 @@ from .store import Store
 from .verify import verify
 
 log = logging.getLogger(__name__)
+
+
+def _descripcion_completa(url: str, http: Http, corta: str) -> str:
+    from .sources import linkedin
+    from .sources.generic import page_to_job
+
+    try:
+        m = re.search(r"linkedin\.com/jobs/view/(\d+)", url)
+        j = linkedin.parse_detail(m.group(1), http.text(linkedin.DETAIL.format(id=m.group(1)))) if m else page_to_job(url, http)
+        return f"{corta}\n\n{j.description}" if j and j.description else corta
+    except Exception as e:
+        log.info("reporte: no se pudo abrir %s (%s)", url, e)
+        return corta
+
+
+def _validar_en_paralelo(jobs: list[Job], max_age_days: int) -> dict[str, str]:
+    """Abre las páginas de varios sitios a la vez; dentro de un mismo sitio, de a una."""
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.parse import urlparse
+
+    from .validate import validate
+
+    sitios: dict[str, list[Job]] = {}
+    for j in jobs:
+        sitios.setdefault(urlparse(j.url).netloc, []).append(j)
+
+    def uno(js: list[Job]) -> dict[str, str]:
+        http = Http()
+        return {j.key: validate(j, http, max_age_days=max_age_days) for j in js}
+
+    with ThreadPoolExecutor(8) as ex:
+        return {k: v for r in ex.map(uno, sitios.values()) for k, v in r.items()}
 
 
 def _web_jobs(path: Path, http: Http, is_seen) -> list[Job]:
@@ -43,14 +76,17 @@ def _web_jobs(path: Path, http: Http, is_seen) -> list[Job]:
         url = it.get("url", "")
         if not url.startswith("http") or is_seen(url):
             continue
-        try:  # enlace muerto (404/410) => convocatoria retirada o inventada
-            r = http.s.get(url, timeout=20, allow_redirects=True)
-            if r.status_code in (404, 410):
-                log.info("web: enlace muerto, descartado: %s", url)
-                continue
-        except Exception:
-            pass
+        if "facebook.com/" not in url:  # Facebook no se abre desde la nube: ni se intenta
+            try:  # enlace muerto (404/410) => convocatoria retirada o inventada
+                r = http.s.get(url, timeout=20, allow_redirects=True)
+                if r.status_code in (404, 410):
+                    log.info("web: enlace muerto, descartado: %s", url)
+                    continue
+            except Exception:
+                pass
         desc = it.get("description", "")
+        if it.get("completar"):  # viene de un reporte con una línea por oferta: se lee la convocatoria
+            desc = _descripcion_completa(url, http, desc)
         jobs.append(Job(
             source=f"web:{it.get('theme', 'busqueda')}", url=url, title=it.get("title", "")[:200],
             company=it.get("organization", ""), location=it.get("location", ""),
@@ -67,8 +103,6 @@ def marcar_republicadas(jobs: list[Job], anteriores: dict) -> None:
     """Idea de jobtrawl: el mismo cargo de la misma organización que vuelve con otro enlace es una señal
     (cuesta llenarlo => más margen para negociar, o es fantasma). Se marca para que Claude la vea y,
     si ya tuvo puntaje, lo use de referencia en vez de analizarla de cero."""
-    import re
-
     # Títulos que no identifican un cargo: texto de enlace genérico ("Leer convocatoria") o el inicio cortado
     # de un aviso de Redesma ("GIZ invita a todas las empresas..."), que se repite entre convocatorias distintas.
     generico = re.compile(r"^(leer|ver|datos de|descargar|mas informacion|terminos de referencia|convocatoria$)|"
@@ -143,14 +177,26 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
         verify(j, max_age_days=agent.get("max_antiguedad_dias", 21))
     ranked = [j for j in prefilter(found, profile) if "vencida" not in j.flags]
     total = max_cands or agent.get("max_para_claude", 40)
-    # Validación OBLIGATORIA de vigencia: se abre la página real de cada candidata
-    from .validate import validate
+    from .filters import descarte_previo
 
+    evitadas: dict[str, int] = {}
+    for j in ranked:
+        motivo = descarte_previo(j)
+        if motivo:
+            j.flags.append(f"descarte:{motivo}")
+            evitadas[motivo] = evitadas.get(motivo, 0) + 1
+    stats["evitadas_sin_gastar_claude"] = sum(evitadas.values())
+    log.info("descarte previo: %s", evitadas)
+    ranked = [j for j in ranked if not any(f.startswith("descarte:") for f in j.flags)]
     pool = select_candidates(ranked, int(total * 1.6) + 2, min(agent.get("max_vigia", 15), total))
     from .filters import titulo_no_cumple
 
     propios = profile.get("titulos_propios", [])
     cands, cerradas, sin_titulo = [], 0, []
+    # Validación OBLIGATORIA de vigencia: se abre la página real de cada candidata
+    vigencia = _validar_en_paralelo(
+        [j for j in pool if not (propios and titulo_no_cumple(f"{j.title}\n{j.description}", propios))],
+        agent.get("max_antiguedad_dias", 21))
     for j in pool:
         if len(cands) >= total:
             break
@@ -158,7 +204,7 @@ def collect(root: Path, profile: dict, limit_sources: int = 0, max_cands: int | 
             j.flags.append("no_cumple_titulo")  # eliminatorio en Bolivia: no se gasta Claude en ella
             sin_titulo.append(j)
             continue
-        if validate(j, http, max_age_days=agent.get("max_antiguedad_dias", 21)) == "cerrada":
+        if vigencia[j.key] == "cerrada":
             cerradas += 1
             continue
         cands.append(j)
@@ -221,7 +267,8 @@ def publish(root: Path, profile: dict, parcial: bool = False) -> dict:
         if parcial and j.score is None:
             continue  # en modo parcial, las no candidatas se guardan al final
         if (j.score is None and j.key not in cand and j.prefilter_score >= agent.get("prefiltro_reintentar", 8)
-                and status_of(j) != "cerrada" and "vencida" not in j.flags and "no_cumple_titulo" not in j.flags):
+                and status_of(j) != "cerrada" and "vencida" not in j.flags and "no_cumple_titulo" not in j.flags
+                and not any(f.startswith("descarte:") for f in j.flags)):
             continue  # buena pero sin cupo hoy: no se marca vista y la próxima corrida la vuelve a considerar
         store.save(j, status="notificado" if j.key in pick_keys else "visto")
     store.kv_set("last_run", datetime.now(timezone.utc).isoformat())

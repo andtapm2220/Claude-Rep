@@ -5,6 +5,7 @@
 dias_max: 21            # posts más viejos se ignoran (igual que max_antiguedad_dias del perfil)
 por_consulta: 10        # resultados leídos por búsqueda
 pausa_seg: 6            # pausa entre llamadas, para no gatillar el límite de Facebook
+limite_seg: 60          # si una búsqueda o página no responde en este tiempo, se salta
 
 # Búsquedas de posts (como en la barra de Facebook). Las que encontraron ofertas reales el 08-12-2026 van primero.
 busquedas:
@@ -15,9 +16,9 @@ busquedas:
   - convocatoria consultor finanzas Bolivia
   - oportunidad laboral La Paz finanzas
   - convocatoria embajada La Paz
-  - cooperación convocatoria personal Bolivia
   - convocatoria Naciones Unidas Bolivia
-  - convocatoria banco La Paz analista
+  - analista de riesgos banco La Paz convocatoria
+  - analista de presupuesto Bolivia convocatoria         # trae el reporte semanal del grupo Economistas Bolivia
   - convocatoria planificación financiera Bolivia
   - convocatoria pública externa profesional finanzas
   - convocatoria comercialización minerales Bolivia      # 10-12-2026
@@ -27,7 +28,17 @@ busquedas:
 paginas:
   - PNUDBolivia
   - BancoUnionSA
-  - trabajopolis.bo          # 09-12-2026: publica cada oferta de su bolsa; su web bloquea a la nube
+  # 21-12-2026: se probaron más de 50 páginas; estas publican seguido y con texto. Las genéricas ("Bolsa de empleo
+  # Bolivia", "Trabajos La Paz"...) están abandonadas. El muro de un grupo pide iniciar sesión: sus posts públicos
+  # entran por las búsquedas de arriba.
+  - newjobbolivia1           # New Job Bolivia
+  - BolsaEmpleoBolivia
+  - redesma
+  - promotoresodsbolivia     # Red Internacional Promotores ODS
+  - ONGAltoImpacto
+  - BisaSegurosBolivia
+  - Helvetas.bo
+  - BancoCentralBO
 
 # Un post cuenta solo si su texto tiene alguna de estas palabras (sin tildes, minúsculas).
 palabras_oferta: [convocatoria, contratando, contratar, vacante, requerimiento de personal, postula, postular,

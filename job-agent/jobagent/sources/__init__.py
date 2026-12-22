@@ -85,8 +85,14 @@ def deadline_in_text(text: str) -> datetime | None:
     return max(found) if found else None
 
 
+def _explorador(*args) -> list[Job]:
+    from . import explorer  # carga la librería de Anthropic (lenta) solo si se usa
+
+    return explorer.fetch(*args)
+
+
 def all_fetchers() -> dict[str, Fetcher]:
-    from . import (computrabajo, email_alerts, explorer, getonbrd, linkedin, reliefweb, remotive, trabajito,
+    from . import (computrabajo, email_alerts, getonbrd, linkedin, reliefweb, remotive, trabajito,
                    trabajopolis, undp, watch)
 
     return {
@@ -100,5 +106,5 @@ def all_fetchers() -> dict[str, Fetcher]:
         "trabajopolis": trabajopolis.fetch,
         "getonbrd": getonbrd.fetch,
         "remotive": remotive.fetch,
-        "explorador_web": explorer.fetch,  # al final: es la fuente más cara
+        "explorador_web": _explorador,  # al final: es la fuente más cara
     }

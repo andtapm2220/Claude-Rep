@@ -154,6 +154,43 @@ def select_candidates(ranked: list[Job], total: int = 40, max_curated: int = 15)
     return out
 
 
+# Descarte antes de abrir la página y de gastar una evaluación. Medido el 21-12-2026 sobre lo ya puntuado:
+# ninguna de estas reglas habría quitado una oferta de 60 puntos o más.
+_AFIN = re.compile(r"financ|presupuest|budget|fp&a|planific|inversi|riesgo|econom|tesorer|treasury|controller|contralor")
+_OTRO_OFICIO = re.compile(r"engineer|developer|desarrollador|devops|full.?stack|software|scrum|soporte tecnic|backend|"
+                          r"frontend|\bqa\b|co-?founder|\bsales\b|account manager|"
+                          r"ejecutiv\w* (comercial|de venta|de negocio)|marketing")
+_JUNIOR = re.compile(r"pasant|practicas|\bintern\b|auxiliar|asistente contable")
+_SOLO_EMPRESAS = re.compile(r"personas juridicas|empresas? consultora|firmas? (auditora|consultora)|"
+                            r"auditoria (financiera )?externa|compra de|invitacion publica")
+_MINIMO_6 = ("web:facebook", "trabajito", "computrabajo", "getonbrd", "remotive")
+
+
+def descarte_por_titulo(title: str) -> str:
+    t = norm(title)
+    if _OTRO_OFICIO.search(t) and not _AFIN.search(t):
+        return "otro_oficio"
+    if _JUNIOR.search(t):
+        return "junior"
+    return "solo_empresas" if _SOLO_EMPRESAS.search(t) else ""
+
+
+def descarte_previo(j: Job) -> str:
+    """Motivo para no evaluar la oferta, o "" si merece evaluación."""
+    motivo = descarte_por_titulo(j.title)
+    if motivo:
+        return motivo
+    if "otra_ciudad" in j.flags:
+        return "otra_ciudad"
+    if j.source.startswith(_MINIMO_6) and j.prefilter_score < 6:
+        return "poco_afin"
+    for f in j.flags:  # el mismo cargo de la misma organización ya se evaluó y no convenía
+        m = re.search(r"^republicada:.*puntaje anterior (\d+)", f)
+        if m and int(m.group(1)) < 50:
+            return "ya_evaluada"
+    return ""
+
+
 # Requisito de título: en las convocatorias bolivianas la "formación académica" es eliminatoria (cumple / no cumple).
 # Si la oferta sólo nombra carreras ajenas (p. ej. "Ingeniería de Sistemas o Informática"), no vale gastar Claude en ella.
 TITULO_VENTANA = re.compile(

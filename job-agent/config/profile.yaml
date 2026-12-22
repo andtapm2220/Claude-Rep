@@ -219,15 +219,14 @@ fuentes:
   # Bajo volumen a propósito: sólo últimas 24 h, 1 página por búsqueda, pausas de 4-9 s.
   linkedin:
     enabled: true
-    queries: ["analista financiero", "finanzas", "presupuesto", "financial analyst", "especialista financiero",
-              "jefe de finanzas", "planificación financiera", "finance manager", "innovación", "inteligencia artificial",
-              "transformación digital", "business analyst",
-              "commodity trading", "comercialización minerales"]   # 10-12-2026: trading y cobertura en mineras   # ampliado 08-12-2026
+    # 21-12-2026: "" trae TODO lo publicado en Bolivia con unos 8 pedidos; cubrió 38 de 41 ofertas de seis de las 14
+    # palabras que había antes. Las otras dos quedan de respaldo.
+    queries: ["", "finanzas", "presupuesto"]
     locations: ["Bolivia"]
     time_range: r259200       # últimos 3 días: con 24 h, lo que quedaba sin cupo no volvía a aparecer
     max_details: 70             # 10-12-2026: ahora se pagina (hasta 5 páginas de 10 por búsqueda)
-    paginas: 5
-    empresas_por_dia: 10        # tanda diaria de empresas_objetivo (30 / 10 = ciclo de 3 días)
+    paginas: 15
+    empresas_por_dia: 3         # 21-12-2026: bajó de 10; la búsqueda general ya trae a las empresas objetivo
     empresas_rango: r259200     # últimos 3 días, para no perder nada entre tandas
     empresas_paginas: 2
 

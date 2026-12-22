@@ -113,7 +113,7 @@ def tanda_empresas(profile: dict, n: int, dia: int) -> list[tuple[str, "re.Patte
 def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
     from datetime import date
 
-    from ..filters import empresas_objetivo, es_objetivo
+    from ..filters import descarte_por_titulo, empresas_objetivo, es_objetivo
     from ..models import norm
 
     queries = src.get("queries") or profile.get("keywords", [])[:3]
@@ -151,8 +151,7 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
                     rows = [r for r in rows if es_objetivo(r[2], objetivos)]
                 new = [r for r in rows if not is_seen(job_url(r[0])) and r[0] not in rows_all]
                 rows_all.update({r[0]: r for r in new})
-                if rx is not None:
-                    de_empresa.update(r[0] for r in new)
+                de_empresa.update(r[0] for r in new if rx is not None or es_objetivo(r[2], objetivos))
                 log.info("linkedin '%s' @ %s p%d: %d resultados, %d nuevos", q, loc, pag + 1, len(rows), len(new))
                 if n_filas < 5:  # última página (una página llena puede traer 9: no sirve cortar en < 10)
                     break
@@ -161,7 +160,8 @@ def fetch(src: dict, profile: dict, http: Http, is_seen) -> list[Job]:
         if detenido:
             break
     # Antes de abrir el detalle: fuera lo que el perfil excluye por título y, del resto, primero lo que más calza
-    rows = [r for r in rows_all.values() if not any(e and e in norm(r[1]) for e in excl)]
+    rows = [r for r in rows_all.values() if not any(e and e in norm(r[1]) for e in excl)
+            and not descarte_por_titulo(r[1])]
     rows.sort(key=lambda r: (r[0] not in de_empresa, *_prioridad(r, profile)))  # empresas objetivo primero
     log.info("linkedin: %d ofertas nuevas en total; se abren %d", len(rows), min(len(rows), src.get("max_details", 30)))
     return fetch_ids([r[0] for r in rows], http, src.get("max_details", 30))
