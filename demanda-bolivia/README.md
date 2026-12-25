@@ -38,8 +38,7 @@ Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badl
 ## El stock: la señal más cercana a ventas
 
 - Las tiendas VTEX pueden devolver `AvailableQuantity`, unidades disponibles. Lo usan scrapers de varios países. [Leído en código]
-- En Bolivia, Multicenter e IC Norte usan VTEX. [Leído en código] Falta probar si dan el número real o un tope fijo. [Sin verificar]
-- Si es real, la baja diaria aproxima las ventas, descontando reposiciones.
+- En Bolivia, Multicenter e IC Norte usan VTEX. Multicenter solo muestra escalones, no unidades (ver abajo).
 - En las demás tiendas solo queda la presencia: si el producto desaparece del catálogo, es posible quiebre de stock.
 
 ## Histórico que ya existe para Bolivia
@@ -58,7 +57,7 @@ Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badl
 
 | Fuente | Resultado [Leído] |
 |---|---|
-| INE, base de importaciones | Un archivo por año, de 1992 a octubre de 2026, sin registro. Falta abrirlos: están en `nube.ine.gob.bo`, sin permiso de red todavía. [Página](https://www.ine.gob.bo/index.php/estadisticas-economicas/comercio-exterior/importaciones-bases-de-datos/) |
+| INE, base de importaciones | Un archivo por año, de 1992 a octubre de 2026, sin registro. [Página](https://www.ine.gob.bo/index.php/estadisticas-economicas/comercio-exterior/importaciones-bases-de-datos/) |
 | UN Comtrade | Funciona gratis y sin registro, anual y mensual. Limita consultas seguidas: hay que hacer pausas |
 | Common Crawl | No respondió en dos intentos |
 | Hipermaxi directo | Redirige a `www.hipermaxi.com`, sin permiso de red. No urge: mauforonda ya lo baja a diario |
@@ -68,6 +67,81 @@ Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badl
 - Bolivia declara haber importado 11,05 millones FOB. [Leído]
 - Los socios declaran 25% más. [Cálculo] No es una medida de contrabando: influyen la reexportación (Hong Kong está entre los siete), el tránsito, las fechas y la clasificación.
 - No comparo unidades: las de Bolivia son estimadas por Comtrade.
+
+## Cómo se usa
+
+```
+pip install -r requirements.txt
+python scraper.py                              # todas las tiendas de tiendas.csv
+python scraper.py https://cualquier-tienda     # una tienda de cualquier país
+python scraper.py clasificar lista.txt BO BOB  # revisa cientos de sitios de una vez
+python importaciones.py bajar                  # INE y Aduana de Chile
+python importaciones.py ficha 851713           # todo sobre un producto importado
+python importaciones.py radar                  # lo que más sube
+python importaciones.py brecha 2025            # países contra Bolivia
+python prueba_scraper.py                       # prueba con tiendas ficticias
+```
+
+Los datos quedan en `datos/`, que no se sube al repo.
+
+## Tiendas: primera corrida real, 25-12-2026
+
+| Tienda | Plataforma | Productos | Nota |
+|---|---|---|---|
+| Farmacorp | Shopify | 16.770 | 87 segundos |
+| Multicenter | VTEX | 10.642 | Con stock por escalones |
+| Fidalga | Shopify | 879 | |
+| Boliviamart | WooCommerce | 69 | |
+| Plaza Vea (Perú) | VTEX | No bajado | Solo se probó que la reconoce |
+| Dismac | Magento | 0 | No entregó API ni sitemap |
+| Venbo | WooCommerce | 0 | El sitio no respondió (502) |
+| IC Norte | VTEX | 0 | Falla su certificado; mauforonda tampoco lo lee desde el 24-09-2026 |
+
+**Stock de Multicenter:** solo aparecen los valores 0, 1, 10, 100 y 99999. No son unidades exactas. Sirve para ver cuándo un producto baja de escalón, no para contar ventas.
+
+## Importaciones
+
+| Fuente | Detalle | Hasta | Estado |
+|---|---|---|---|
+| INE Bolivia | Mes, producto a 10 dígitos, origen, aduana, vía, peso y valor | Octubre de 2026 | Conectada |
+| Aduana de Chile | Salidas con destino Bolivia, producto a 8 dígitos | Noviembre de 2026 | Conectada; 2025 viene en .rar y no se lee |
+| Comtrade | Lo que declara cada país, 6 dígitos | Chile y EE. UU. octubre de 2026, Brasil septiembre, Argentina junio, Perú abril de 2025, China diciembre de 2024 | Conectada en anual |
+| SUNAT, Perú | Tiene una página de bases de regímenes definitivos | Sin revisar | Solo HTTP; no se puede abrir desde la nube |
+| Comex Stat, Brasil | Base mensual | Sin revisar | Su certificado llega incompleto; se usa Comtrade |
+
+Ninguna fuente gratuita encontrada dice **qué empresa** importó. Eso limita la ficha de empresa.
+
+**Control:** el valor CIF de celulares de 2025 es idéntico en el INE y en Comtrade (4.788.707 dólares).
+
+**Celulares (851713), valores FOB**
+
+| Año | Países declaran enviar | Bolivia declara | Diferencia [Cálculo] |
+|---|---|---|---|
+| 2024 | 13,84 millones | 11,05 millones | +25% |
+| 2025 | 11,79 millones | 4,73 millones | +149% |
+
+En 2025 el mayor declarante fue Hong Kong, que reexporta: parte puede estar contada dos veces con China. No es una medida de contrabando.
+
+**Países, 2025, millones de dólares FOB**
+
+| País | Declara enviar a Bolivia | Bolivia declara como origen |
+|---|---|---|
+| China | 1.111 | 2.174 |
+| Brasil | 1.312 | 1.341 |
+| Chile | 1.026 | 721 |
+| Perú | 643 | 712 |
+| Argentina | 391 | 768 |
+| EE. UU. | 348 | 461 |
+
+China declara la mitad de lo que Bolivia recibe como chino. Una explicación posible es que parte se registre con destino a Chile o Perú. [Supuesto] Por eso no se puede seguir a China solo con lo que declara China.
+
+## Cómo llegar a 400 sitios
+
+- No encontré una lista hecha. `mikeizbicki/ccTLD` tiene 468 direcciones de Bolivia, pero sobre todo de prensa y gobierno.
+- Hay listados de sitios de compras más visitados en Bolivia en [Semrush](https://www.semrush.com/trending-websites/bo/retail) y [Ahrefs](https://ahrefs.com/websites/bolivia/shopping).
+- [eju.tv](https://eju.tv/?p=4777365) cita 1.812 negocios de comercio electrónico en el país, según el Banco Mundial.
+- Con la lista en un archivo, `clasificar` separa las que tienen API de las que necesitan trabajo aparte.
+- Desde esta nube cada sitio exige un permiso de red. Para 400 hay que correrlo en GitHub Actions o en una computadora propia.
 
 ## Prueba de concepto
 
@@ -102,14 +176,16 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 | Lanzamientos y retiros | Sí | Sí | Listo |
 | Quiebres de stock | Sí | Sí | Listo, como señal indirecta |
 | Comparación con competidores | Sí | Sí | Falta limpiar marcas |
-| Importaciones | Por código arancelario | Por confirmar en la base del INE | Fuentes probadas, falta conectarlas |
-| Unidades vendidas | Estimadas | Estimadas | Depende de probar el stock |
+| Importaciones | Por código arancelario | No: las fuentes no nombran al importador | Listo |
+| Unidades vendidas | No por ahora | No por ahora | Multicenter solo da escalones de stock |
 | Ventas y ganancias de la empresa | No | No | No salen del scraping |
 
 ## Pendiente
 
-- Abrir la base de importaciones del INE y ver su detalle.
-- Probar `AvailableQuantity` en Multicenter e IC Norte, y leer sus términos de uso.
+- Decidir dónde corre a diario. Sin eso no se acumula histórico.
+- Leer los términos de uso de cada tienda; hasta ahora solo se respeta robots.txt.
+- Armar la lista de 400 sitios.
+- Abrir las bases de SUNAT desde una computadora.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.
 - Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Hacen falta tiendas de tecnología.
 - Recibir de Fernando los datos que faltan para definir el HTML.

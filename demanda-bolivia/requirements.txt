@@ -1,0 +1,6 @@
+requests
+protego
+duckdb
+pandas
+pyarrow
+python-calamine

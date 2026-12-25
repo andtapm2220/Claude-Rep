@@ -1,0 +1,124 @@
+"""Prueba del scraper contra tiendas FICTICIAS en esta máquina. Uso: python prueba_scraper.py"""
+import json
+import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import scraper
+
+
+def levantar(responder, robots="User-agent: *\nDisallow: /privado"):
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            u = urlsplit(self.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            r = (200, robots, {}) if u.path == "/robots.txt" else responder(u.path, q, self.headers["Host"])
+            cod, cuerpo, cab = r or (404, "no", {})
+            self.send_response(cod)
+            for k, v in cab.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write((cuerpo if isinstance(cuerpo, str) else json.dumps(cuerpo)).encode())
+
+        def log_message(self, *a):
+            pass
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{srv.server_port}"
+
+
+catalogo = {i: 10.0 for i in range(1, 301)}      # se modifica entre corridas
+
+
+def shopify(ruta, q, host):
+    if ruta == "/products.json":
+        n, p = int(q["limit"]), int(q.get("page", 1))
+        ids = sorted(catalogo)[(p - 1) * n:p * n]
+        return 200, {"products": [dict(title=f"Ficticio {i}", vendor="Marca", product_type="Cat", handle=f"f{i}", variants=[
+            dict(id=i, title="Default Title", price=str(catalogo[i]), compare_at_price=None, available=True)]) for i in ids]}, {}
+
+
+def vtex(ruta, q, host):
+    # Categoría 1: 2.600 productos, obliga a bajar a las subcategorías 11 y 12.
+    if "category/tree" in ruta:
+        return 200, [dict(id=1, children=[dict(id=11, children=[]), dict(id=12, children=[])])], {}
+    if ruta.endswith("/products/search"):
+        ini, fin = {"C:/1/": (0, 2600), "C:/1/11/": (0, 1300), "C:/1/12/": (1300, 2600)}[q["fq"]]
+        ids = range(ini, fin)[int(q["_from"]):int(q["_to"]) + 1]
+        return 206, [dict(productName=f"F{i}", brand="M", categories=["/A/"], link="x", items=[dict(itemId=str(i), ean="1", sellers=[
+            dict(commertialOffer=dict(Price=5, ListPrice=6, AvailableQuantity=i % 3))])]) for i in ids], {"resources": f"0-49/{fin - ini}"}
+
+
+def woo(ruta, q, host):
+    if ruta == "/wp-json/wc/store/v1/products":
+        return 200, [dict(id=int(q.get("page", 1)), name="Caf&eacute;", prices=dict(price="1250", regular_price="1500", currency_code="BOB",
+                     currency_minor_unit=2), is_in_stock=True, low_stock_remaining=3)], {"X-WP-TotalPages": "2"}
+
+
+def magento(ruta, q, host):
+    if ruta == "/graphql" and "storeConfig" in q["query"]:
+        return 200, {"data": {"storeConfig": {"base_currency_code": "BOB"}}}, {}
+    if ruta == "/graphql":
+        return 200, {"data": {"products": dict(page_info=dict(total_pages=1), items=[dict(sku="A", name="Ficticio", url_key="a", stock_status="OUT_OF_STOCK",
+                     price_range=dict(minimum_price=dict(regular_price=dict(value=9, currency="BOB"), final_price=dict(value=8))))])}}, {}
+
+
+def jsonld(ruta, q, host):
+    if ruta == "/sitemap.xml":
+        return 200, f"<sitemapindex><loc>http://{host}/producto-mapa.xml</loc><loc>http://{host}/blog.xml</loc></sitemapindex>", {}
+    if ruta == "/producto-mapa.xml":
+        return 200, f"<urlset><loc>http://{host}/producto/1</loc><loc>http://{host}/quienes-somos</loc></urlset>", {}
+    if ruta == "/producto/1":
+        return 200, '<script type="application/ld+json">{"@graph":[{"@type":"Product","sku":"J1","name":"Ficticio","brand":{"name":"M"},"offers":[{"price":"7.5","priceCurrency":"PEN","availability":"https://schema.org/InStock"}]}]}</script>', {}
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    def correr(nombre, url):
+        return scraper.correr(dict(tienda=nombre, pais="XX", moneda="BOB", url=url), Path(tmp), pausa=0)
+
+    def estado(nombre):
+        return scraper.ultimo_estado(Path(tmp) / nombre).set_index("id")
+
+    url = levantar(shopify)
+    r = correr("shopify", url)
+    assert (r["plataforma"], r["productos"], r["alta"], r["completo"]) == ("shopify", 300, 300, True), r
+    r = correr("shopify", url)
+    assert r["productos"] == 300 and r["alta"] + r["cambio"] + r["baja"] == 0, r      # sin cambios no guarda nada
+    catalogo[5] = 12.0
+    del catalogo[7]
+    r = correr("shopify", url)
+    assert (r["cambio"], r["baja"], r["alta"]) == (1, 1, 0) and estado("shopify").loc["5", "precio"] == 12, r
+    catalogo[7] = 10.0
+    assert correr("shopify", url)["reaparece"] == 1
+    guardado = dict(catalogo)
+    for i in range(1, 200):
+        del catalogo[i]
+    assert correr("shopify", url)["baja"] == 0        # catálogo recortado: parece falla, no se anotan bajas
+    catalogo.update(guardado)
+
+    r = correr("vtex", levantar(vtex))
+    assert (r["plataforma"], r["productos"], r["con_stock"], r["completo"]) == ("vtex", 2600, 2600, True), r
+    assert estado("vtex").loc["2", "stock"] == 2 and not estado("vtex").loc["3", "disponible"]
+    r, e = correr("woo", levantar(woo)), estado("woo")
+    assert (r["plataforma"], r["productos"]) == ("woocommerce", 2) and (e.loc["1", "precio"], e.loc["1", "nombre"]) == (12.5, "Café"), r
+    r, e = correr("magento", levantar(magento)), estado("magento")
+    assert r["plataforma"] == "magento" and e.loc["A", "precio"] == 8 and not e.loc["A", "disponible"], r
+    r, e = correr("jsonld", levantar(jsonld)), estado("jsonld")
+    assert (r["plataforma"], r["productos"]) == ("generico", 1) and (e.loc["J1", "precio"], e.loc["J1", "moneda"]) == (7.5, "PEN"), r
+
+    r = correr("robots", levantar(shopify, "User-agent: *\nDisallow: /"))
+    assert r["productos"] == 0 and "robots.txt" in r["nota"], r
+    r = correr("prohibido", levantar(lambda *a: (403, "no", {})))
+    assert r["productos"] == 0 and "403" in r["nota"], r
+
+    # Clasificación en lote: solo las que tienen API pasan a la lista de tiendas, sin repetir.
+    lista, tiendas = Path(tmp) / "lista.txt", Path(tmp) / "tiendas.csv"
+    tiendas.write_text("tienda,pais,moneda,url\n")
+    lista.write_text("\n".join([levantar(shopify), levantar(vtex), levantar(jsonld), "http://127.0.0.1:1", "# comentario"]))
+    for _ in range(2):
+        d = scraper.clasificar(lista, "XX", "BOB", tiendas, Path(tmp), pausa=0)
+        assert sorted(d["plataforma"]) == ["error", "generico", "shopify", "vtex"], d
+        assert len(tiendas.read_text().splitlines()) == 3
+print("OK: 5 recetas, clasificación en lote, cambios, bajas, reapariciones, robots.txt y 403")
