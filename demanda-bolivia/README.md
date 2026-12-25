@@ -54,6 +54,21 @@ Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badl
 
 `mauforonda/precios` suma unas 47 millones de filas y 84 mil productos por tienda [Cálculo], sin contar Ketal. No trae ventas ni stock.
 
+## Fuentes oficiales probadas el 25-12-2026
+
+| Fuente | Resultado [Leído] |
+|---|---|
+| INE, base de importaciones | Un archivo por año, de 1992 a octubre de 2026, sin registro. Falta abrirlos: están en `nube.ine.gob.bo`, sin permiso de red todavía. [Página](https://www.ine.gob.bo/index.php/estadisticas-economicas/comercio-exterior/importaciones-bases-de-datos/) |
+| UN Comtrade | Funciona gratis y sin registro, anual y mensual. Limita consultas seguidas: hay que hacer pausas |
+| Common Crawl | No respondió en dos intentos |
+| Hipermaxi directo | Redirige a `www.hipermaxi.com`, sin permiso de red. No urge: mauforonda ya lo baja a diario |
+
+**Primera brecha espejo: celulares (HS 851713), 2024**
+- Siete países declaran haber exportado a Bolivia 13,84 millones de dólares. [Leído, suma propia]
+- Bolivia declara haber importado 11,05 millones FOB. [Leído]
+- Los socios declaran 25% más. [Cálculo] No es una medida de contrabando: influyen la reexportación (Hong Kong está entre los siete), el tránsito, las fechas y la clasificación.
+- No comparo unidades: las de Bolivia son estimadas por Comtrade.
+
 ## Prueba de concepto
 
 `prueba_concepto.py` usa solo los dos repos de mauforonda.
@@ -87,12 +102,13 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 | Lanzamientos y retiros | Sí | Sí | Listo |
 | Quiebres de stock | Sí | Sí | Listo, como señal indirecta |
 | Comparación con competidores | Sí | Sí | Falta limpiar marcas |
-| Importaciones | Por código arancelario | No | Falta conectar Comtrade e INE |
+| Importaciones | Por código arancelario | Por confirmar en la base del INE | Fuentes probadas, falta conectarlas |
 | Unidades vendidas | Estimadas | Estimadas | Depende de probar el stock |
 | Ventas y ganancias de la empresa | No | No | No salen del scraping |
 
 ## Pendiente
 
+- Abrir la base de importaciones del INE y ver su detalle.
 - Probar `AvailableQuantity` en Multicenter e IC Norte, y leer sus términos de uso.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.
 - Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Hacen falta tiendas de tecnología.
