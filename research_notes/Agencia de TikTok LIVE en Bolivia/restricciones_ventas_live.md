@@ -1,0 +1,7 @@
+# Restricciones de TikTok a ventas en LIVE (búsqueda complementaria, 25-12-2026)
+Fuente: resúmenes del buscador; páginas no leídas completas.
+- ATB (7-12-2026): vendedoras bolivianas reportaron restricciones en sus LIVE. No hay anuncio oficial de TikTok de una prohibición general; el medio distingue entre sanción a cuentas concretas y decisión general. https://www.atb.com.bo/2026/12/07/tiktok-restringe-a-las-caseritas-que-vendian-en-live-que-es-lo-que-se-sabe-hasta-el-momento/
+- Red Uno (oct-2026): causas habituales de bloqueo: productos prohibidos, información engañosa, contenido repetitivo o pregrabado, infracciones reiteradas. https://www.reduno.com.bo/tecnologia/por-que-tiktok-bloquea-los-live-de-ventas-las-razones-que-muchos-emprendedores-desconocen-2026101593332
+- Argentina, otro mercado sin TikTok Shop confirmado, reporta lo mismo (fecha no verificada). https://provincialnews.com.ar/tiktok-endurece-restricciones-en-lives-de-venta/
+- AMBIGUO: la regla de menor visibilidad por enviar a comprar fuera de TikTok se formula para mercados con TikTok Shop; otra regla general (LIVE cuyo fin principal es redirigir fuera) no se limita a esos mercados. No se pudo resolver cuál se aplica en Bolivia. https://www.tiktok.com/safety/es-419/policies-and-engagement/regulated-commercial-activities
+- Implicación (inferencia): no depender solo de TikTok; transmitir también por Facebook Live y tener lista propia de clientes en WhatsApp.
