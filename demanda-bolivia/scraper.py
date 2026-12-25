@@ -13,7 +13,7 @@ Si no reconoce ninguna, recorre el sitemap y lee los datos JSON-LD de cada produ
 
 Guarda en datos/TIENDA/ solo lo que cambió (precio, stock, altas y bajas) y anota
 cada corrida en datos/corridas.csv. Respeta robots.txt, hace pausas y, si el sitio
-responde 401 o 403, se detiene: no evade bloqueos.
+responde 401, 403 o 405, se detiene: no evade bloqueos.
 """
 import csv
 import datetime as dt
@@ -43,7 +43,7 @@ VIGILADAS = ["precio", "precio_lista", "disponible", "stock"]
 
 
 class Bloqueado(Exception):
-    """El sitio no permite la consulta (robots.txt, 401 o 403)."""
+    """El sitio no permite la consulta (robots.txt, 401, 403 o 405)."""
 
 
 class Sitio:
@@ -82,7 +82,7 @@ class Sitio:
         if not self.robots.can_fetch(url, AGENTE):
             raise Bloqueado(f"robots.txt no permite {urlsplit(url).path}")
         r = self._pedir(url)
-        if r.status_code in (401, 403):
+        if r.status_code in (401, 403, 405):
             raise Bloqueado(f"{r.status_code} en {urlsplit(url).path}")
         return r
 

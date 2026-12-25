@@ -93,7 +93,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | Fidalga | Shopify | 879 | |
 | Boliviamart | WooCommerce | 69 | |
 | Plaza Vea (Perú) | VTEX | No bajado | Solo se probó que la reconoce |
-| Dismac | Magento | 0 | No entregó API ni sitemap |
+| Dismac | Magento | 0 | Rechaza programas automáticos (405). No se insiste |
 | Venbo | WooCommerce | 0 | El sitio no respondió (502) |
 | IC Norte | VTEX | 0 | Falla su certificado; mauforonda tampoco lo lee desde el 24-09-2026 |
 
