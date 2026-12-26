@@ -92,7 +92,7 @@ def bajar(anios):
     if not hechos:
         sys.exit("El INE no muestra esos años; revisar si cambió la página")
     for texto, url in enlaces(CHILE):
-        if texto.isdigit() and int(texto) in anios and url.endswith((".zip", ".csv")):   # otros años vienen en .rar
+        if texto.isdigit() and int(texto) in anios and url.endswith((".zip", ".csv", ".rar")):
             crudo = DATOS / "crudos" / f"chile_{texto}_{url.split('/')[-1]}"
             if crudo.exists() and (DATOS / f"chile_{texto}.parquet").exists():
                 print(f"Chile {texto}: sin cambios")
@@ -102,6 +102,10 @@ def bajar(anios):
             if url.endswith(".zip"):
                 with zipfile.ZipFile(crudo) as z:
                     contenido = z.read(next(n for n in z.namelist() if n.lower().endswith(".csv")))
+            elif url.endswith(".rar"):
+                import libarchive   # usa la libarchive del sistema (Linux la trae)
+                with libarchive.file_reader(str(crudo)) as a:
+                    contenido = next(b"".join(e.get_blocks()) for e in a if e.pathname.lower().endswith(".csv"))
             csv = DATOS / "crudos" / "chile_utf8.csv"
             csv.write_text(contenido.decode("latin-1"), encoding="utf-8")
             t = duckdb.read_csv(str(csv), all_varchar=True, normalize_names=True)

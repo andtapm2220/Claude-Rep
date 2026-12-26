@@ -52,6 +52,8 @@ def vtex(ruta, q, host):
 
 
 def woo(ruta, q, host):
+    if ruta == "/wp-json/wc/store/v1/products" and q["per_page"] == "100":
+        return 200, "", {}      # servidor chico: vacío con páginas grandes
     if ruta == "/wp-json/wc/store/v1/products":
         return 200, [dict(id=int(q.get("page", 1)), name="Caf&eacute;", prices=dict(price="1250", regular_price="1500", currency_code="BOB",
                      currency_minor_unit=2), is_in_stock=True, low_stock_remaining=3)], {"X-WP-TotalPages": "2"}
@@ -98,7 +100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert correr("shopify", url)["baja"] == 0        # catálogo recortado: parece falla, no se anotan bajas
     catalogo.update(guardado)
 
-    r = correr("vtex", levantar(vtex))
+    r = correr("vtex", levantar(vtex, "User-agent: *\nDisallow: /*&O="))     # prohíbe solo el orden
     assert (r["plataforma"], r["productos"], r["con_stock"], r["completo"]) == ("vtex", 2600, 2600, True), r
     assert estado("vtex").loc["2", "stock"] == 2 and not estado("vtex").loc["3", "disponible"]
     r, e = correr("woo", levantar(woo)), estado("woo")
@@ -113,6 +115,10 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr("prohibido", levantar(lambda *a: (403, "no", {})))
     assert r["productos"] == 0 and "403" in r["nota"], r
 
+    # Un sitio que redirige a una verificación antibots se deja en la primera respuesta.
+    r = correr("antibots", levantar(lambda ruta, q, host: (200, "ok", {}) if ruta == "/captcha" else (302, "", {"Location": "/captcha"})))
+    assert r["productos"] == 0 and "antibots" in r["nota"] and r["solicitudes"] == 2, r
+
     # Clasificación en lote: solo las que tienen API pasan a la lista de tiendas, sin repetir.
     lista, tiendas = Path(tmp) / "lista.txt", Path(tmp) / "tiendas.csv"
     tiendas.write_text("tienda,pais,moneda,url\n")
@@ -121,4 +127,20 @@ with tempfile.TemporaryDirectory() as tmp:
         d = scraper.clasificar(lista, "XX", "BOB", tiendas, Path(tmp), pausa=0)
         assert sorted(d["plataforma"]) == ["error", "generico", "shopify", "vtex"], d
         assert len(tiendas.read_text().splitlines()) == 3
-print("OK: 5 recetas, clasificación en lote, cambios, bajas, reapariciones, robots.txt y 403")
+
+# Lectura de una ficha sin API ni JSON-LD, y precios escritos de distintas formas.
+for escrito, esperado in {"Bs 1.234,50": 1234.5, "1,234.50": 1234.5, "89": 89, "2.900": 2900, "Bs. 7,5": 7.5, "Consultar": None}.items():
+    assert scraper.importe(escrito) == esperado, escrito
+WOO = '<h1>Taza</h1><div class="summary"><p class="price">%s</p></div>'
+MONTO = '<span class="woocommerce-Price-amount">Bs.&nbsp;%s</span>'
+for pagina, esperado in {
+        '<script type="application/ld+json">{"@type":"Product","name":"x","offers":{"price":2.567}}</script>': 2.567,
+        '<h1>x</h1><meta property="product:price:amount" content="1299.90">': 1299.9,
+        '<h1>x</h1><span itemprop="price" style="display:none;">2900.0</span>': 2900,
+        '<h1>x</h1><div class="oe_price">Bs <span class="oe_currency_value">2.900,00</span></div>': 2900,
+        WOO % f"<del>{MONTO % '100,00'}</del> <ins>{MONTO % '80,00'}</ins>": 80,
+        WOO % "" + "<p>Amasadora de 2 velocidades</p>": None}.items():
+    leido = [p["precio"] for p in scraper.productos_html(pagina, "http://x/p")]
+    assert leido == ([esperado] if esperado else []), (pagina, leido)
+
+print("OK: 5 recetas, lectura de fichas, clasificación en lote, cambios, bajas, reapariciones, robots.txt y 403")

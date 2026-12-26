@@ -1,6 +1,6 @@
 # Buscador de productos y empresas: técnicas y viabilidad
 
-Revisado el 25-12-2026. Estrellas y fechas: API de GitHub ese día.
+Revisado el 26-12-2026. Estrellas y fechas: API de GitHub ese día.
 Etiquetas: **[Leído]** de la fuente, **[Cálculo]** propio, **[Supuesto]** o **[Sin verificar]**.
 
 ## ¿Se puede scrapear todo internet?
@@ -38,7 +38,7 @@ Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badl
 ## El stock: la señal más cercana a ventas
 
 - Las tiendas VTEX pueden devolver `AvailableQuantity`, unidades disponibles. Lo usan scrapers de varios países. [Leído en código]
-- En Bolivia, Multicenter e IC Norte usan VTEX. Multicenter solo muestra escalones, no unidades (ver abajo).
+- En Bolivia, Multicenter e IC Norte usan VTEX. Multicenter, Yuth y Roho solo muestran escalones, no unidades (ver abajo).
 - En las demás tiendas solo queda la presencia: si el producto desaparece del catálogo, es posible quiebre de stock.
 
 ## Histórico que ya existe para Bolivia
@@ -75,6 +75,8 @@ pip install -r requirements.txt
 python scraper.py                              # todas las tiendas de tiendas.csv
 python scraper.py https://cualquier-tienda     # una tienda de cualquier país
 python scraper.py clasificar lista.txt BO BOB  # revisa cientos de sitios de una vez
+python descubrir.py buscar bo 12               # encuentra las tiendas de un país (bo, py, cl, pe...)
+python descubrir.py historia bo 12             # sus precios de meses pasados
 python importaciones.py bajar                  # INE y Aduana de Chile
 python importaciones.py ficha 851713           # todo sobre un producto importado
 python importaciones.py radar                  # lo que más sube
@@ -84,27 +86,39 @@ python prueba_scraper.py                       # prueba con tiendas ficticias
 
 Los datos quedan en `datos/`, que no se sube al repo.
 
-## Tiendas: primera corrida real, 25-12-2026
+## Tiendas: corridas reales, 25 y 26-12-2026
 
 | Tienda | Plataforma | Productos | Nota |
 |---|---|---|---|
 | Farmacorp | Shopify | 16.770 | 87 segundos |
+| Amarket | Shopify | 11.650 | Supermercado |
 | Multicenter | VTEX | 10.642 | Con stock por escalones |
+| Yuth | VTEX | 8.816 | Con stock por escalones |
+| Roho | VTEX | 5.825 | Con stock por escalones |
+| Morales | Shopify | 4.352 | |
+| Comercial López | WooCommerce | 1.099 | |
+| Tecnogamer | WooCommerce | 979 | |
 | Fidalga | Shopify | 879 | |
+| Compraderas | WooCommerce | 616 | En dólares, según la tienda |
+| Fulltec | WooCommerce | 564 | |
+| Crazystore | WooCommerce | 393 | En dólares, según la tienda. Muestra unidades cuando quedan 1 o 2 |
+| Compunegocios | WooCommerce | 311 | |
 | Boliviamart | WooCommerce | 69 | |
 | Plaza Vea (Perú) | VTEX | No bajado | Solo se probó que la reconoce |
 | Dismac | Magento | 0 | Rechaza programas automáticos (405). No se insiste |
 | Venbo | WooCommerce | 0 | El sitio no respondió (502) |
 | IC Norte | VTEX | 0 | Falla su certificado; mauforonda tampoco lo lee desde el 24-09-2026 |
+| Hipermaxi | Propia | 0 | Pide verificación antibots. No se insiste; `mauforonda/precios` ya la publica |
+| Ketal, Metropoli, Quick, Mercantil León | Sin identificar | 0 | No respondieron o dieron error |
 
-**Stock de Multicenter:** solo aparecen los valores 0, 1, 10, 100 y 99999. No son unidades exactas. Sirve para ver cuándo un producto baja de escalón, no para contar ventas.
+**Stock de Multicenter, Yuth y Roho:** solo aparecen los valores 0, 1, 10, 100 y 99999. No son unidades exactas. Sirve para ver cuándo un producto baja de escalón, no para contar ventas.
 
 ## Importaciones
 
 | Fuente | Detalle | Hasta | Estado |
 |---|---|---|---|
 | INE Bolivia | Mes, producto a 10 dígitos, origen, aduana, vía, peso y valor | Octubre de 2026 | Conectada |
-| Aduana de Chile | Salidas con destino Bolivia, producto a 8 dígitos | Noviembre de 2026 | Conectada; 2025 viene en .rar y no se lee |
+| Aduana de Chile | Salidas con destino Bolivia, producto a 8 dígitos | Noviembre de 2026 | Conectada |
 | Comtrade | Lo que declara cada país, 6 dígitos | Chile y EE. UU. octubre de 2026, Brasil septiembre, Argentina junio, Perú abril de 2025, China diciembre de 2024 | Conectada en anual |
 | SUNAT, Perú | Tiene una página de bases de regímenes definitivos | Sin revisar | Solo HTTP; no se puede abrir desde la nube |
 | Comex Stat, Brasil | Base mensual | Sin revisar | Su certificado llega incompleto; se usa Comtrade |
@@ -137,11 +151,28 @@ China declara la mitad de lo que Bolivia recibe como chino. Una explicación pos
 
 ## Cómo llegar a 400 sitios
 
-- No encontré una lista hecha. `mikeizbicki/ccTLD` tiene 468 direcciones de Bolivia, pero sobre todo de prensa y gobierno.
-- Hay listados de sitios de compras más visitados en Bolivia en [Semrush](https://www.semrush.com/trending-websites/bo/retail) y [Ahrefs](https://ahrefs.com/websites/bolivia/shopping).
-- [eju.tv](https://eju.tv/?p=4777365) cita 1.812 negocios de comercio electrónico en el país, según el Banco Mundial.
-- Con la lista en un archivo, `clasificar` separa las que tienen API de las que necesitan trabajo aparte.
-- Desde esta nube cada sitio exige un permiso de red. Para 400 hay que correrlo en GitHub Actions o en una computadora propia.
+`descubrir.py` busca en Common Crawl, una copia pública y mensual de la web. No visita las tiendas: baja solo el tramo del país en el índice (unos 35 MB por mes) y lee tres fichas archivadas por sitio.
+
+| Resultado | Bolivia, 12 meses | Paraguay, 1 mes |
+|---|---|---|
+| Sitios con direcciones de producto | 636 | 870 |
+| Parecen tiendas | 333 | 567 |
+| Con precio legible | 196 | 385 |
+| Vistas desde agosto de 2026 | 273 | |
+
+La lista está en `tiendas_bo.csv`. Es automática y trae algunos falsos positivos, como un posgrado que vende por WooCommerce. [Sin depurar]
+
+**Qué no ve:** tiendas con dominio `.com` (Farmacorp, Fidalga, Multicenter) y las que solo venden por redes.
+
+**Historia de precios:** de las mismas copias salen 4.532 precios de 1.803 productos en 196 tiendas, de enero a diciembre de 2026.
+De los 907 productos con precio antes de junio y desde octubre, 137 subieron, 118 bajaron y 652 no cambiaron. [Cálculo] Que no cambien también puede significar que la tienda no actualiza su web.
+
+**Cuidados con el precio archivado**
+
+- La moneda es la que declara la página, y a veces está mal: hay tiendas que venden en bolivianos y dicen USD.
+- `micoca-cola.bo` parece publicar centavos: una botella de 2 litros figura en 1300. [Supuesto]
+
+**Para correr las 333 a diario** hace falta GitHub Actions o una computadora propia: desde esta nube cada sitio exige un permiso de red.
 
 ## Prueba de concepto
 
@@ -177,15 +208,15 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 | Quiebres de stock | Sí | Sí | Listo, como señal indirecta |
 | Comparación con competidores | Sí | Sí | Falta limpiar marcas |
 | Importaciones | Por código arancelario | No: las fuentes no nombran al importador | Listo |
-| Unidades vendidas | No por ahora | No por ahora | Multicenter solo da escalones de stock |
+| Unidades vendidas | No por ahora | No por ahora | Las tiendas VTEX solo dan escalones de stock |
 | Ventas y ganancias de la empresa | No | No | No salen del scraping |
 
 ## Pendiente
 
 - Decidir dónde corre a diario. Sin eso no se acumula histórico.
 - Leer los términos de uso de cada tienda; hasta ahora solo se respeta robots.txt.
-- Armar la lista de 400 sitios.
+- Depurar `tiendas_bo.csv` y sumar las tiendas con dominio `.com`.
 - Abrir las bases de SUNAT desde una computadora.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.
-- Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Hacen falta tiendas de tecnología.
+- Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Ya se sumaron Tecnogamer, Crazystore, Compraderas y Fulltec.
 - Recibir de Fernando los datos que faltan para definir el HTML.

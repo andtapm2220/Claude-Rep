@@ -1,7 +1,8 @@
 """Scraper general de tiendas en línea, para cualquier país.
 
 Reconoce la plataforma (Shopify, VTEX, WooCommerce, Magento) y usa su API pública.
-Si no reconoce ninguna, recorre el sitemap y lee los datos JSON-LD de cada producto.
+Si no reconoce ninguna, saca las fichas del sitemap (o siguiendo enlaces) y lee cada
+producto de JSON-LD, metadatos, microdatos o el precio visible.
 
   python scraper.py                      todas las tiendas de tiendas.csv
   python scraper.py farmacorp dismac     solo esas
@@ -13,7 +14,7 @@ Si no reconoce ninguna, recorre el sitemap y lee los datos JSON-LD de cada produ
 
 Guarda en datos/TIENDA/ solo lo que cambió (precio, stock, altas y bajas) y anota
 cada corrida en datos/corridas.csv. Respeta robots.txt, hace pausas y, si el sitio
-responde 401, 403 o 405, se detiene: no evade bloqueos.
+responde 401, 403 o 405, o pide una verificación antibots, se detiene: no evade bloqueos.
 """
 import csv
 import datetime as dt
@@ -36,9 +37,11 @@ AQUI = Path(__file__).parent
 AGENTE = "Mozilla/5.0 (compatible; catalogo-precios/1.0)"
 PAUSA = 1.0            # segundos entre solicitudes a un mismo sitio
 MAX_FICHAS = 500       # tope de páginas en la receta genérica (una solicitud por producto)
+MAX_LISTADOS = 60      # tope de páginas de categorías cuando no hay sitemap
 MINIMO_BAJAS = 0.7     # con menos de esta parte del catálogo anterior no se anotan bajas
 COLUMNAS = ["id", "sku", "ean", "nombre", "marca", "categoria", "url",
             "precio", "precio_lista", "moneda", "disponible", "stock"]
+ANTIBOTS = re.compile(r"perfdrive\.com|captcha|/cdn-cgi/challenge", re.I)   # redirigir ahí es un rechazo
 VIGILADAS = ["precio", "precio_lista", "disponible", "stock"]
 
 
@@ -47,9 +50,10 @@ class Bloqueado(Exception):
 
 
 class Sitio:
-    def __init__(self, url, moneda="", pausa=PAUSA):
+    def __init__(self, url, moneda="", pausa=PAUSA, intentos=4, espera=40):
         p = urlsplit(url)
         self.base, self.moneda, self.pausa = f"{p.scheme}://{p.netloc}", moneda, pausa
+        self.intentos, self.espera = intentos, espera
         self.sesion = requests.Session()
         self.sesion.headers["User-Agent"] = AGENTE
         self.ultima, self.solicitudes, self.completo = 0.0, 0, True
@@ -60,19 +64,23 @@ class Sitio:
         self.pausa = max(pausa, float(self.robots.crawl_delay(AGENTE) or 0))
 
     def _pedir(self, url):
-        for intento in range(4):
+        for intento in range(self.intentos):
             time.sleep(max(0, self.ultima + self.pausa - time.monotonic()))
+            self.solicitudes += 1
             try:
-                r = self.sesion.get(url, timeout=40)
-            except requests.RequestException:
-                if intento == 3:
+                r = self.sesion.get(url, timeout=self.espera)
+                destino = r.url
+            except requests.RequestException as e:
+                destino = e.request.url if e.request is not None else ""
+                if intento == self.intentos - 1 and not ANTIBOTS.search(destino):
                     raise
                 r = None
+            if ANTIBOTS.search(destino) and not ANTIBOTS.search(url):
+                raise Bloqueado("el sitio pide una verificación antibots")
             self.ultima = time.monotonic()
-            self.solicitudes += 1
             if r is not None and r.status_code != 429 and r.status_code < 500:
                 return r
-            if intento < 3:
+            if intento < self.intentos - 1:
                 espera = r.headers.get("Retry-After", "") if r is not None else ""
                 time.sleep(min(int(espera), 60) if espera.isdigit() else self.pausa * 2 ** (intento + 1))
         return r
@@ -129,12 +137,14 @@ def vtex(s):
     if arbol is None:
         raise ValueError("VTEX sin árbol de categorías")
     vistos = set()
+    # Con orden fijo la paginación es estable; algunas tiendas prohíben ese parámetro en robots.txt.
+    orden = dict(O="OrderByNameASC") if s.robots.can_fetch(f"{s.base}{ruta}?fq=C:/1/&O=OrderByNameASC", AGENTE) else {}
     pendientes = [(c, f"/{c['id']}/") for c in arbol]
     while pendientes:
         cat, camino = pendientes.pop()
         desde = total = 0
         while desde <= total and desde < tope:
-            d, cab = s.json(ruta, fq=f"C:{camino}", O="OrderByNameASC", _from=desde, _to=desde + paso - 1)
+            d, cab = s.json(ruta, fq=f"C:{camino}", **orden, _from=desde, _to=desde + paso - 1)
             if d is None:
                 s.completo = False
                 break
@@ -162,8 +172,12 @@ def vtex(s):
 
 def woocommerce(s):
     pagina = paginas = 1
+    tam = 100
     while pagina <= paginas:
-        d, cab = s.json("/wp-json/wc/store/v1/products", per_page=100, page=pagina, orderby="id", order="asc")
+        d, cab = s.json("/wp-json/wc/store/v1/products", per_page=tam, page=pagina, orderby="id", order="asc")
+        if d is None and tam == 100 and pagina == 1:     # servidores chicos devuelven vacío con páginas grandes
+            tam = 20
+            continue
         if d is None:
             s.completo = False
             return
@@ -224,8 +238,78 @@ def productos_jsonld(texto):
                     pila += [v for v in x.values() if isinstance(v, (list, dict))]
 
 
-def generico(s):
-    pendientes = list(s.robots.sitemaps) or [s.base + "/sitemap.xml"]
+def importe(x):
+    """Número de un precio escrito a mano: 'Bs 1.234,50', '1,234.50', '89'."""
+    m = re.search(r"\d[\d.,]*", str(x if x is not None else ""))
+    if not m:
+        return None
+    t = m[0].rstrip(".,")
+    if re.search(r"[.,]\d{1,2}$", t):
+        entero, decimales = re.split(r"[.,](?=\d{1,2}$)", t)
+        t = re.sub(r"[.,]", "", entero) + "." + decimales
+    elif re.fullmatch(r"\d{1,3}([.,]\d{3})+", t):
+        t = re.sub(r"[.,]", "", t)
+    return numero(t.replace(",", "."))
+
+
+def productos_html(texto, url):
+    """Producto de una ficha, por orden de confianza: JSON-LD, metadatos, microdatos y precio visible."""
+    hallados = False
+    for p in productos_jsonld(texto):
+        o = p.get("offers") or {}
+        o = (o[0] if o else {}) if isinstance(o, list) else o
+        o = o if isinstance(o, dict) else {}
+        ps = o.get("priceSpecification") or {}
+        ps = (ps[0] if ps else {}) if isinstance(ps, list) else ps
+        ps = ps if isinstance(ps, dict) else {}
+        precio = o.get("price") or o.get("lowPrice") or ps.get("price")
+        precio = numero(precio) or importe(precio)      # la norma es punto decimal; importe() es para los que no la siguen
+        marca = p.get("brand")
+        if precio:
+            hallados = True
+            yield dict(id=str(p.get("sku") or p.get("productID") or url), sku=str(p.get("sku") or "") or None,
+                       ean=p.get("gtin13") or p.get("gtin"), nombre=html.unescape(str(p.get("name") or "")),
+                       marca=str(marca.get("name") or "") if isinstance(marca, dict) else marca if isinstance(marca, str) else None,
+                       categoria=p.get("category") if isinstance(p.get("category"), str) else None, url=url,
+                       precio=precio, moneda=o.get("priceCurrency") or ps.get("priceCurrency"),
+                       disponible="InStock" in str(o["availability"]) if o.get("availability") else None)
+    if hallados:
+        return
+    meta = {}
+    for etiqueta in re.findall(r"<(?:meta|span|link|div|p)\b[^>]*(?:property|name|itemprop)=[^>]*>", texto, re.I):
+        a = {k.lower(): v for k, _, v in re.findall(r"""([\w:-]+)\s*=\s*(["'])(.*?)\2""", etiqueta, re.S)}
+        clave = (a.get("property") or a.get("itemprop") or a.get("name") or "").lower()
+        valor = a.get("content") or a.get("href")
+        if clave and valor:
+            meta.setdefault(clave, html.unescape(valor))
+    precio = next((v for k in ("product:price:amount", "og:price:amount", "price")
+                   if (v := numero(meta.get(k)) or importe(meta.get(k)))), None)
+    moneda = meta.get("product:price:currency") or meta.get("og:price:currency") or meta.get("pricecurrency")
+    if not precio:      # microdatos con el valor como texto, y Odoo
+        m = (re.search(r'itemprop="price"[^>]*>\s*([\d.,]+)', texto)
+             or re.search(r'class="[^"]*\boe_price\b.{0,300}?oe_currency_value">\s*([\d.,]+)', texto, re.S))
+        precio = m and (numero(m[1]) or importe(m[1])) or None
+        moneda = moneda or next(iter(re.findall(r'itemprop="priceCurrency"[^>]*>\s*([A-Z]{3})', texto)), None)
+    if not precio:      # WooCommerce sin metadatos: primer precio dentro del resumen del producto
+        resumen = re.search(r'class="[^"]*\bsummary\b[^"]*".{0,6000}', texto, re.S)
+        bloque = re.search(r'class="[^"]*\bprice\b[^"]*"(?:(?!</p>).)*Price-amount.*?</p>', resumen[0], re.S) if resumen else None
+        if bloque:
+            vigente = re.search(r"<ins\b.*?</ins>", bloque[0], re.S)   # en oferta, el vigente va en <ins>
+            precio = importe(re.sub(r"<[^>]+>|&#?\w+;", " ", (vigente or bloque)[0].split(">", 1)[1]))
+    if precio:
+        titulo = re.search(r"<h1[^>]*>(.*?)</h1>", texto, re.S | re.I)
+        nombre = html.unescape(re.sub(r"<[^>]+>|\s+", " ", titulo[1])).strip() if titulo else ""
+        dispo = meta.get("product:availability") or meta.get("og:availability") or meta.get("availability")
+        yield dict(id=url, nombre=nombre or meta.get("og:title"), url=url, precio=precio, moneda=moneda,
+                   marca=meta.get("product:brand") or meta.get("og:brand"),
+                   disponible=bool(re.search(r"in\s?_?stock", dispo, re.I)) if dispo else None)
+
+
+ES_FICHA = re.compile(r"/(p|dp|item|articulo|produ\w*|tienda|shop)[/-][^/]+|/p$|/\d+-[^/]+\.html$|route=product/product|id_product=", re.I)
+
+
+def fichas_por_sitemap(s):
+    pendientes = list(s.robots.sitemaps) or [s.base + r for r in ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")]
     vistos, fichas = set(), []
     while pendientes and len(vistos) < 50:
         mapa = pendientes.pop(0)
@@ -243,20 +327,40 @@ def generico(s):
         else:
             fichas += [u for u in locs if urlsplit(u).netloc == urlsplit(s.base).netloc]
     fichas = list(dict.fromkeys(fichas))
-    fichas = [u for u in fichas if re.search(r"/(p|dp|item|produ\w*)[/-]|/p$", u, re.I)] or fichas
-    s.completo = len(fichas) <= MAX_FICHAS and not pendientes
+    return [u for u in fichas if ES_FICHA.search(u)] or fichas, not pendientes
+
+
+def fichas_por_enlaces(s):
+    """Sin sitemap: sigue los enlaces desde la portada, hasta MAX_LISTADOS páginas que no son fichas."""
+    fichas, vistos, pendientes = {}, set(), [s.base + "/"]
+    while pendientes and len(vistos) < MAX_LISTADOS:
+        u = pendientes.pop(0)
+        vistos.add(u)
+        try:
+            r = s.get(u)
+        except Bloqueado as e:
+            if "robots.txt" in str(e):      # esa ruta no se permite; el resto sí
+                continue
+            raise
+        for h in re.findall(r"""<a\b[^>]*href=["']([^"'#]+)""", r.text if r.ok else "", re.I):
+            v = urljoin(u, html.unescape(h))
+            if urlsplit(v).netloc != urlsplit(s.base).netloc or re.search(r"\.(jpe?g|png|webp|pdf|zip)$|cart|login|account", v, re.I):
+                continue
+            if ES_FICHA.search(v):
+                fichas[v] = 1
+            elif v not in vistos and v not in pendientes:
+                pendientes.append(v)
+    return list(fichas), not pendientes
+
+
+def generico(s):
+    fichas, todas = fichas_por_sitemap(s)
+    if not fichas:
+        fichas, todas = fichas_por_enlaces(s)
+    s.completo = len(fichas) <= MAX_FICHAS and todas
     for u in fichas[:MAX_FICHAS]:
         r = s.get(u)
-        for p in productos_jsonld(r.text) if r.ok else ():
-            o = p.get("offers") or {}
-            o = (o[0] if o else {}) if isinstance(o, list) else o
-            marca = p.get("brand")
-            yield dict(id=str(p.get("sku") or p.get("productID") or u), sku=p.get("sku"),
-                       ean=p.get("gtin13") or p.get("gtin"), nombre=html.unescape(str(p.get("name") or "")),
-                       marca=marca.get("name") if isinstance(marca, dict) else marca,
-                       categoria=p.get("category") if isinstance(p.get("category"), str) else None, url=u,
-                       precio=numero(o.get("price") or o.get("lowPrice")), moneda=o.get("priceCurrency"),
-                       disponible="InStock" in str(o["availability"]) if o.get("availability") else None)
+        yield from productos_html(r.text, u) if r.ok else ()
 
 
 RECETAS = {
@@ -279,6 +383,8 @@ def detectar(s):
             if d and prueba(d):
                 return nombre, receta, motivos
         except Bloqueado as e:
+            if "antibots" in str(e):        # rechaza a todo programa: no se prueba nada más
+                raise
             motivos.append(f"{nombre}: {e}")
     return "generico", generico, motivos
 
@@ -368,7 +474,7 @@ def clasificar(lista, pais="", moneda="", archivo=AQUI / "tiendas.csv", datos=AQ
         nombre, url = item
         fila = dict(sitio=nombre, url=url, plataforma="", sitemap=False, nota="")
         try:
-            s = Sitio(url, pausa=pausa)
+            s = Sitio(url, pausa=pausa, intentos=2, espera=15)
             fila["plataforma"], _, notas = detectar(s)
             fila.update(sitemap=bool(list(s.robots.sitemaps)), nota="; ".join(notas)[:200])
         except Exception as e:
