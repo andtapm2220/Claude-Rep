@@ -3,6 +3,7 @@
   python ine.py bajar [MB]          baja lo nuevo, de lo más chico a lo más grande (tope opcional por archivo)
   python ine.py buscar cemento      cuadros cuyo título o contenido tiene esas palabras
   python ine.py ver CODIGO [HOJA]   muestra un cuadro
+  python ine.py prueba              prueba corta, sin internet
 
 Los archivos están en nube.ine.gob.bo y nimbus.ine.gob.bo, cuyo robots.txt pide no usar programas.
 El dueño del proyecto autorizó una excepción el 26-12-2026 solo para los archivos que el INE enlaza
@@ -143,16 +144,16 @@ def bajar(tope_mb=100_000):
 
 
 def buscar(*palabras):
+    """Busca en el nombre, la página, los encabezados (12 filas) y los rótulos (3 columnas) de cada hoja."""
     c = duckdb.connect()
-    c.execute(f"create view t as select x.*, k.nombre, k.pagina from read_parquet('{DATOS}/celdas/*.parquet') x "
-              f"join read_parquet('{DATOS}/catalogo.parquet') k using (codigo)")
-    d = c.execute("""with h as (select codigo, hoja, any_value(nombre) nombre, any_value(pagina) pagina,
-            string_agg(valor, ' ' order by fila, columna) filter (where fila < 8) titulo,
-            strip_accents(lower(any_value(nombre) || ' ' || any_value(pagina) || ' ' || string_agg(valor, ' '))) todo
-          from t where not regexp_matches(valor, '^[-0-9., ]+$') group by all)
-        select codigo, hoja, nombre, left(titulo, 110) titulo from h
-        where list_bool_and(list_transform($1, p -> contains(todo, strip_accents(lower(p)))))
-        order by nombre limit 40""", [list(palabras)]).df()
+    donde = " and ".join(["contains(todo, strip_accents(lower(?)))"] * len(palabras))
+    d = c.execute(f"""with h as (
+          select codigo, hoja, string_agg(valor, ' ' order by fila, columna) filter (where fila < 8) titulo, string_agg(valor, ' ') texto
+          from read_parquet('{DATOS}/celdas/*.parquet')
+          where (fila < 12 or columna < 3) and not regexp_matches(valor, '^[-0-9., ]+$') group by all),
+        t as (select h.*, k.nombre, strip_accents(lower(concat_ws(' ', k.nombre, k.pagina, h.texto))) todo
+          from h join read_parquet('{DATOS}/catalogo.parquet') k using (codigo))
+        select codigo, hoja, nombre, left(titulo, 110) titulo from t where {donde} order by nombre, hoja limit 40""", list(palabras)).df()
     print(d.to_string(index=False) if len(d) else "Sin resultados")
     return d
 
@@ -163,12 +164,29 @@ def ver(codigo, hoja=None):
     print(d.pivot(index="fila", columns="columna", values="valor").fillna("").head(80).to_string(header=False, index=False, max_colwidth=40))
 
 
+def prueba():
+    global DATOS
+    from tempfile import TemporaryDirectory
+    m = ENLACE.findall('<a class="x" href="https://nube.ine.gob.bo/index.php/s/AbC123/download"><b>Cuadro&nbsp;1</b></a>')
+    assert m[0][:2] == ("nube.ine.gob.bo", "AbC123") and limpio(m[0][2]) == "Cuadro 1"
+    with TemporaryDirectory() as t:
+        DATOS = Path(t)
+        (DATOS / "celdas").mkdir()
+        pd.DataFrame([dict(codigo="AbC123", nombre="Producción de cemento", pagina="Industria")]).to_parquet(DATOS / "catalogo.parquet")
+        pd.DataFrame([dict(codigo="AbC123", hoja="H", fila=0, columna=0, valor="Potosí"), dict(codigo="AbC123", hoja="H", fila=1, columna=1, valor="12.5")]
+                     ).to_parquet(DATOS / "celdas" / "AbC123.parquet")
+        assert len(buscar("produccion", "potosi")) == 1 and len(buscar("cobre")) == 0
+    print("prueba: bien")
+
+
 if __name__ == "__main__":
     orden, *resto = sys.argv[1:] or [""]
     if orden == "bajar":
         bajar(*(float(x) for x in resto[:1]))
     elif orden == "buscar" and resto:
         buscar(*resto)
+    elif orden == "prueba":
+        prueba()
     elif orden == "ver" and resto:
         ver(*resto[:2])
     else:
