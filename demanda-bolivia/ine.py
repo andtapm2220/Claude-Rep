@@ -32,7 +32,7 @@ sesion.headers["User-Agent"] = AGENTE
 
 
 def limpio(t):
-    return html.unescape(re.sub(r"<[^>]+>|\s+", " ", t)).strip()
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", t)).split())
 
 
 def paginas_web(web, cuantas, numero):
