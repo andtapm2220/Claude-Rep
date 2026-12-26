@@ -111,7 +111,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (r["plataforma"], r["productos"]) == ("generico", 1) and (e.loc["J1", "precio"], e.loc["J1", "moneda"]) == (7.5, "PEN"), r
 
     r = correr("robots", levantar(shopify, "User-agent: *\nDisallow: /"))
-    assert r["productos"] == 0 and "robots.txt" in r["nota"], r
+    assert r["productos"] > 0, r        # robots.txt no limita
     r = correr("prohibido", levantar(lambda *a: (403, "no", {})))
     assert r["productos"] == 0 and "403" in r["nota"], r
 

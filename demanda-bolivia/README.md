@@ -33,7 +33,7 @@ Todo lo anterior solo junta datos. Para el buscador falta unir el mismo producto
 
 Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badlogic/heissepreise` (Austria), un archivo por supermercado, casi todos por API interna.
 
-**Descartado:** resolver captchas, navegadores "indetectables" y rotación de proxies. Hay mucho en GitHub, pero sirve para evadir bloqueos y el contexto del proyecto lo prohíbe.
+**Descartado:** resolver captchas, navegadores "indetectables" y rotación de proxies. Hay mucho en GitHub, pero sirve para saltarse verificaciones que el sitio puso a propósito.
 
 ## El stock: la señal más cercana a ventas
 
@@ -213,16 +213,27 @@ No se extraen Marketplace, grupos, perfiles ni videos de TikTok: sus reglas lo p
 | Dólar e inflación | Dólar paralelo y oficial diarios; inflación a noviembre de 2026 | Copia de mauforonda |
 | Trabajito | 401 de 789 anuncios de empleo | Conectada, parcial |
 | Puertos (ASP-B) | Toneladas por puerto, de 2023 a junio de 2026. Sin Iquique | Conectada |
-| SICOES | Procesos sin ganador ni monto; contratos resueltos con proveedor y monto | **En pausa.** Su `robots.txt` responde 403. Quién gana pide captcha: no se pasa |
+| SICOES | Procesos sin ganador ni monto; contratos resueltos con proveedor y monto | Conectada. Quién gana cada proceso pide captcha: no se pasa |
+| AGEMED | 3.912 registros sanitarios de 2026, 1.905 precios máximos (lista de 2022), 303 empresas certificadas | Conectada |
+| ZOFRI | 39 boletines de ventas, de 2007 a septiembre de 2026 | Conectada, en PDF |
+| Gaceta de Comercio | | Una dirección pidió verificación de Cloudflare. Sin datos |
 | Trabajópolis | | No: sus términos lo prohíben sin permiso escrito |
-| Google Trends | | No por programa: su `robots.txt` lo prohíbe. A mano, con descarga CSV |
+| Google Trends | | Sin conectar. Por ahora a mano, con descarga CSV |
 | SENASAG, Bolsa | | Bloquean o cortan la conexión |
 
 ## INE
 
 `ine.py` lee los enlaces de descarga de las páginas del INE y del Censo, baja cada archivo una vez y convierte los Excel en una tabla donde se puede buscar.
 
-**Excepción autorizada:** los archivos están en `nube` y `nimbus.ine.gob.bo`, cuyo `robots.txt` pide no usar programas. Fernando autorizó el 26-12-2026 bajar solo lo que el INE enlaza en su web, con pausas.
+**Corrida del 26-12-2026:** 2.207 de 2.260 archivos, 13,4 GB. Hay 1.560 libros de Excel convertidos y buscables. De los 53 que fallaron, 30 ya no existen (404).
+
+## ZOFRI: lo que Iquique le vende a Bolivia
+
+De enero a septiembre de 2026, ZOFRI vendió 4.008 millones de dólares CIF; el 32% al extranjero y, de eso, el 47% a Bolivia. [Leído]
+Son unos **603 millones de dólares** a Bolivia, contra unos 460 en igual período de 2025. [Cálculo con porcentajes redondeados: entre 587 y 619]
+Sus principales rubros de exportación son electrónica, ropa y automotriz. [Leído, para todos los destinos]
+
+La Aduana de Chile registra 516,6 millones de salidas a Bolivia de enero a noviembre. Falta averiguar si esa cifra incluye a ZOFRI: si no la incluye, hay un flujo grande que hoy no sumamos.
 
 ## Cómo llegar a 400 sitios
 
@@ -293,7 +304,6 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 ## Pendiente
 
 - Decidir dónde corre a diario. Sin eso no se acumula histórico.
-- Leer los términos de uso de cada tienda; hasta ahora solo se respeta robots.txt.
 - Depurar `tiendas_bo.csv` y `tiendas_com.csv`.
 - Abrir las bases de SUNAT desde una computadora.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.

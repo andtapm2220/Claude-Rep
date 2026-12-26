@@ -1,15 +1,13 @@
 """Quién vende, registra o importa qué, según fuentes públicas de Bolivia.
 
-  python registros.py                  ATT y AGEMED
+  python registros.py                  todas las fuentes
   python registros.py att resueltos    solo esas fuentes
   python registros.py sicoes 5         convocatorias de SICOES, 5 minutos
   python registros.py prueba           prueba corta, sin internet
 
-Guarda en datos/registros/*.parquet. Usa Sitio de scraper.py: respeta robots.txt, pausa 1 s y se
+Guarda en datos/registros/*.parquet. Usa Sitio de scraper.py: pausa 1 s y se
 detiene ante 401, 403, 405 o verificaciones. No pasa captchas. No guarda NIT/CI, contactos ni
 nombres de personas naturales.
-
-SICOES no entra en la corrida normal: su robots.txt responde 403 y pide decisión del dueño.
 
 Fuentes:
   att        equipos homologados (marca y modelo; el solicitante solo está en PDF escaneados)
@@ -121,8 +119,6 @@ class Sicoes(Sitio):
 
     def pagina(self, datos, operacion, numero):
         url = self.base + "/portal/contrataciones/operacion.php"
-        if not self.robots.can_fetch(url, self.sesion.headers["User-Agent"]):
-            raise Bloqueado("robots.txt no permite la consulta")
         time.sleep(max(0, self.ultima + self.pausa - time.monotonic()))
         r = self.sesion.post(url, timeout=60, allow_redirects=False,
                              headers={"X-Requested-With": "XMLHttpRequest"},
@@ -365,7 +361,7 @@ def main(args):
         return fuentes[args[0]](args[1])
     if set(args) - set(fuentes):
         sys.exit(f"Fuentes: {', '.join(fuentes)}")
-    for nombre in args or ["att", "agemed"]:
+    for nombre in args or ["att", "agemed", "resueltos", "sicoes"]:
         try:
             fuentes[nombre]()
         except Exception as e:     # una fuente caída no frena a las demás

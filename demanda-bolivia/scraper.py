@@ -13,7 +13,7 @@ producto de JSON-LD, metadatos, microdatos o el precio visible.
                                          los que tienen API reconocida
 
 Guarda en datos/TIENDA/ solo lo que cambió (precio, stock, altas y bajas) y anota
-cada corrida en datos/corridas.csv. Respeta robots.txt, hace pausas y, si el sitio
+cada corrida en datos/corridas.csv. Hace pausas y, si el sitio
 responde 401, 403 o 405, o pide una verificación antibots, se detiene: no evade bloqueos.
 """
 import csv
@@ -47,7 +47,7 @@ VIGILADAS = ["precio", "precio_lista", "disponible", "stock"]
 
 
 class Bloqueado(Exception):
-    """El sitio no permite la consulta (robots.txt, 401, 403 o 405)."""
+    """El sitio no permite la consulta (401, 403, 405 o verificación antibots)."""
 
 
 class Sitio:
@@ -59,8 +59,7 @@ class Sitio:
         self.sesion.headers["User-Agent"] = AGENTE
         self.ultima, self.solicitudes, self.completo = 0.0, 0, True
         r = self._pedir(self.base + "/robots.txt")
-        if r.status_code >= 500:
-            raise Bloqueado(f"robots.txt respondió {r.status_code}")
+        # Por decisión del dueño (26-12-2026) robots.txt no limita qué se lee: solo da los sitemaps y la pausa.
         self.robots = Protego.parse(r.text if r.ok else "")
         self.pausa = max(pausa, float(self.robots.crawl_delay(AGENTE) or 0))
 
@@ -88,8 +87,6 @@ class Sitio:
 
     def get(self, ruta, **params):
         url = urljoin(self.base, ruta) + ("?" + urlencode(params) if params else "")
-        if not self.robots.can_fetch(url, AGENTE):
-            raise Bloqueado(f"robots.txt no permite {urlsplit(url).path}")
         r = self._pedir(url)
         if r.status_code in (401, 403, 405):
             raise Bloqueado(f"{r.status_code} en {urlsplit(url).path}")
@@ -138,8 +135,7 @@ def vtex(s):
     if arbol is None:
         raise ValueError("VTEX sin árbol de categorías")
     vistos = set()
-    # Con orden fijo la paginación es estable; algunas tiendas prohíben ese parámetro en robots.txt.
-    orden = dict(O="OrderByNameASC") if s.robots.can_fetch(f"{s.base}{ruta}?fq=C:/1/&O=OrderByNameASC", AGENTE) else {}
+    orden = dict(O="OrderByNameASC")      # con orden fijo la paginación es estable
     pendientes = [(c, f"/{c['id']}/") for c in arbol]
     while pendientes:
         cat, camino = pendientes.pop()
@@ -342,12 +338,7 @@ def fichas_por_enlaces(s, limite):
     while pendientes and len(vistos) < MAX_LISTADOS and time.monotonic() < limite:
         u = pendientes.pop(0)
         vistos.add(u)
-        try:
-            r = s.get(u)
-        except Bloqueado as e:
-            if "robots.txt" in str(e) and u != s.base + "/":      # esa ruta no se permite; el resto sí
-                continue
-            raise
+        r = s.get(u)
         for h in re.findall(r"""<a\b[^>]*href=["']([^"'#]+)""", r.text if r.ok else "", re.I):
             v = urljoin(u, html.unescape(h))
             if urlsplit(v).netloc != urlsplit(s.base).netloc or re.search(r"\.(jpe?g|png|webp|pdf|zip)$|cart|login|account", v, re.I):

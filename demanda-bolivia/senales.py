@@ -2,11 +2,11 @@
 
   python senales.py                  las tres fuentes
   python senales.py empleo           anuncios de Trabajito (incremental, hasta ~10 minutos)
-  python senales.py zofri            directorio de empresas y lista de boletines de ZOFRI
+  python senales.py zofri            directorio de empresas y boletines de ventas de ZOFRI
   python senales.py puertos          toneladas por puerto, de los PDF de ASP-B (usa pdfplumber)
   python senales.py prueba           prueba corta, sin red
 
-Salidas en datos/senales/*.parquet. Reutiliza scraper.Sitio (robots.txt, pausa, se detiene ante bloqueos).
+Salidas en datos/senales/*.parquet. Reutiliza scraper.Sitio (pausa, se detiene ante bloqueos).
 
 Lo que NO se baja:
   - Trabajópolis: sus términos prohíben usar robots o scrapers sin permiso escrito.
@@ -41,8 +41,6 @@ def guardar(filas, nombre):
 def publicar(s, ruta, **kw):
     """POST que hace la propia página pública, con las mismas reglas que Sitio.get."""
     url = s.base + ruta
-    if not s.robots.can_fetch(url, s.sesion.headers["User-Agent"]):
-        raise Bloqueado(f"robots.txt no permite {ruta}")
     time.sleep(s.pausa)
     r = s.sesion.post(url, timeout=s.espera, **kw)
     if r.status_code in (401, 403, 405):
@@ -133,9 +131,18 @@ def zofri():
     d = guardar([dict(empresa=nombre_zofri(e["Title"].strip()), rubro=", ".join(e.get("Rubro") or []) or None,
                       terreno=e.get("Terreno")) for e in empresas], "zofri_empresas")
     bol = publicar(s, "/api/statisticalBulletin", json={"language": "es"})
-    # Los PDF están en zofri.sharepoint.com y su robots.txt prohíbe todo a los programas: no se bajan.
     b = guardar([dict(anio=int(x["Año"]), titulo=x["Titulo"].strip()) for x in bol], "zofri_boletines")
-    print(f"zofri: {len(d)} empresas; {len(b)} boletines ({b['anio'].min()}-{b['anio'].max()}), sin descargar (robots.txt)")
+    (SALIDA / "zofri").mkdir(exist_ok=True)
+    for x in bol:
+        destino = SALIDA / "zofri" / (x["Año"] + "_" + re.sub(r"\W+", "_", x["Titulo"].strip()) + ".pdf")
+        if not destino.exists():
+            time.sleep(s.pausa)
+            r = s.sesion.get(x["Archivo"], timeout=90)
+            if r.content[:4] == b"%PDF":
+                destino.write_bytes(r.content)
+            else:
+                print(f"zofri: {x['Titulo'].strip()} no bajó ({r.status_code})")
+    print(f"zofri: {len(d)} empresas; {len(list((SALIDA / 'zofri').glob('*.pdf')))} de {len(b)} boletines en PDF")
 
 
 # --- Puertos (ASP-B) ---
