@@ -571,22 +571,29 @@ def proveedores():
     """proveedores.csv: vínculos leídos en páginas públicas, cada uno con su texto y su enlace. Perú sale de su aduana."""
     p = pd.read_csv(AQUI / "proveedores.csv", dtype=str).fillna("")
     L = Libro("7_Proveedores.xlsx")
-    orden = {"embarque": 0, "proveedor en prospecto": 1, "cliente nombrado": 2, "representante declarado": 3, "declara mercado Bolivia": 4}
-    p = p.assign(o=p["tipo_vinculo"].map(orden)).sort_values(["o", "empresa_boliviana", "proveedor"])
-    con = p[p["empresa_boliviana"] != ""]
+    nombre = {"embarque": "Embarque: proveedor y comprador", "proveedor en prospecto": "Lo declara la empresa ante la ASFI", "representante declarado": "Dice representar la marca",
+              "marca en embarque": "Embarque: solo la marca", "cliente nombrado": "Cliente nombrado"}
+    ofrecen = p[p["empresa_boliviana"] == ""].sort_values(["fuente", "rubro", "proveedor"], ascending=[False, True, True])
+    p = p[p["empresa_boliviana"] != ""].sort_values(["empresa_boliviana", "proveedor"])
+    p["tipo_vinculo"] = p["tipo_vinculo"].map(nombre)
+    con = p
     L.hoja("Quién le vende a quién", "Un proveedor del exterior y la empresa boliviana a la que le vende, con la frase que lo prueba y su enlace.",
-        [("Empresa boliviana", 32, "", "L"), ("Proveedor del exterior", 36, "", "L"), ("País", 16, "", "L"), ("Ciudad", 16, "", "L"), ("Rubro", 26, "", "C"), ("Marca", 20, "", "L"), ("Cómo se sabe", 24, "", "C"),
+        [("Empresa boliviana", 32, "", "L"), ("Proveedor del exterior", 36, "", "L"), ("País", 16, "", "L"), ("¿País puesto por nosotros?", 12, "", "S"), ("Ciudad", 16, "", "L"), ("Rubro", 26, "", "C"), ("Marca", 20, "", "L"), ("Cómo se sabe", 32, "", "C"),
          ("Parte o monto que figura", 24, "", "L"), ("Fecha del dato", 14, "", "L"), ("Frase que lo prueba", 80, "", "L"), ("Página", 9, "u", "L"), ("Fuente", 24, "", "L")],
-        ([r.empresa_boliviana, r.proveedor, r.pais_proveedor, r.ciudad_proveedor, r.rubro, r.marca, r.tipo_vinculo.capitalize(), r.cantidad_o_valor, r.fecha_dato, r.prueba, enlace(r.url), r.fuente] for r in con.itertuples()), 2)
+        ([r.empresa_boliviana, r.proveedor, r.pais_proveedor, r.pais_supuesto, r.ciudad_proveedor, r.rubro, r.marca, r.tipo_vinculo, r.cantidad_o_valor, r.fecha_dato, r.prueba, enlace(r.url), r.fuente] for r in con.itertuples()), 2)
     lista = lambda s: ", ".join(dict.fromkeys(x for x in s if x))
     g = con.groupby("empresa_boliviana").agg(n=("proveedor", "nunique"), paises=("pais_proveedor", lista), rubros=("rubro", lista), prov=("proveedor", lista), marcas=("marca", lista)).sort_values("n", ascending=False)
     L.hoja("Por empresa boliviana", "Cuántos proveedores del exterior le encontramos a cada empresa y cuáles.",
         [("Empresa boliviana", 34, "", "L"), ("Proveedores encontrados", 13, "n", "C"), ("Países", 34, "", "C"), ("Rubros", 40, "", "C"), ("Proveedores", 80, "", "C"), ("Marcas", 50, "", "C")],
         ([i, r.n, r.paises, r.rubros, r.prov, r.marcas] for i, r in zip(g.index, g.itertuples())))
     g = p.groupby(["proveedor", "pais_proveedor"]).agg(ciudad=("ciudad_proveedor", lista), n=("empresa_boliviana", lambda s: s[s != ""].nunique()), bo=("empresa_boliviana", lista), rubros=("rubro", lista), marcas=("marca", lista), como=("tipo_vinculo", lista), url=("url", "first")).reset_index().sort_values(["n", "proveedor"], ascending=[False, True])
-    L.hoja("Por proveedor", "Los proveedores del exterior, con sus clientes bolivianos conocidos. Con 0 clientes: dice vender a Bolivia, pero no a quién.",
+    L.hoja("Por proveedor", "Los proveedores del exterior, con sus clientes bolivianos conocidos.",
         [("Proveedor", 38, "", "L"), ("País", 16, "", "L"), ("Ciudad", 18, "", "L"), ("Clientes bolivianos nombrados", 12, "n", "C"), ("Cuáles", 60, "", "C"), ("Rubros", 40, "", "C"), ("Marcas", 36, "", "C"), ("Cómo se sabe", 30, "", "C"), ("Página", 9, "u", "L")],
-        ([r.proveedor, r.pais_proveedor, r.ciudad, r.n, r.bo, r.rubros, r.marcas, r.como.capitalize(), enlace(r.url)] for r in g.itertuples()))
+        ([r.proveedor, r.pais_proveedor, r.ciudad, r.n, r.bo, r.rubros, r.marcas, r.como, enlace(r.url)] for r in g.itertuples()))
+
+    L.hoja("Se ofrecen a Bolivia", "Fabricantes chinos que mencionan a Bolivia en su web o en sus anuncios. No dicen a quién le venden: sirve para buscar proveedor, no como prueba de venta.",
+        [("Proveedor", 44, "", "L"), ("País", 10, "", "L"), ("Rubro", 24, "", "C"), ("Qué dice", 110, "", "L"), ("Página", 9, "u", "L"), ("Fuente", 30, "", "L")],
+        ([r.proveedor, r.pais_proveedor, r.rubro, r.prueba, enlace(r.url), r.fuente] for r in ofrecen.itertuples()))
 
     nom = fichas.nandina_nombres()
     e = pd.read_parquet(DATOS / "importadores" / "peru_bolivia.parquet")
@@ -608,11 +615,12 @@ def proveedores():
     L.hoja("Fuentes probadas", "Dónde se buscó y qué respondió cada sitio.", [("Fuente", 34, "", "L"), ("Resultado", 90, "", "L"), ("Página", 9, "u", "L")], ([r.fuente, r.resultado, enlace(r.url)] for r in x.itertuples()))
     pct = con["cantidad_o_valor"].str.contains(r"\d").sum()
     L.cerrar("Proveedores del exterior de empresas bolivianas", [
-        f"{len(con)} vínculos con nombre y apellido entre {con['proveedor'].nunique()} proveedores y {con['empresa_boliviana'].nunique()} empresas bolivianas; {pct} traen un porcentaje, monto o cantidad. Cada uno lleva la frase y el enlace para comprobarlo.",
+        f"{len(con)} vínculos entre {con['proveedor'].nunique()} proveedores o marcas y {con['empresa_boliviana'].nunique()} empresas bolivianas; {pct} traen un porcentaje, monto o cantidad. Cada uno lleva la frase y el enlace para comprobarlo.",
         "No es la lista completa ni un ranking del país: ninguna fuente gratuita publica todos los embarques a Bolivia con el nombre del comprador. Son los que se pudieron probar.",
-        "'Representante declarado' quiere decir que la marca o la empresa dice ser su distribuidor; no dice cuánto compra ni si compra directo de fábrica.",
-        "'Proveedor en prospecto' viene de los documentos que las empresas entregan a la ASFI para emitir bonos. Revisa la fecha del dato: algunos tienen años.",
-        "Que un proveedor de Alibaba o Made-in-China diga que exporta a Bolivia lo declara él mismo; nadie lo comprueba.",
+        "'Embarque: solo la marca' son importaciones de julio de 2018: figuran el importador, la marca y el país de origen, pero no quién vendió. Pudo comprarle a un intermediario. Son pocas líneas por importador, no el total.",
+        "'Dice representar la marca' no dice cuánto compra ni si compra directo de fábrica.",
+        "'Lo declara la empresa ante la ASFI' viene de los prospectos de bonos. Mira la fecha del dato: algunos tienen años. En las filas de EMIPA son proveedores potenciales.",
+        "'Se ofrecen a Bolivia' son anuncios y noticias del propio fabricante; nadie los comprueba. La mayoría viene de Made-in-China. En Alibaba no se hallaron fichas que nombren a Bolivia.",
         "Perú: su aduana deja en línea solo las últimas semanas (casi todo de septiembre a diciembre de 2026). La empresa boliviana probable sale de cruzar el medicamento con el registro de la AGEMED.",
         "El rubro de cada vínculo lo pusimos nosotros. No se muestran nombres de personas naturales."])
 

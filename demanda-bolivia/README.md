@@ -112,7 +112,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `4_Empresas.xlsx` | Empresas, Balances, Medicamentos, Registros sanitarios, Equipos homologados, Marcas nuevas, Quién contrata, Comercios por municipio |
 | `5_Digicorp_y_competencia.xlsx` | Competidores, Productos y precios, Por marca, Por categoría, Importación de sus rubros, Mayoristas de tecnología |
 | `6_Marcas.xlsx` | Marcas, Marcas por rubro (con importación estimada), Marca en cada tienda, Por país |
-| `7_Proveedores.xlsx` | Quién le vende a quién, Por empresa boliviana, Por proveedor, Proveedores peruanos, De dónde viene cada rubro, Fuentes probadas |
+| `7_Proveedores.xlsx` | Quién le vende a quién, Por empresa boliviana, Por proveedor, Se ofrecen a Bolivia, Proveedores peruanos, De dónde viene cada rubro, Fuentes probadas |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
@@ -122,7 +122,7 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 
 **Marcas (`marcas.py`):** usa la marca que declara la tienda y, si falta, la busca en el nombre (acierta 98% donde se puede comprobar). El país en `marcas_origen.csv` es el de la marca, puesto a mano. [Supuesto] La importación por marca reparte el valor del INE según el peso de la marca en las tiendas; ese peso calza con 75% del reparto de ventas mínimas en 17 tiendas, contra 55% de repartir por igual. [Supuesto medido]
 
-**Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
+**Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. Salen de prospectos de la ASFI, fichas de embarques de Panjiva, una muestra de aduana de julio de 2018 (Seair: da la marca, no el vendedor) y noticias. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
 
 **Dismac:** 0 productos. Su sitio responde 405 a todo y no se fuerza. No hay catálogo en PDF ni otra página que publique sus precios completos.
 
