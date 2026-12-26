@@ -111,7 +111,10 @@ Los datos quedan en `datos/`, que no se sube al repo.
 - Las más grandes: `finilager.bo` (rodamientos y filtros) 58.948, Farmacorp 16.750, `libreriayachaywasi.com` 14.074, Amarket 11.738, Multicenter 10.585.
 - Varias tiendas declaran la moneda equivocada: precios que parecen bolivianos figuran como USD. [Sin depurar]
 
-**Frecuencia:** la columna `cada_horas` de `tiendas.csv`. `python scraper.py` lee solo las que ya cumplieron ese plazo. Si una tienda no dio nada tres veces seguidas, espera siete veces más.
+**Frecuencia:** se ajusta sola. Empieza en 24 horas; si hubo cambios de precio o stock, la espera baja a la mitad; si no, sube 1,5 veces. Entre 6 y 72 horas, y nunca menos de 24 en las que se leen página por página. Un número en `cada_horas` de `tiendas.csv` la deja fija. Si una tienda no dio nada tres veces seguidas, espera siete veces más. `python scraper.py` lee solo las que ya cumplieron su plazo.
+
+**Ventas por ranking:** `python ventas.py ranking`. WooCommerce ordena "más vendidos" por ventas acumuladas y, en los empates, por id de mayor a menor. Cada subida de id marca un grupo que vendió menos, así que contar grupos desde el final da un piso de unidades vendidas por producto desde que abrió la tienda. Cuenta los pedidos registrados en el sistema de la tienda, incluso los que esperan pago. [Cálculo; regla verificada en el código de WooCommerce]
+Primera lectura, 26-12-2026: 125 de 218 tiendas con pedidos, 10.043 productos vendidos y un piso de 189.160 unidades, 109.844 de ellas en `libreriairbe.com`. Siete tiendas no ordenan por ventas y tres quedaron incompletas. Los productos más vendidos son los más subestimados, porque el piso cuenta escalones, no unidades. No multiplicar por el precio: `bgamer.pro` lo infla en lo agotado.
 
 **Ventas por stock:** `python ventas.py`. 43 tiendas muestran unidades que parecen reales. Una baja entre dos lecturas se cuenta como venta; una subida, como reposición. Es un piso: también puede ser un traslado o un ajuste.
 

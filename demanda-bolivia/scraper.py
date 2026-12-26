@@ -39,7 +39,8 @@ AGENTE = "Mozilla/5.0 (compatible; catalogo-precios/1.0)"
 PAUSA = 1.0            # segundos entre solicitudes a un mismo sitio
 MAX_FICHAS = 500       # tope de páginas en la receta genérica (una solicitud por producto)
 MAX_MINUTOS = 10       # tope de tiempo de la receta genérica por tienda; conserva lo ya leído
-CADA_HORAS = 24        # frecuencia de una tienda si tiendas.csv no dice otra
+CADA_HORAS = 24        # frecuencia inicial; si cada_horas está vacía en tiendas.csv, se ajusta sola entre los límites
+LIMITES_HORAS = (6, 72)
 TIENDAS_A_LA_VEZ = 32  # en paralelo entre tiendas; dentro de cada una, una solicitud por vez
 MAX_LISTADOS = 60      # tope de páginas de categorías cuando no hay sitemap
 MINIMO_BAJAS = 0.7     # con menos de esta parte del catálogo anterior no se anotan bajas
@@ -514,10 +515,21 @@ def clasificar(lista, pais="", moneda="", archivo=AQUI / "tiendas.csv", datos=AQ
     d.to_csv(datos / "clasificacion.csv", index=False)
     nuevas = d[d["plataforma"].isin([*RECETAS, "generico"]) & ~d["sitio"].isin(conocidas)]
     with open(archivo, "a", encoding="utf-8", newline="") as f:
-        csv.writer(f, lineterminator="\n").writerows([n, pais, moneda, u, CADA_HORAS] for n, u in zip(nuevas["sitio"], nuevas["url"]))
+        csv.writer(f, lineterminator="\n").writerows([n, pais, moneda, u, ""] for n, u in zip(nuevas["sitio"], nuevas["url"]))
     print(d["plataforma"].value_counts().to_string())
     print(f"{len(nuevas)} tiendas nuevas en {archivo.name}. Detalle en {datos.name}/clasificacion.csv")
     return d
+
+
+def horas_auto(h):
+    """Frecuencia según lo que pasó: la mitad de espera si hubo cambios de precio o stock, 1,5 veces más si no."""
+    minimo, maximo = LIMITES_HORAS
+    if h["plataforma"].iloc[-1] == "generico":
+        minimo = CADA_HORAS         # se leen página por página: no más de una vez al día
+    horas = CADA_HORAS
+    for hubo in h["cambio"].iloc[1:] > 0:       # la primera lectura no tiene con qué compararse
+        horas = min(max(horas / 2 if hubo else horas * 1.5, minimo), maximo)
+    return horas
 
 
 def les_toca(tiendas, bitacora, ahora):
@@ -526,12 +538,13 @@ def les_toca(tiendas, bitacora, ahora):
         return list(tiendas.values())
     b = pd.read_csv(bitacora, parse_dates=["momento"]).sort_values("momento")
     ultima = b.groupby("tienda")["momento"].max()
+    auto = {t: horas_auto(h) for t, h in b.groupby("tienda")}
     vacia = b.groupby("tienda")["productos"].agg(lambda p: len(p) >= 3 and not p.tail(3).any())
 
     def toca(t):
         if t["tienda"] not in ultima:
             return True
-        horas = float(t.get("cada_horas") or CADA_HORAS) * (7 if vacia[t["tienda"]] else 1)
+        horas = float(t.get("cada_horas") or auto[t["tienda"]]) * (7 if vacia[t["tienda"]] else 1)
         return ahora - ultima[t["tienda"]] >= pd.Timedelta(hours=horas - 0.5)      # media hora de holgura
     return [t for t in tiendas.values() if toca(t)]
 

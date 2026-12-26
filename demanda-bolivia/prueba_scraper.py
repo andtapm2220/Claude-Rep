@@ -161,6 +161,8 @@ for texto, moneda, esperado in [
         ("Cochabamba", "ARS", "otra moneda")]:
     assert descubrir.es_boliviana([(texto, [dict(precio=1, moneda=moneda)])]) == esperado, (texto, moneda)
 
+hist = lambda cambios, p="vtex": scraper.horas_auto(pd.DataFrame(dict(cambio=cambios, plataforma=p)))
+assert (hist([0]), hist([0, 5]), hist([0, 5, 9, 2]), hist([0] * 9), hist([0, 5, 5], "generico")) == (24, 12, 6, 72, 24)
 muchas = list(range(1201))
 assert set().union(*(scraper.tanda(muchas, d) for d in range(700, 703))) == set(muchas) and scraper.tanda([1, 2], 9) == [1, 2]
 woo_p = dict(type="simple", is_in_stock=True, add_to_cart=dict(maximum=14))
@@ -168,7 +170,7 @@ assert scraper.stock_woo(woo_p) == 14 and scraper.stock_woo({**woo_p, "add_to_ca
 assert scraper.stock_woo({**woo_p, "sold_individually": True}) is None and scraper.stock_woo({**woo_p, "low_stock_remaining": 2}) == 2
 with tempfile.TemporaryDirectory() as t:
     b = Path(t) / "corridas.csv"
-    b.write_text("momento,tienda,productos\n2026-01-01 00:00:00,a,5\n2026-01-01 20:00:00,b,5\n" + "".join(f"2026-01-0{i} 00:00:00,c,0\n" for i in (1, 2, 3)))
+    b.write_text("momento,tienda,productos,cambio,plataforma\n2026-01-01 00:00:00,a,5,0,vtex\n2026-01-01 20:00:00,b,5,0,vtex\n" + "".join(f"2026-01-0{i} 00:00:00,c,0,0,\n" for i in (1, 2, 3)))
     ts = {k: dict(tienda=k, cada_horas="") for k in "abcd"}
     assert [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-02 01:00"))] == ["a", "d"]
     assert "c" not in [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-05 01:00"))]      # vacía 3 veces: espera
