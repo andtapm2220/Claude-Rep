@@ -88,6 +88,11 @@ python importaciones.py bajar                  # INE y Aduana de Chile
 python importaciones.py ficha 851713           # todo sobre un producto importado
 python importaciones.py radar                  # lo que más sube
 python importaciones.py brecha 2025            # países contra Bolivia
+python precios.py                              # historial de precios de cinco cadenas e índice propio
+python catalogo.py                             # catálogo limpio y mismo producto unido entre tiendas
+python fichas.py                               # una ficha por empresa, con todos los registros
+python buscador.py                             # arma los datos de la página web/index.html
+python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
 ```
 
@@ -299,7 +304,7 @@ De los 907 productos con precio antes de junio y desde octubre, 137 subieron, 11
 **Cuidados con el precio archivado**
 
 - La moneda es la que declara la página, y a veces está mal: hay tiendas que venden en bolivianos y dicen USD.
-- `micoca-cola.bo` parece publicar centavos: una botella de 2 litros figura en 1300. [Supuesto]
+- `micoca-cola.bo` publica centavos: Vital de 2 litros figura en 700 y en las demás tiendas cuesta 8. `catalogo.py` lo corrige. [Supuesto]
 
 **Para correrlas seguido** hace falta un lugar fijo: esta nube se apaga sola. La red ya está abierta.
 
@@ -328,22 +333,40 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 - Una sola sucursal, Achumani. No representa a La Paz.
 - La zona de bloqueos es una caja geográfica aproximada. [Supuesto]
 
-## Qué podría mostrar el buscador
+## El buscador
 
-| Dato | Producto | Empresa | Estado |
+`web/index.html` busca un producto, una marca o una empresa. Cuatro pasos lo arman, en este orden: `precios.py`, `catalogo.py`, `fichas.py`, `buscador.py`. Cada uno tiene `prueba`. Los datos salen en `web/datos/` (unos 65 MB), que no se suben al repo.
+
+| Dato | Producto | Empresa | Tipo |
 |---|---|---|---|
-| Precio, histórico y ofertas | Sí | Sí | Listo |
-| Lanzamientos y retiros | Sí | Sí | Listo |
-| Quiebres de stock | Sí | Sí | Listo, como señal indirecta |
-| Comparación con competidores | Sí | Sí | Falta limpiar marcas |
-| Importaciones | Por código arancelario | Solo unas pocas, por cruce de nombres | Listo |
-| Unidades vendidas | Aproximadas, por baja de stock | En 43 tiendas | Necesita lecturas seguidas |
-| Ventas y ganancias de la empresa | No | No | No salen del scraping |
+| Precio por tienda | Sí | Mediana y comparación con las demás | Leído; dólares pasados a Bs al paralelo |
+| Unidades vendidas, mínimo | En 125 tiendas | Sí | Cálculo |
+| Unidades vendidas, estimación | En 28 tiendas | Sí | Supuesto |
+| Existencias | Donde la tienda las muestra | Sí | Leído |
+| Importación | Del rubro, no del producto | No | Leído; el vínculo con el rubro es supuesto |
+| Registros, marcas, balances, contratos | No | Sí | Leído |
+| Historial de precios | Hipermaxi desde julio de 2024; Fidalga, Farmacorp y Multicenter desde junio de 2025 | No | Leído |
+
+**Limpieza de `catalogo.py`:** quita 20 páginas de muestra o cursos, corrige la moneda de 11 tiendas, junta las sucursales de ardunel y las tallas de un mismo zapato, repara textos mal codificados y descarta códigos de barras con dígito verificador inválido.
+
+**Unión del mismo producto:** 57 de 60 correctas, revisadas a mano el 26-12-2026. [Revisión propia] Los errores eran un pack contra la unidad, un combo contra el producto solo y dos sabores. Después se agregó la regla de los packs y un tope de 3 veces en el precio; los sabores siguen pudiendo fallar. Unas tres de cada cuatro uniones son entre Farmacorp y Amarket, que publican casi el mismo catálogo a casi el mismo precio.
+
+**Precio verificado:** en 109 tiendas se abrió la página de un producto al azar y en 105 aparecía el precio guardado. [Leído, 26-12-2026] Es una prueba blanda: busca el número en la página, no su etiqueta.
+
+En las uniones con Hipermaxi, 42 de 45 estaban bien.
+
+**Control de ventas con datos reales:** `python ventas.py contador` lee el contador de `bgamer.pro` y lo compara con lo calculado. El 26-12-2026, en 675 productos: 11.747 unidades reales, 9.986 de mínimo (nunca superó al real) y 12.259 estimadas. En los 20 más vendidos la estimación falla 15% en la mediana, casi siempre hacia arriba; del puesto 101 al 300 el mínimo sumó exactamente lo real. Es una sola tienda.
+
+**Historial e índice de precios:** `precios.py` usa el archivo diario de Mauricio Foronda (github.com/mauforonda/precios, doi 10.5281/zenodo.25583114, CC BY 4.0: hay que citarlo). De agosto de 2024 a noviembre de 2026 los alimentos y bebidas de Hipermaxi subieron 28,5% y el índice de alimentos del INE, 49,8%. [Cálculo contra leído] No son comparables uno a uno: el propio da el mismo peso a cada producto y casi todo es envasado; el INE pesa según el gasto, y las carnes, que subieron 62% en Hipermaxi hasta diciembre, pesan más.
+
+**Diferencia de precio entre tiendas:** mediana de lo que cobra de más la tienda más cara, solo productos disponibles y en bolivianos. Teclados y mouse 82% (52 productos), audífonos 52% (16), leche 6% (55).
+
+**Rubros:** 58, asignados por palabras del nombre. En una muestra de 45, 41 estaban bien. Tres de cada cuatro productos quedan sin rubro.
 
 ## Pendiente
 
+- Unir marcas y empresas: hoy la empresa se une con su tienda solo por el dominio web.
 - Decidir dónde corre a diario. Sin eso no se acumula histórico.
 - Depurar `tiendas_bo.csv` y `tiendas_com.csv`.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.
 - Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Ya se sumaron Tecnogamer, Crazystore, Compraderas y Fulltec.
-- Recibir de Fernando los datos que faltan para definir el HTML.

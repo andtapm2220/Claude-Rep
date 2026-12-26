@@ -17,7 +17,7 @@ MARCAS = ("redragon logitech razer corsair hyperx xiaomi samsung tp-?link asus m
           "philips oster tramontina bosch makita karcher dewalt stanley casio havit ugreen anker adata sandisk lenovo acer dell cougar "
           "haylou ezviz hikvision dahua cudy mercusys aoc viewsonic thermaltake steelseries genius").split()
 MARCA = re.compile(r"\b(" + "|".join(MARCAS) + r")\b")
-MEDIDA = re.compile(r"\d+(x\d+|gb|tb|mb|mm|cm|ml|kg|gr?|w|v|mah|hz|mhz|ghz|p|pulg|l|lt|oz|k|m|pcs|en1|dpi|rpm|btu|wh|mp|mbps|ms|bits?)+")
+MEDIDA = re.compile(r"\d+(x\d+|gb|tb|mb|mm|cm|ml|kg|gr?|w|v|mah|hz|mhz|ghz|p|pulg|l|lt|oz|k|m|pcs|en1|dpi|rpm|btu|wh|mp|mbps|ms|bits?|pza?s?|piezas?|unid|u|und|un|lts?|grs?|kgs?|cms|puertos?|hojas?|pack|oz|ah|a|va|kva|kw|hp|psi|bar|lm|led|m2|mts?|y|x|pares?|cap|tab|comp|nos?|en|in|ft)+(?:\d+)?")
 
 
 def clave(nombre):
@@ -54,6 +54,7 @@ def main():
 
 def prueba():
     assert clave("Mouse LOGITECH G-203 Lightsync") == clave("Logitech G203 RGB") == "logitech g203"
+    assert clave("Cucharilla 12PZAS Tramontina") is None
     assert clave("Memoria Kingston 16GB 3200MHz") is None and clave("Mouse genérico X200") is None
     print("prueba: bien")
 

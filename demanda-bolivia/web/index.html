@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buscador de demanda Bolivia</title>
+<meta name="claude:search" content="Buscador de productos y empresas de Bolivia. Se escribe un producto, una marca o una empresa y se ve en qué tiendas está, a qué precio, cuántas unidades se vendieron como mínimo, las importaciones de su rubro mes a mes y lo que los registros públicos dicen de cada empresa. Página blanca con buscador grande, listas y barras azules. También: comparador de precios, inteligencia de mercado, market research.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceef2);--mut:light-dark(#565c68,#a3aab7);--line:light-dark(#dcdfe5,#2b313c);--azul:light-dark(#0b4f8a,#5fa6e6);--rojo:light-dark(#c1121f,#ff6b74);--campo:light-dark(#0b4f8a,#0c2f50);--hover:light-dark(#eff4f9,#19202a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow-x:clip;font-variant-numeric:lining-nums tabular-nums}
+.w{max-width:1160px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--campo);color:#fff;padding-block:clamp(20px,3.5vw,40px)}
+h1{font-size:clamp(28px,4.6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:600}
+h1 a{color:inherit;text-decoration:none}
+header p a{color:#fff}header p{margin:0 0 16px;max-width:62ch;color:#d9e6f2}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 6px;font-weight:600;overflow-wrap:anywhere}
+h3{font-size:19px;margin:32px 0 8px;font-weight:600}
+form{display:flex;background:#fff;border-radius:6px;overflow:hidden}
+form:focus-within{outline:3px solid #ffd0d3;outline-offset:2px}
+#q{flex:1;border:0;padding:14px 16px;font:18px Literata,Georgia,serif;color:#10131a;background:#fff;outline:0}
+form button{border:0;background:#c1121f;color:#fff;font:600 17px Literata,Georgia,serif;padding:0 22px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips a{color:#fff;border:1px solid #ffffff80;border-radius:99px;padding:9px 15px;text-decoration:none;line-height:1.35}
+main{padding-block:26px 60px;min-height:70vh}
+a{color:var(--azul)}a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--rojo);outline-offset:2px}
+.nota{color:var(--mut);font-size:14px;margin:4px 0 10px;max-width:72ch}
+.tabs{display:flex;gap:6px 22px;border-bottom:1px solid var(--line);margin:18px 0 0;flex-wrap:wrap;align-items:end}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;padding:10px 0;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--rojo);font-weight:600}
+select{font:16px Literata,Georgia,serif;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;margin:0 0 6px auto;padding:0 8px}
+.lista{list-style:none;margin:0;padding:0}
+.lista a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px;padding:11px 6px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.lista a:hover{background:var(--hover)}.lista b{font-weight:600;overflow-wrap:anywhere}.lista .d{text-align:right;font-weight:600;white-space:nowrap}
+.lista small{color:var(--mut);font-size:14px}.lista small.d{font-weight:400}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 26px;margin:14px 0 6px;padding:0}
+.cifras div{border-top:2px solid var(--ink);padding-top:7px}.cifras dt{font-size:14px;color:var(--mut)}.cifras dd{margin:0;font-size:clamp(21px,2.8vw,28px);line-height:1.2;font-weight:600}
+.cifras dd small{display:block;font-size:13px;font-weight:400;color:var(--mut);line-height:1.4}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.fila{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:5px 0;color:inherit;text-decoration:none}
+a.fila:hover{background:var(--hover)}.fila i{display:block;height:14px;background:var(--azul);border-radius:0 4px 4px 0;min-width:2px}.fila.r i{background:var(--rojo)}
+.fila span:last-child{white-space:nowrap;text-align:right}
+.of{padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px}.of .d{text-align:right;font-weight:600;white-space:nowrap}
+.of small{color:var(--mut);font-size:14px;overflow-wrap:anywhere}.of small.d{font-weight:400}
+.col{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--mut)}
+.col button{flex:1;height:100%;border:0;padding:0;background:none;display:flex;align-items:flex-end;cursor:default}.col button i{display:block;width:100%;background:var(--azul);border-radius:3px 3px 0 0;min-height:1px}
+.col button:hover i,.col button:focus i{background:var(--rojo)}
+.pie{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}.lee{min-height:24px;font-size:15px;margin:0}
+.hechos{margin:0}.hechos div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:2px 20px;padding:9px 0;border-bottom:1px solid var(--line)}.hechos dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.hechos small{display:block;color:var(--mut);font-weight:400;font-size:14px}.sup{color:var(--rojo)}
+.juego{display:grid;gap:0;margin:12px 0;max-width:760px}.juego div{display:grid;grid-template-columns:minmax(0,1fr) 4rem 5rem 5rem 6rem;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.juego .cab{color:var(--mut);font-size:14px;align-items:end}.juego .sube{border-top:3px solid var(--rojo)}.juego b{text-align:center;font-size:20px}.juego .cab span:not(:first-child){text-align:center}
+.juego button{font:inherit;font-size:15px;border:1px solid var(--azul);background:none;color:var(--azul);border-radius:4px;min-height:44px;padding:0 12px;cursor:pointer}.txt{max-width:68ch}.txt li{margin:6px 0}
+.par{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:4px 20px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}.par .fila{grid-template-columns:5.2em minmax(0,1fr) 3em;padding:1px 0;font-size:14px}.par .fila i{height:9px}
+.lin svg{display:block;max-width:100%;margin-bottom:6px}.lin path{fill:none;stroke:var(--azul);stroke-width:2.5}.lin circle{fill:var(--azul)}.lin path.r{stroke:var(--rojo)}.lin circle.r{fill:var(--rojo)}.lin .eje{stroke:var(--mut)}.lin text{fill:var(--ink);font-size:14px;font-weight:600}.lin text.m{fill:var(--mut);font-weight:400}.lin rect{fill:transparent}.lin rect:hover{fill:var(--mut);fill-opacity:.15}
+.mas{font:inherit;border:1px solid var(--azul);background:none;color:var(--azul);border-radius:4px;padding:10px 18px;min-height:44px;margin-top:14px;cursor:pointer}
+@media(max-width:700px){.juego div{grid-template-columns:minmax(0,1fr) 2.6rem 3.6rem 3.4rem 4.8rem;gap:6px;font-size:14px}.juego button{padding:0 8px;font-size:14px}.par{grid-template-columns:minmax(0,1fr)}.dos{grid-template-columns:minmax(0,1fr)}.fila{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto}form button{padding:0 14px}.hechos div{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div class="w"><h1><a href="#inicio">Qué se vende en Bolivia</a></h1>
+<p>Busca un producto, una marca o una empresa. <a href="#como">Cómo lo hicimos</a></p>
+<form id="f" role="search"><input id="q" type="search" autocomplete="off" aria-label="Producto, marca o empresa" placeholder="Ej.: Logitech G203"><button>Buscar</button></form>
+<div class="chips" id="chips"></div></div></header>
+<main class="w" id="m"><p id="espera">Abriendo el catálogo…</p></main>
+<script>
+{
+const $=s=>document.querySelector(s),M=$('#m'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mil=n=>Math.round(n).toLocaleString('es-BO',{useGrouping:'always'}).replace(/[,\s]/g,'.');
+const bs=n=>'Bs '+(n<100&&n%1?n.toFixed(2).replace('.',','):mil(n));
+const usd=n=>n>=1e6?'USD '+(n/1e6).toFixed(1).replace('.',',')+' millones':n>=1e4?'USD '+mil(n/1e3)+' mil':'USD '+mil(n);
+const MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' '),mes=s=>MES[s.slice(5,7)-1]+' '+s.slice(0,4),dia=s=>+s.slice(8,10)+' '+mes(s);
+const sin=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const PARTES=160,PARTES_E=24,num36=k=>[...k].reduce((a,c)=>a*36+parseInt(c,36),0);
+const caja={},trae=u=>caja[u]??=fetch('datos/'+u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()}).catch(e=>{delete caja[u];throw e});
+let G,T,P=[],E=[],cargado=0,ver='p',orden='señal',cuantos=40,vez=0;
+const url=u=>/^https?:\/\//.test(u)?u:'',tienda=i=>T[i]?.[0]||'';
+const filaP=f=>{const[k,n,a,b,ts,r,v,c]=f,t=ts.split(' ').map(Number),x=v?v.split(' ').map(y=>y.split(':').map(Number)):[];return{k,n,a,b,t,r,c,v:x.reduce((s,y)=>s+y[1],0),x,s:' '+sin(n),z:r>=0?' '+sin(G.rubros[r].n):''}};
+const suma=(l,f)=>l.reduce((s,x)=>s+f(x),0),mediana=l=>{l=[...l].sort((a,b)=>a-b);return l.length?l[l.length>>1]:0};
+
+const columnas=(pts,fmt,pf=mes)=>{const m=Math.max(...pts.map(p=>p[1]),1),u=pts.at(-1);return`<p class="lee" aria-live="polite">${pf(u[0])}: <b>${fmt(u[1])}</b></p><div class="col">${pts.map(p=>`<button type="button" data-l="${pf(p[0])}: ${esc(fmt(p[1]))}" aria-label="${pf(p[0])}: ${esc(fmt(p[1]))}"><i style="height:${Math.max(0,100*p[1]/m)}%"></i></button>`).join('')}</div><div class="pie"><span>${pf(pts[0][0])}</span><span>${pf(u[0])}</span></div>`};
+const barras=(l,fmt,cl='',tope=0)=>{const m=Math.max(tope,...l.map(x=>Math.abs(x[1])),1e-9);return l.map(x=>`<${x[2]?`a href="${esc(x[2])}"`:'div'} class="fila ${x[3]??cl}"><span>${esc(x[0])}</span><i style="width:${100*Math.abs(x[1])/m}%"></i><span>${fmt(x[1])}</span></${x[2]?'a':'div'}>`).join('')};
+// Líneas: l = [[nombre, [[mes, valor]...], clase]]
+const linea=(l,fmt)=>{const cs=getComputedStyle(M),w=Math.max(260,Math.floor(M.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))),h=230,L=8,R=8,ms=[...new Set(l.flatMap(x=>x[1].map(p=>p[0])))].sort(),vs=l.flatMap(x=>x[1].map(p=>p[1])),a=Math.min(...vs),b=Math.max(...vs),q=(b-a||b*.1||1)*.12,X=m=>L+(w-L-R)*(ms.length>1?ms.indexOf(m)/(ms.length-1):.5),Y=v=>h-26-(h-52)*(v-a+q)/(b-a+2*q);
+ const fin=l.map(x=>x[1].at(-1)),txt=m=>mes(m)+': '+l.map(x=>{const p=x[1].find(p=>p[0]==m);return p?(l.length>1?x[0]+' ':'')+fmt(p[1]):''}).filter(Boolean).join('; ');
+ return`<div class="lin"><p class="lee" aria-live="polite">${esc(txt(l.length>1?fin.map(p=>p[0]).sort()[0]:ms.at(-1)))}</p><svg width="${w}" height="${h}" role="img" aria-label="${esc(l.map(x=>x[0]+': de '+fmt(x[1][0][1])+' a '+fmt(x[1].at(-1)[1])).join('; '))}"><line x1="${L}" x2="${w-R}" y1="${h-22}" y2="${h-22}" class="eje"/>${l.map(x=>`<path d="${x[1].map((p,i)=>(i&&ms.indexOf(p[0])-ms.indexOf(x[1][i-1][0])==1?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" class="${x[2]||''}"/><circle cx="${X(x[1].at(-1)[0])}" cy="${Y(x[1].at(-1)[1])}" r="4" class="${x[2]||''}"/><text x="${w-R}" y="${Y(x[1].at(-1)[1])-10}" text-anchor="end">${l.length>1?esc(x[0])+' ':''}${esc(fmt(x[1].at(-1)[1]))}</text>`).join('')}<text x="${L}" y="${Y(l[0][1][0][1])-10}">${esc(fmt(l[0][1][0][1]))}</text><text x="${L}" y="${h-4}" class="m">${mes(ms[0])}</text><text x="${w-R}" y="${h-4}" text-anchor="end" class="m">${mes(ms.at(-1))}</text>${ms.map(m=>`<rect x="${X(m)-(w/ms.length)/2}" y="0" width="${w/ms.length}" height="${h-22}" data-l="${esc(txt(m))}"/>`).join('')}</svg></div>`};
+const abre=([m,t])=>{let[y,n]=m.split('-').map(Number),u;return t.split(',').map(x=>{const k=y+'-'+String(n).padStart(2,'0');if(++n>12){n=1;y++}if(x=='x')return;if(x!=='')u=+x;return[k,u]}).filter(Boolean)};
+const cambio=r=>r.b?(r.a/r.b-1)*100:null,pct=n=>(n>0?'+':'')+Math.round(n)+' %';
+const lineaP=p=>`<li><a href="#p-${p.k}"><b>${esc(p.n)}</b><span class="d">${p.a?p.b>p.a*1.01?bs(p.a)+' a '+mil(p.b):bs(p.a):'sin precio'}</span><small>${p.t.length>1?p.t.length+' tiendas':esc(tienda(p.t[0]))}</small><small class="d">${[p.v?'al menos '+mil(p.v)+(p.v==1?' vendido':' vendidos'):'',p.c!=null&&Math.abs(p.c)>=1?pct(p.c)+' en un año':''].filter(Boolean).join(', ')}</small></a></li>`;
+const lineaE=e=>`<li><a href="#e-${e[0]}"><b>${esc(e[1])}</b><span class="d">${e[5]>=0?mil(T[e[5]][4])+' productos':''}</span><small>${esc(e[3]||(e[2]=='PE'?'Perú, exporta a Bolivia':'Bolivia'))}</small><small class="d">${e[4]} ${e[4]==1?'fuente':'fuentes'}</small></a></li>`;
+
+const rubro=i=>{const r=G.rubros[i],c=cambio(r);return`<h3>Importación del rubro: ${esc(r.n.toLowerCase())}</h3>
+<p class="nota">Bolivia importó ${usd(r.a)} en los 12 meses hasta ${mes(G.mes)}${c==null?'':`, ${pct(c)} frente a los 12 anteriores`}. Leído del INE, valor en frontera. Que este producto entre por el código ${esc(r.c.replaceAll(' ',', '))} es un supuesto.</p>
+<div class="dos"><div>${columnas(r.m,usd)}</div><div><p class="lee">Países de origen, últimos 12 meses</p>${barras(r.p,x=>String(x).replace('.',',')+' %')}</div></div>`};
+
+function inicio(){
+ const R=G.rubros.map((r,i)=>({...r,i,c:cambio(r)})).filter(r=>r.a>2e6&&r.c!=null).sort((a,b)=>b.c-a.c);
+ const ya=new Set,v=P.filter(p=>p.v).sort((a,b)=>b.v-a.v).filter(p=>!ya.has(p.x[0][0])&&ya.add(p.x[0][0])).slice(0,10),g=P.filter(p=>p.t.length>2&&p.a>20&&p.b<p.a*2.5&&[2,4,5,6,8,9].includes(p.r)&&!p.s.includes(' x ')).sort((a,b)=>b.b/b.a-a.b/a.a).slice(0,10);
+ const D=G.dif,d=[...D.rubros].reverse(),nom=x=>G.rubros[x[0]].n,cn=D.canasta;
+ M.innerHTML=`<h2>${esc(nom(d[0]))}: el mismo modelo cuesta ${Math.round(d[0][1])} % más en otra tienda. ${esc(nom(d.at(-1)))}: ${Math.round(d.at(-1)[1])} %</h2>
+<p class="nota">Cuánto más cobra la tienda más cara que la más barata por el mismo producto disponible. Mediana de cada rubro, calculada con ${mil(D.n)} productos que están en dos tiendas o más. Precios leídos el ${dia(G.leido)}.</p>
+<div class="dos"><div><p class="lee">Donde más cambia</p>${barras(d.slice(0,7).map(x=>[nom(x),x[1],'#r-'+x[0]]),x=>Math.round(x)+' %','',d[0][1])}</div><div><p class="lee">Donde menos cambia</p>${barras(d.slice(-7).map(x=>[nom(x),x[1],'#r-'+x[0]]),x=>Math.round(x)+' %','',d[0][1])}</div></div>
+<div class="dos"><div><h3>En el súper la diferencia es chica</h3><p class="nota">La misma canasta de ${D.canasta_n} productos que venden los ${D.canasta.length}: entre la más cara y la más barata hay ${Math.round((cn.at(-1)[1]/cn[0][1]-1)*100)} %.</p>${barras(cn.map(x=>[x[0],x[1],'#e-'+T.find(t=>t[0]==x[0])[1]]),bs)}</div>
+<div><h3>En computación conviene buscar</h3><p class="nota">Ejemplos en tres tiendas o más. La unión de productos es automática: abre la ficha y compara los nombres.</p><ul class="lista">${g.slice(0,4).map(lineaP).join('')}</ul></div></div>
+<h3>Cuánto subió la comida desde agosto de 2024</h3><p class="nota">100 es agosto de 2024. Hipermaxi: cálculo propio con precios diarios de tres ciudades, donde cada producto pesa igual. INE: índice oficial, donde pesa más lo que la gente más compra. Son canastas distintas, así que no tienen por qué coincidir.</p>
+${linea([['INE',G.indice['INE, alimentos y bebidas'],'r'],['Hipermaxi',G.indice['Hipermaxi, alimentos y bebidas']]],x=>x.toFixed(1).replace('.',','))}
+<div class="dos"><div><h3>Por sección, en Hipermaxi</h3><p class="nota">Desde agosto de 2024.</p>${barras(['Carnes','Frutas y Verduras','Lácteos y Derivados','Cuidado Personal','Abarrotes','Bebidas'].map(x=>[x,G.indice[x].at(-1)[1]-100]).sort((a,b)=>b[1]-a[1]),pct)}</div><div><h3>Ocho básicos</h3><p class="nota">Elegidos a mano, en Hipermaxi, de agosto de 2024 a ${mes(G.leido)}. Toca uno para ver su historia.</p>${barras(G.basicos.map(x=>[x[0],(x[2]/x[1]-1)*100,'#p-'+x[3]]).sort((a,b)=>b[1]-a[1]),pct)}</div></div>
+<h3>Qué está importando más Bolivia, y qué menos</h3>
+<p class="nota">Cambio del valor importado en los 12 meses hasta ${mes(G.mes)}, frente a los 12 anteriores. Calculado con datos del INE. Una subida puede ser más consumo o que ahora se declare más: el dato no los separa.</p>
+<div class="dos"><div>${barras(R.slice(0,8).map(r=>[r.n,r.c,'#r-'+r.i]),pct)}</div><div>${barras(R.slice(-8).reverse().map(r=>[r.n,r.c,'#r-'+r.i,'r']),pct,'',R[0].c)}</div></div>
+<div class="dos"><div><h3>Lo más vendido que se pudo contar</h3><p class="nota">El primero de cada tienda, desde que abrió. Casi ninguna publica este número: <a href="#como">así lo deducimos</a>.</p><ul class="lista">${v.slice(0,6).map(lineaP).join('')}</ul></div>
+<div><h3>¿Se puede creer? Lo comprobamos</h3><p class="nota">Una tienda sí publica cuánto vendió. Comparamos sus ${mil(G.control.n)} productos con nuestro cálculo.</p>${barras([['Lo que dice la tienda',G.control.real],['Nuestra estimación',G.control.central,'','r'],['Nuestro mínimo',G.control.piso]],mil)}<p>El mínimo ${G.control.supera?`superó al real en ${G.control.supera} productos`:'nunca superó al real'}. <a href="#como">Pruébalo tú mismo</a>.</p></div></div>
+<h3>Qué hay aquí dentro</h3><dl class="cifras">${[['Productos',mil(G.productos),'leídos el '+dia(G.leido)],['Tiendas en línea',mil(T.length),'con productos a la venta'],['Empresas',mil(E.length),'registros públicos y mapas'],['Unidades vendidas',mil(G.piso),'mínimo calculado, solo tiendas que ordenan por ventas']].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}<small>${x[2]}</small></dd></div>`).join('')}</dl>
+<p class="nota">No está el mercado informal ni las tiendas sin página web. Solo las cadenas grandes tienen historial de precios; el resto recién empieza a leerse. Precios de Hipermaxi e historiales: <a href="https://github.com/mauforonda/precios" target="_blank" rel="noopener">archivo de Mauricio Foronda</a>, CC BY 4.0. Lo demás se leyó en las páginas de las tiendas y en fuentes oficiales.</p>`}
+
+// Cada palabra busca en el nombre y, si no está, en el rubro: "zapatilla adidas" encuentra "ADIDAS ZAP". Sin importar el plural.
+function busca(q){
+ const pal=sin(q).split(/[^a-z0-9.]+/).filter(w=>w&&!/^(de|del|la|el|los|las|para|con|en|y)$/.test(w)).map(w=>w.length>4?w.replace(/(?<=[^aeiou])es$|s$/,''):w),re=pal.map(w=>' '+w);
+ const cuenta=(s,z)=>{let n=0,c=0;for(let i=0;i<pal.length;i++){const v=s.includes(re[i])?3:pal[i].length>2&&s.includes(pal[i])?1.5:z&&pal[i].length>3&&z.includes(re[i])?1:0;if(v){n+=v;c++}}return[c,n]};
+ const junta=(l,f)=>{let m=0,o=[];for(const x of l){const[c,n]=f(x);if(!c||c<m)continue;if(c>m){m=c;o=[]}o.push([n,x])}return[m,o]};
+ let[m,p]=junta(P,x=>cuenta(x.s,x.z)),[k,e]=junta(E,x=>cuenta(x[6]??=' '+sin(x[1])+' '+x[3]));
+ const falta=pal.length-m;if(falta>0&&(k==pal.length||m<pal.length/2))p=[];if(k<pal.length)e=[];
+ const ord={señal:(a,b)=>b[0]-a[0]||b[1].t.length-a[1].t.length||b[1].v-a[1].v,vendidos:(a,b)=>b[1].v-a[1].v,barato:(a,b)=>(a[1].a||1e12)-(b[1].a||1e12),caro:(a,b)=>b[1].b-a[1].b,subio:(a,b)=>(b[1].c??-1e9)-(a[1].c??-1e9)}[orden];
+ return[p.sort(ord).map(x=>x[1]),e.sort((a,b)=>b[0]-a[0]||(b[1][5]>=0)-(a[1][5]>=0)||b[1][4]-a[1][4]).map(x=>x[1]),p.length?falta:0]}
+
+function resultados(q){
+ const[p,e,falta]=busca(q);if(ver=='p'&&!p.length&&e.length)ver='e';
+ const con=p.filter(x=>x.a),porT={},vT={},porR={};
+ for(const x of p){for(const t of x.t)porT[t]=(porT[t]||0)+1;for(const[t,n]of x.x)vT[t]=(vT[t]||0)+n;porR[x.r]=(porR[x.r]||0)+1}
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]),r=top(porR)[0],v=suma(p,x=>x.v),l=ver=='p'?p:e;
+ const nt=Object.keys(porT).length;
+ M.innerHTML=`<h2>${esc(q)}</h2>${falta?`<p>Nada tiene todas esas palabras. Esto es lo más cercano:</p>`:''}${p.length?`<dl class="cifras"><div><dt>Productos</dt><dd>${mil(p.length)}<small>en ${nt} ${nt==1?'tienda':'tiendas'}</small></dd></div>${con.length?`<div><dt>Precio mediano</dt><dd>${bs(mediana(con.map(x=>x.a)))}<small>de ${bs(Math.min(...con.slice(0,5e4).map(x=>x.a)))} a ${bs(con.reduce((m,x)=>Math.max(m,x.b),0))}</small></dd></div>`:''}<div><dt>Unidades vendidas</dt><dd>${v?'al menos '+mil(v):'sin dato'}<small>${v?`en ${Object.keys(vT).length} de ${nt} tiendas; las demás no lo dejan ver`:'estas tiendas no lo dejan ver'}</small></dd></div></dl>`:''}
+${ver=='p'&&e[0]&&e[0][5]>=0&&sin(e[0][1]).startsWith(sin(q).trim())?`<p>¿Buscas la empresa? <a href="#e-${e[0][0]}">Ver la ficha de ${esc(e[0][1])}</a></p>`:''}
+<div class="tabs"><button type="button" data-ver="p" aria-pressed="${ver=='p'}">Productos (${mil(p.length)})</button><button type="button" data-ver="e" aria-pressed="${ver=='e'}">Empresas (${mil(e.length)})</button>${ver=='p'?`<select id="orden" aria-label="Ordenar">${[['señal','Más parecido'],['vendidos','Más vendidos'],['barato','Más baratos'],['caro','Más caros'],['subio','Más subieron en un año']].map(o=>`<option value="${o[0]}"${o[0]==orden?' selected':''}>${o[1]}</option>`).join('')}</select>`:''}</div>
+${l.length?`<ul class="lista">${l.slice(0,cuantos).map(ver=='p'?lineaP:lineaE).join('')}</ul>${l.length>cuantos?`<button class="mas" type="button" id="mas">Ver 40 más</button>`:''}`:`<p>No aparece ${ver=='p'?'ningún producto':'ninguna empresa'} con esas palabras${cargado<5?' todavía; sigo cargando el catálogo':'. Prueba con menos palabras o solo la marca'}.</p>`}
+${cargado<5?`<p class="nota">Cargando el resto del catálogo: ${cargado} de 5 partes.</p>`:''}
+${ver=='p'&&nt>1?`<div class="dos"><div><h3>Quién tiene más productos</h3>${barras(top(porT).slice(0,8).map(x=>[tienda(x[0]),x[1],'#e-'+T[x[0]][1]]),mil)}</div>${v?`<div><h3>Dónde se vendieron más</h3>${barras(top(vT).slice(0,8).map(x=>[tienda(x[0]),x[1],'#e-'+T[x[0]][1]]),mil)}</div>`:''}</div>`:''}
+${ver=='p'&&r&&r[0]>=0&&r[1]>p.length*.4?rubro(r[0]):''}`}
+
+async function producto(k){
+ const yo=vez,o=(await trae(`p/${num36(k)%PARTES}.json`)).find(x=>x[0]==k)?.[1];if(yo!=vez)return;
+ if(!o){M.innerHTML='<h2>Este producto ya no está en el catálogo</h2><p><a href="#inicio">Volver al inicio</a></p>';return}
+ const X=o.map(([t,n,p,m,u,d,s,v,c,a,hp,hv,hm])=>({t,n,p,usd:m=='USD',b:p==null?null:m=='USD'?p*G.dolar:p,u:url(u)||(u?url((T[t][3]||'')+u):''),d,s,v,c,a,hp,hv,hm:hm?abre(hm):0})).sort((a,b)=>(a.b??1e12)-(b.b??1e12));
+ const f=P.find(x=>x.k==k),nom=f?.n||X[0].n,pr=X.filter(x=>x.b).map(x=>x.b),v=suma(X,x=>x.v||0),c=suma(X,x=>x.c||0),a=suma(X,x=>x.a||0),ex=suma(X,x=>x.s||0),nt=new Set(X.map(x=>x.t)).size,real=X.find(x=>x.hv);
+ const pal=sin(nom).split(/[^a-z0-9]+/).filter(w=>w.length>2).slice(0,6),par=f?P.filter(x=>x.k!=k&&x.r==f.r).map(x=>[pal.filter(w=>x.s.includes(' '+w)).length,x]).filter(x=>x[0]>1).sort((a,b)=>b[0]-a[0]||b[1].v-a[1].v).slice(0,6).map(x=>x[1]):[];
+ const cif=[],H=X.filter(x=>x.hm).sort((a,b)=>b.hm.length-a.hm.length);
+ if(pr.length)cif.push(['Precio',pr.length>1&&pr.at(-1)>pr[0]*1.01?`${bs(pr[0])} a ${mil(pr.at(-1))}`:bs(pr[0]),`en ${nt} ${nt==1?'tienda':'tiendas'}, leído el ${dia(G.leido)}`]);
+ if(f?.c!=null)cif.push(['Precio en un año',pct(f.c),'calculado con el historial de abajo']);
+ if(real){const u=real.hv.at(-1);cif.push(['Vendidos en '+tienda(real.t),mil(u[1]),`contador de la tienda, leído el ${dia(u[0])}`])}
+ if(v&&!real)cif.push(['Vendidos, mínimo',mil(v),'desde que la tienda abrió; calculado por el orden de ventas']);
+ if(c&&!real)cif.push(['Vendidos, estimación',a>c?`${mil(c)} a ${mil(a)}`:mil(c),'supuesto: ajuste estadístico, no un conteo']);
+ if(ex)cif.push(['En existencia',mil(ex)+(ex==1?' unidad':' unidades'),'leído en la tienda']);
+ M.innerHTML=`<h2>${esc(nom)}</h2>${cif.length?`<dl class="cifras">${cif.map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}<small>${esc(x[2])}</small></dd></div>`).join('')}</dl>`:''}
+${H.slice(0,3).map(x=>`<h3>Precio mes a mes en ${esc(T[x.t][2])}</h3>${linea([[x.n,x.hm]],bs)}`).join('')}${H.length?`<p class="nota">Mediana de cada mes. Leído del archivo diario de precios de Mauricio Foronda (CC BY 4.0). La escala no empieza en cero.</p>`:''}
+${pr.length>1?`<h3>Precio por tienda</h3>${barras(X.filter(x=>x.b).slice(0,12).map(x=>[tienda(x.t),x.b]),bs)}`:''}
+<h3>${nt>1?'Las tiendas que lo venden':'La tienda que lo vende'}</h3>${X.map(x=>`<div class="of"><a href="#e-${esc(T[x.t][1])}">${esc(T[x.t][2])}</a><span class="d">${x.p==null?'sin precio':x.usd?'USD '+x.p.toLocaleString('es-BO'):bs(x.p)}</span><small>${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n)}</small><small class="d">${[x.usd&&x.b?bs(x.b)+' al paralelo':'',x.d===0?'agotado':x.d===1?'disponible':'',x.s?x.s+' en existencia':''].filter(Boolean).join(', ')}</small></div>`).join('')}
+${X.some(x=>x.usd)?`<p class="nota">Dólar paralelo a Bs ${String(G.dolar).replace('.',',')} (venta, ${dia(G.dolar_fecha)}). La conversión es un cálculo.</p>`:''}
+${real&&real.hv.length>1?`<h3>Unidades vendidas acumuladas en ${esc(tienda(real.t))}</h3>${barras(real.hv.map(x=>[dia(x[0]),x[1]]),mil)}`:''}
+${X.filter(x=>x.hp).map(x=>`<h3>Precio anterior en ${esc(tienda(x.t))}</h3>${barras([...x.hp.map(y=>[dia(y[0]),y[1]]),...(x.p?[[dia(G.leido),x.p]]:[])],y=>x.usd?'USD '+mil(y):bs(y))}<p class="nota">Leído de copias públicas de la página.</p>`).join('')}
+${f&&f.r>=0?rubro(f.r):''}${par.length?`<h3>Parecidos</h3><ul class="lista">${par.map(lineaP).join('')}</ul>`:''}`}
+
+async function empresa(k){
+ const yo=vez,x=(await trae(`e/${num36(k)%PARTES_E}.json`)).find(x=>x.k==k),e=E.find(x=>x[0]==k);if(yo!=vez)return;
+ if(!x||!e){M.innerHTML='<h2>Esta empresa ya no está en la lista</h2><p><a href="#inicio">Volver al inicio</a></p>';return}
+ const t=e[5],suyos=t>=0?P.filter(p=>p.t.includes(t)):[],rub={};for(const p of suyos)if(p.r>=0)rub[p.r]=(rub[p.r]||0)+1;
+ const R=Object.entries(rub).sort((a,b)=>b[1]-a[1]).slice(0,8),web=t>=0?url(T[t][3]):e[3]?'https://'+e[3]:'';
+ M.innerHTML=`<h2>${esc(e[1])}</h2><p class="nota">${e[2]=='PE'?'Empresa peruana que exporta a Bolivia. ':''}${web?`<a href="${esc(web)}" target="_blank" rel="noopener">${esc(e[3]||web)}</a>. `:''}Fuentes: ${esc(x.f.join(', '))}.</p>
+<dl class="hechos">${x.h.map(h=>`<div><dt>${esc(h.t)}</dt><dd>${esc(h.v)}<small>${h.tipo=='supuesto'?'<span class="sup">Supuesto</span>':h.tipo=='leído'?'Leído':'Cálculo'}: ${esc(h.f)}</small></dd></div>`).join('')}</dl>
+${x.s.map(s=>{const f=n=>/millon/i.test(s.u)?n.toLocaleString('es-BO',{maximumFractionDigits:1,useGrouping:'always'})+' '+s.u:/^(Bs|USD)$/.test(s.u)?s.u+' '+(Math.abs(n)>=1e6?(n/1e6).toFixed(1).replace('.',',')+' millones':mil(n)):mil(n)+' '+s.u;return`<h3>${esc(s.t)}</h3>${barras(s.p.map(y=>[/^\d{4}-\d\d$/.test(y[0])?mes(y[0]):y[0],y[1],'',y[1]<0?'r':'']),n=>esc(f(n)))}${/acumulad/.test(s.t)&&/ingreso|utilidad/i.test(s.t)?'<p class="nota">Vuelve a cero cuando empieza cada gestión: una barra menor no significa que vendió menos.</p>':''}`}).join('')}
+${x.top.length?`<h3>Lo que más vendió en línea</h3><p class="nota">Mínimo de unidades desde que abrió la tienda. Cálculo con el orden de su catálogo.</p>${barras(x.top.map(y=>[y[1],y[2],'#p-'+y[0]]),mil)}`:''}
+${R.length?`<h3>De qué son sus productos</h3>${barras(R.map(y=>[G.rubros[y[0]].n,y[1],'#r-'+y[0]]),mil)}<p class="nota">Clasificación automática por palabras del nombre; ${mil(suyos.length-suma(R,y=>y[1]))} quedan en otros rubros o sin clasificar.</p>`:''}
+${suyos.length?`<h3>Algunos de sus productos</h3><ul class="lista">${[...suyos].sort((a,b)=>b.v-a.v||b.t.length-a.t.length).slice(0,15).map(lineaP).join('')}</ul>`:''}`}
+
+const verRubro=i=>{const r=G.rubros[i],l=P.filter(p=>p.r==i);if(!r)return inicio();
+ M.innerHTML=`<h2>${esc(r.n)}</h2>${rubro(i)}<h3>Productos del rubro en tiendas (${mil(l.length)})</h3><ul class="lista">${l.sort((a,b)=>b.v-a.v||b.t.length-a.t.length).slice(0,30).map(lineaP).join('')}</ul>`};
+
+let J=[['Mouse',812,6],['Teclado',640,4],['Parlante',955,4],['Cable',301,2],['Funda',777,2],['Audífono',120,1],['Cargador',860,0],['Mochila',415,0]];
+const juego=()=>{const l=[...J].sort((a,b)=>b[2]-a[2]||b[1]-a[1]),piso=Array(l.length).fill(0);for(let i=l.length-2;i>=0;i--)piso[i]=piso[i+1]+(l[i+1][1]>l[i][1]);
+ $('#juego').innerHTML=`<div class="cab"><span>Orden que muestra la tienda</span><span>Id</span><span>Vendió al menos</span><span>Verdad oculta</span><span></span></div>`+l.map((x,i)=>`<div class="${i&&x[1]>l[i-1][1]?'sube':''}"><span>${x[0]}</span><b>${x[1]}</b><b>${piso[i]}</b><b>${x[2]}</b><button type="button" data-id="${x[1]}" aria-label="Vender un ${x[0]}">Vender 1</button></div>`).join('')};
+function como(){const C=G.control,u=G.recientes,par=(a,b)=>Math.round((a/b-1)*100);
+ M.innerHTML=`<h2>Las tiendas no dicen cuánto venden, pero el orden de su vitrina las delata</h2>
+<div class="txt"><p>Muchas tiendas bolivianas usan WooCommerce. Cuando pides "ordenar por más vendidos", su código ordena por unidades vendidas y, si dos productos empatan, pone primero el de id más alto.</p>
+<p>Ahí está la pista. Mientras los productos empatan, el id solo puede bajar. <b>Si de un producto al siguiente el id sube, el segundo vendió menos.</b> Contando esas subidas desde el final sale cuánto vendió cada uno, como mínimo.</p></div>
+<h3>Pruébalo: vende productos y mira cómo el orden lo cuenta</h3><p class="nota">La línea roja marca cada subida de id. Datos de ejemplo.</p><div class="juego" id="juego"></div>
+<h3>¿Funciona? Lo comparamos con una tienda que sí publica su contador</h3>
+<p class="nota">bgamer.pro muestra cuánto vendió de cada producto. Calculamos primero sin mirar ese número y lo leímos el ${dia(C.fecha)}. Es una sola tienda: no prueba que en todas salga igual.</p>
+<dl class="cifras"><div><dt>Lo que dice la tienda</dt><dd>${mil(C.real)}<small>unidades de ${C.n} productos</small></dd></div><div><dt>Nuestro mínimo</dt><dd>${mil(C.piso)}<small>${pct(par(C.piso,C.real))}; ${C.supera?`superó al real en ${C.supera}`:"nunca superó al real"}</small></dd></div><div><dt>Nuestra estimación</dt><dd>${mil(C.central)}<small>${pct(par(C.central,C.real))}, ajustando la curva de ventas</small></dd></div><div><dt>Error por producto</dt><dd>${String(C.error).replace('.',',')} %<small>mediana en los 100 más vendidos</small></dd></div></dl>
+<h3>Los ${Math.min(12,C.filas.length)} más vendidos, uno por uno</h3><p class="nota">Aquí fallamos más, y hacia arriba: en la punta hay pocas pistas en el orden.</p>${C.filas.slice(0,12).map(f=>{const m=Math.max(...C.filas.map(x=>Math.max(x[1],x[3])));return`<div class="par"><span>${esc(f[0])}</span><div>${[['Real',f[1],''],['Estimado',f[3],'r']].map(x=>`<div class="fila ${x[2]}"><span>${x[0]}</span><i style="width:${100*x[1]/m}%"></i><span>${mil(x[1])}</span></div>`).join('')}</div></div>`}).join('')}
+<h3>El resto del trabajo</h3><div class="txt"><ul><li><b>Encontrar las tiendas.</b> En un archivo público de la web buscamos sitios bolivianos sin visitar ninguno. Con las que ya conocíamos juntamos 456 posibles tiendas; ${T.length} tienen productos a la venta.</li>
+<li><b>Leerlas.</b> Cada plataforma tiene su forma de entregar el catálogo. Así leímos ${mil(G.productos)} productos. Revisamos el precio en vivo en 109 tiendas y coincidió en 105.</li>
+<li><b>Reconocer el mismo producto.</b> Por código de barras, por marca y modelo, o por nombres casi iguales con los mismos números. De 60 uniones revisadas a mano, 57 estaban bien; después corregimos dos de los tres tipos de error.</li>
+<li><b>Ver ventas en marcha.</b> Algunas tiendas muestran su stock. Comparando dos lecturas, bajó ${mil(u.unidades)} unidades.</li>
+<li><b>Sumar lo oficial.</b> Importaciones del INE, registros sanitarios, marcas, balances y contratos públicos.</li></ul></div>
+<h3>Lo que no sabemos</h3><div class="txt"><ul><li>El mercado informal, que en Bolivia es enorme, no está.</li><li>Lo que cada tienda vende por WhatsApp o en mostrador, si no lo anota en su página.</li><li>Quién importa cada producto: ningún dato público lo nombra.</li><li>El historial de precios de la mayoría de las tiendas: solo cinco cadenas lo tienen, gracias al archivo diario de <a href="https://github.com/mauforonda/precios" target="_blank" rel="noopener">Mauricio Foronda</a>.</li></ul></div>`;juego()}
+async function ruta(){
+ vez++;const h=location.hash.slice(1),[c,k]=[h[0],h.slice(2)];
+ try{
+  if(/^p-\w+$/.test(h))await producto(k);else if(/^e-\w+$/.test(h))await empresa(k);else if(/^r-\d+$/.test(h))verRubro(+k);else if(h=='como')como();
+  else if(/^b-/.test(h)){const q=h.slice(2).replaceAll('-',' ').trim();if(sin($('#q').value).replace(/[^a-z0-9.]+/g,' ').trim()!=q)$('#q').value=q;resultados($('#q').value)}
+  else{$('#q').value='';inicio()}
+ }catch(e){M.innerHTML=`<h2>No se pudo abrir</h2><p>Falló la carga de datos (${esc(e.message)}). Revisa la conexión y vuelve a intentar.</p><button class="mas" type="button" id="otra">Intentar de nuevo</button>`}
+}
+const ir=q=>{q=q.trim();if(!q)return;$('#q').value=q;ver='p';cuantos=40;const h='#b-'+sin(q).replace(/[^a-z0-9.]+/g,'-').replaceAll('.','-');if(location.hash==h)ruta();else location.hash=h};
+$('#chips').innerHTML=['Logitech','Coca Cola 2 L','Taladro Bosch','Stanley','Epson','Droguería Inti'].map(x=>`<a href="#b-${sin(x).replace(/\W+/g,'-')}">${x}</a>`).join('');
+$('#chips').onclick=e=>{if(e.target.href){e.preventDefault();ir(e.target.textContent)}};
+$('#f').onsubmit=e=>{e.preventDefault();ir($('#q').value);$('#q').blur()};
+M.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id){J.find(x=>x[1]==b.dataset.id)[2]++;juego();$(`#juego [data-id="${b.dataset.id}"]`).focus()}else if(b.dataset.ver){ver=b.dataset.ver;cuantos=40;ruta()}else if(b.id=='mas'){cuantos+=40;ruta()}else if(b.id=='otra')P.length?ruta():abrir()});
+M.addEventListener('change',e=>{if(e.target.id=='orden'){orden=e.target.value;ruta()}});
+const lee=e=>{const z=e.target.closest?.('.lin rect');if(z){z.closest('.lin').querySelector('.lee').textContent=z.dataset.l;return}const b=e.target.closest?.('.col button');if(b){const[x,y]=b.dataset.l.split(': ');b.parentNode.previousElementSibling.innerHTML=`${x}: <b>${esc(y)}</b>`}};
+M.addEventListener('pointerover',lee);M.addEventListener('focusin',lee);
+addEventListener('hashchange',()=>{ruta();scrollTo(0,0)});
+
+async function abrir(){
+ try{
+  const[g,e,p]=await Promise.all([trae('general.json'),trae('empresas.json'),trae('productos-1.json')]);
+  G=g[0];T=G.tiendas;E=e;P=p.map(filaP);cargado=1;await ruta();
+  for(let i=2;i<6;i++){for(const f of await trae(`productos-${i}.json`))P.push(filaP(f));delete caja[`productos-${i}.json`];cargado=i;if(/^#[br]-/.test(location.hash)&&scrollY<200)await ruta()}
+ }catch(e){if(!G)M.innerHTML=`<h2>No se pudo abrir el catálogo</h2><p>${esc(e.message)}</p><button class="mas" type="button" id="otra">Intentar de nuevo</button>`}
+}
+abrir();
+}
+</script></body></html>

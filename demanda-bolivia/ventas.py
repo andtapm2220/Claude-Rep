@@ -3,6 +3,7 @@
   python ventas.py ranking    piso de unidades vendidas desde que abrió cada tienda WooCommerce
   python ventas.py estimar    unidades acumuladas aproximadas por producto, desde el último ranking
   python ventas.py historial  ventas entre dos fechas pasadas, de copias públicas de una tienda que muestra su contador
+  python ventas.py contador   lee hoy ese contador en la tienda y lo compara con el piso y el estimado
   python ventas.py            ventas entre lecturas, según cuánto bajó el stock
   python ventas.py prueba     prueba corta con datos ficticios
 
@@ -33,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import requests
 from scipy.optimize import minimize
 from scipy.stats import norm
 
@@ -165,6 +167,30 @@ def historial(sitio="bgamer.pro", patron=r"En total ([\d.,]+) vendid", copias=14
           f"{(g['despues'] > g['antes']).sum()} productos se movieron")
 
 
+def contador(sitio="bgamer.pro", patron=r"En total ([\d.,]+) vendid"):
+    """El único control con datos reales: lo que la tienda dice haber vendido contra lo que calculamos sin mirarlo."""
+    v = pd.read_parquet(DATOS / "ventas_por_producto.parquet")
+    v = v[v["tienda"] == sitio].assign(id=lambda x: x["id"].astype(str))
+    u = pd.concat([pd.read_parquet(a, columns=["id", "url"]) for a in (DATOS / sitio).glob("2*T*.parquet")]).drop_duplicates("id")
+    v = v.merge(u.assign(id=u["id"].astype(str)), on="id")
+
+    def leer(url):
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; catalogo-precios/1.0)"}, timeout=25)
+            m = re.search(patron, re.sub(r"<[^>]+>|\s+", " ", r.text)) if r.ok else None
+            return m and int(re.sub(r"\D", "", m[1]))
+        except requests.RequestException:
+            return None
+    with ThreadPoolExecutor(6) as hilos:
+        v["real"] = list(hilos.map(leer, v["url"]))
+    v["leido"] = dt.date.today().isoformat()
+    v = v.dropna(subset=["real"])
+    v[["id", "nombre", "url", "puesto", "piso", "central", "real", "leido"]].to_csv(DATOS / f"contador_{sitio}.csv", index=False)
+    e = (v["central"] / v["real"] - 1).abs()
+    print(f"{len(v)} productos con contador: real {v['real'].sum():.0f}, piso {v['piso'].sum():.0f}, estimado {v['central'].sum():.0f}; "
+          f"error mediano {e.median():.0%}; el piso superó al real en {(v['piso'] > v['real']).sum()}")
+
+
 def leer_ranking(tienda, minutos=4):
     """Baja el orden "más vendidos" hasta llegar a los que no vendieron (300 seguidos sin que suba el id)."""
     nombre, filas, completo = tienda["tienda"], [], False
@@ -266,4 +292,4 @@ def prueba():
 
 
 if __name__ == "__main__":
-    {"prueba": prueba, "ranking": ranking, "estimar": estimar, "historial": historial}.get("".join(sys.argv[1:]), main)()
+    {"prueba": prueba, "ranking": ranking, "estimar": estimar, "historial": historial, "contador": contador}.get("".join(sys.argv[1:]), main)()
