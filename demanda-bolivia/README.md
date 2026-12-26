@@ -90,9 +90,10 @@ python importaciones.py radar                  # lo que más sube
 python importaciones.py brecha 2025            # países contra Bolivia
 python precios.py                              # historial de precios de cinco cadenas e índice propio
 python catalogo.py                             # catálogo limpio y mismo producto unido entre tiendas
+python transporte.py                           # transportadoras: salidas por ruta y oficinas de carga
 python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los siete libros de Excel, en libros/
+python excel.py                                # los ocho libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -102,7 +103,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma siete libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma ocho libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -113,6 +114,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `5_Digicorp_y_competencia.xlsx` | Competidores, Productos y precios, Por marca, Por categoría, Importación de sus rubros, Mayoristas de tecnología |
 | `6_Marcas.xlsx` | Marcas, Marcas por rubro (con importación estimada), Marca en cada tienda, Por país |
 | `7_Proveedores.xlsx` | Quién le vende a quién, Por empresa boliviana, Por proveedor, Se ofrecen a Bolivia, Proveedores peruanos, De dónde viene cada rubro, Fuentes probadas |
+| `8_Transporte.xlsx` | Por ruta, Por empresa, Horarios, Oficinas de carga, Carretera por mes, Avión por mes, Terminales, Vehículos |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
@@ -124,7 +126,9 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 
 **Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. Salen de prospectos de la ASFI, fichas de embarques de Panjiva, una muestra de aduana de julio de 2018 (Seair: da la marca, no el vendedor) y noticias. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
 
-**Desde una PC:** `leer_desde_mi_pc.bat` (Windows, doble clic) lee las 12 tiendas que cortan la conexión a la nube y deja `resultado.zip`. Si el corte es por la nube está sin comprobar. No incluye las que respondieron "no permitido".
+**Transporte (`transporte.py`):** salidas por ruta y empresa (Tickets Bolivia y Trans Copacabana S.A.), oficinas de carga de las dos Trans Copacabana, índices del INE y pasajeros por terminal de la ATT (2021, lo último hallado). Ninguna empresa publica cuántas encomiendas lleva ni sus tarifas por kilo. El rastreo por número de guía no se recorre: es información de cada cliente. El índice "carga: llegadas" del INE no sigue a las importaciones por carretera (correlación −0,52 en 34 meses, sin combustibles), así que no se usa para estimarlas. [Cálculo] Sus pasajeros tampoco recogen la caída de 30% a 50% que la ATT reportó en septiembre de 2026.
+
+**Desde una PC:** `leer_desde_mi_pc.bat` (Windows, doble clic) lee las 12 tiendas que cortan la conexión a la nube y deja `resultado.zip`. No incluye las que respondieron "no permitido". Corrido el 26-12-2026 desde una laptop: solo abrió `makita.bo` (673 productos, todos con precio 0: catálogo sin precios). Las otras 11 tampoco abrieron desde la laptop, así que salir de la nube no alcanza; falta ver si abren en un navegador.
 
 **Dismac:** 0 productos. Su sitio responde 405 a todo y no se fuerza. No hay catálogo en PDF ni otra página que publique sus precios completos.
 

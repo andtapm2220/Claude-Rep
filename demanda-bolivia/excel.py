@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a siete libros de Excel, en `libros/`.
+"""Pasa todo lo leído a ocho libros de Excel, en `libros/`.
 
-    python excel.py             # los siete
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas o proveedores
+    python excel.py             # los ocho
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores o transporte
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -20,6 +20,7 @@ from xlsxwriter.utility import xl_col_to_name as letra
 import buscador
 import fichas
 import marcas
+import transporte
 from catalogo import NO_TIENDA
 from ventas import confiable
 
@@ -625,6 +626,71 @@ def proveedores():
         "El rubro de cada vínculo lo pusimos nosotros. No se muestran nombres de personas naturales."])
 
 
+def transportadoras():
+    """Dónde y cuánto se mueve la gente y la carga. transporte.py lee a las empresas; los índices son del INE."""
+    L = Libro("8_Transporte.xlsx")
+    s, o = (pd.read_parquet(DATOS / "transporte" / f"{x}.parquet") for x in ("salidas", "sucursales"))
+    s["empresa"] = s["empresa"].replace("Trans Copacabana 1 MEM", "Trans Copacabana MEM")
+    # la página de la empresa manda sobre Tickets Bolivia: así no se cuenta dos veces la misma salida
+    propias = set(s.loc[s["fuente"] == "Página de la empresa", "empresa"])
+    s = s[(s["fuente"] == "Página de la empresa") | ~s["empresa"].isin(propias)]
+    s = s.drop_duplicates(["empresa", "origen", "destino", "salida"])
+    lista = lambda x: ", ".join(sorted(set(x)))
+    g = s.groupby(["origen", "destino", "nacional"]).agg(n=("salida", "size"), e=("empresa", "nunique"), cuales=("empresa", lista)).reset_index().sort_values("n", ascending=False)
+    L.hoja("Por ruta", "Cuántas salidas de bus publican las empresas en cada ruta. Más salidas es más movimiento, no pasajeros contados.",
+        [("Desde", 22, "", "L"), ("Hasta", 22, "", "L"), ("¿Dentro de Bolivia?", 12, "", "C"), ("Salidas publicadas", 12, "n", "C"), ("Empresas", 11, "n", "C"), ("Cuáles", 90, "", "C")],
+        ([r.origen, r.destino, "Sí" if r.nacional else "No", r.n, r.e, r.cuales] for r in g.itertuples()), 2)
+    g = s.groupby("empresa").agg(n=("salida", "size"), r=("destino", lambda d: len(set(zip(s.loc[d.index, "origen"], d)))), c=("origen", lista)).sort_values("n", ascending=False)
+    suc = o.groupby("empresa").size()
+    L.hoja("Por empresa", "Tamaño de cada empresa según las salidas y rutas que publica.",
+        [("Empresa", 34, "", "L"), ("Salidas publicadas", 12, "n", "C"), ("Rutas", 10, "n", "C"), ("Oficinas leídas", 11, "n", "C"), ("Ciudades de salida", 90, "", "C")],
+        ([i, r.n, r.r, suc.get(i), r.c] for i, r in zip(g.index, g.itertuples())))
+    L.hoja("Horarios", "Cada salida, con su hora y su página.",
+        [("Empresa", 34, "", "L"), ("Desde", 22, "", "L"), ("Hasta", 22, "", "L"), ("Hora", 9, "", "L"), ("Fuente", 22, "", "L"), ("Página", 9, "u", "L")],
+        ([r.empresa, r.origen, r.destino, r.salida, r.fuente, enlace(r.url)] for r in s.sort_values(["origen", "destino", "salida"]).itertuples()))
+    L.hoja("Oficinas de carga", "Dónde recibe y entrega cada una de las dos Trans Copacabana. Una oficina de barrio señala dónde hay movimiento de encomiendas.",
+        [("Empresa", 26, "", "L"), ("Ciudad", 16, "", "L"), ("Oficina", 44, "", "L"), ("Dirección", 70, "", "L"), ("Servicio", 50, "", "L"), ("Página", 9, "u", "L")],
+        ([r.empresa, r.ciudad, r.oficina, r.direccion, r.servicio, enlace(r.url)] for r in o.itertuples()))
+    c = transporte.serie_ine("qRTzTTllH55drGl", ["pas_s", "pas_l", "car_s", "car_l"])
+    k = duckdb.sql(f"""select format('{{}}-{{:02d}}', gestion, mes) p, sum(kilos) / 1000 t from read_parquet('{DATOS}/importaciones/ine_*.parquet')
+        where desmed = 'CARRETERA' and not lpad(cast(nandina as varchar), 10, '0') like '27%' group by 1""").df().set_index("p")["t"]
+    L.hoja("Carretera por mes", "Índices del INE de carga y pasajeros por carretera (2017 = 100), al lado de las toneladas importadas por carretera.",
+        [("Mes", 10, "", "L"), ("Carga: salidas", 12, "d", "L"), ("Carga: llegadas", 12, "d", "L"), ("Pasajeros: salidas", 12, "d", "L"), ("Pasajeros: llegadas", 12, "d", "L"), ("Importado por carretera, sin combustibles (toneladas)", 20, "n", "C")],
+        ([i, r.car_s, r.car_l, r.pas_s, r.pas_l, k.get(i)] for i, r in zip(c.index, c.itertuples())))
+    rutas = ["Capitales fuera del eje", "Ciudades menores", "La Paz, Cochabamba y Santa Cruz", "Total nacional", "Llega del exterior", "Sale al exterior"]
+    a, b = transporte.serie_ine("XilRYdNRylKW9fb", rutas), transporte.serie_ine("rVvBMz0OW6yyVtH", rutas)
+    L.hoja("Avión por mes", "Kilos de carga y pasajeros por avión, por grupo de rutas, según el INE.",
+        [("Mes", 10, "", "L"), *[(f"Carga (kg): {x}", 16, "n", "L") for x in rutas], *[(f"Pasajeros: {x}", 16, "n", "L") for x in rutas]],
+        ([i, *a.loc[i], *(b.loc[i] if i in b.index else [])] for i in a.index))
+    L.hoja("Terminales", "Pasajeros por terminal de buses de enero a noviembre de 2021 (lo último que hallamos por ciudad) y la caída de septiembre de 2026, según la ATT.",
+        [("Terminal", 18, "", "L"), ("Pasajeros", 14, "n", "L"), ("Parte del total", 11, "%", "C"), ("Página", 9, "u", "L"),
+         ("Salidas en sept 2026, según la ATT", 18, "", "L"), ("Alza de tarifas en sept 2026", 16, "", "L"), ("Nota", 9, "u", "L")],
+        ([i, n, (f"=B{{r}}/SUM(B$2:B${len(transporte.TERMINALES) + 1})", n / sum(transporte.TERMINALES.values())), enlace(transporte.ATT),
+          *transporte.SEPTIEMBRE.get(i, ("", "")), enlace(transporte.DIARIO) if i in transporte.SEPTIEMBRE else None] for i, n in transporte.TERMINALES.items()))
+    v = duckdb.sql(f"select fila, columna, valor from '{DATOS}/ine/celdas/w8kgTAQaj0mkXrz.parquet'").df().pivot(index="fila", columns="columna", values="valor")
+    anios, dep, filas = [str(x)[:4] for x in v.iloc[3, 1:]], "", []
+    for r in v.iloc[4:].itertuples(index=False):
+        n = str(r[0]).strip()
+        if pd.isna(r[1]) or n == "TOTAL":
+            continue
+        if n in ("Particular", "Público", "Oficial"):
+            filas.append([dep, n, *map(float, r[1:])])
+        else:
+            dep = n
+    L.hoja("Vehículos", "Vehículos registrados por departamento y tipo de servicio, cada año. 'Público' es el que cobra por llevar gente o carga.",
+        [("Departamento", 16, "", "L"), ("Servicio", 12, "", "L"), *[(x, 11, "n", "L") for x in anios]], filas, 2)
+    leido = pd.to_datetime(s["leido"].max())
+    L.cerrar("Transporte y encomiendas en Bolivia", [
+        f"{len(s):,} salidas de {s['empresa'].nunique()} empresas, leídas el {leido:%d-%m-%Y} en Tickets Bolivia y en la página de Trans Copacabana S.A. No están todas las flotas ni todas sus salidas.".replace(",", ".", 1),
+        f"Es una muestra: desde La Paz hay {(s['origen'] == 'La Paz').sum()} salidas y su terminal despacha entre 350 y 400 buses en un día normal. Pesan más las rutas turísticas. 25 páginas de rutas dieron error.",
+        "Algunas flotas están escritas de dos formas (Trans Emperador, Línea Emperador); no las unimos.",
+        "Ninguna empresa publica cuántas encomiendas lleva, qué contienen ni sus tarifas por kilo.",
+        "El rastreo de encomiendas existe, pero pide el número de guía de cada cliente. No lo recorrimos: es información de los clientes.",
+        "'Carga: llegadas' no sirve para medir importaciones: de 2024 a 2026 baja mientras las toneladas importadas suben.",
+        "En mayo y junio de 2026 los pasajeros caen casi 90%: coincide con los bloqueos. No lo leas como menos demanda.",
+        "Los pasajeros por carretera del INE no son confiables en 2026: en septiembre casi no cambian, cuando la ATT reportó caídas de 30% a 50% en las terminales por el fin de la subvención al diésel."])
+
+
 def prueba():
     from openpyxl import load_workbook
     assert monto("Bs 254,5 millones") == 254.5e6 and monto("USD 1.234") == 1234 and monto("Bs -3,2 millones") == -3.2e6 and monto(None) is None
@@ -643,6 +709,6 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores"]:
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, prueba=prueba)
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte"]:
         hacer[x]()
