@@ -10,3 +10,5 @@ scikit-learn
 shapely
 dbfread
 scipy
+xlsxwriter
+openpyxl

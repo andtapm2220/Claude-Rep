@@ -91,12 +91,28 @@ python importaciones.py brecha 2025            # países contra Bolivia
 python precios.py                              # historial de precios de cinco cadenas e índice propio
 python catalogo.py                             # catálogo limpio y mismo producto unido entre tiendas
 python fichas.py                               # una ficha por empresa, con todos los registros
+python excel.py                                # los cuatro libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
 ```
 
 Los datos quedan en `datos/`, que no se sube al repo.
+
+## Los libros de Excel (entrega principal)
+
+`python excel.py` arma cuatro libros en `libros/` en menos de un minuto, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+
+| Libro | Hojas |
+|---|---|
+| `1_Productos.xlsx` | Productos, Comparar precios, Más vendidos, Cambios, Tiendas |
+| `2_Precios_mes_a_mes.xlsx` | Hipermaxi, Farmacorp, Multicenter, Fidalga (archivo de Mauricio Foronda) |
+| `3_Importaciones.xlsx` | Por rubro, por producto y mes, por producto y país, por año desde 2004, embarques desde Perú y Paraguay, desde Chile |
+| `4_Empresas.xlsx` | Empresas, Balances, Medicamentos, Registros sanitarios, Equipos homologados, Marcas nuevas, Quién contrata, Comercios por municipio |
+
+El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
+
+**Tamaño del mercado en línea:** ECDB estima 834 millones de dólares para 2025 ([ficha de Bolivia](https://ecdb.com/resources/sample-data/market/bo/all)). [Leído; es un modelo de ellos y no se pudo comprobar]
 
 ## Tiendas: lectura completa del 26-12-2026
 
