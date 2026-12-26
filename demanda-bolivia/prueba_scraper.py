@@ -172,4 +172,12 @@ with tempfile.TemporaryDirectory() as t:
     ts = {k: dict(tienda=k, cada_horas="") for k in "abcd"}
     assert [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-02 01:00"))] == ["a", "d"]
     assert "c" not in [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-05 01:00"))]      # vacía 3 veces: espera
+# Muchas tiendas guardando a la vez, comparando con lo anterior.
+with tempfile.TemporaryDirectory() as t:
+    def guarda(i, stock):
+        filas = [dict(id=str(k), precio=1.0, stock=float(stock)) for k in range(300)]
+        return scraper.guardar(Path(t) / f"t{i % 40}", filas, True, pd.Timestamp("2026-01-01") + pd.Timedelta(days=stock))
+    with scraper.ThreadPoolExecutor(32) as hilos:
+        list(hilos.map(lambda i: guarda(i, 1), range(40)))
+        assert all(r == {"cambio": 300} for r in hilos.map(lambda i: guarda(i, 2), range(40)))
 print("OK: 5 recetas, lectura de fichas, clasificación en lote, cambios, bajas, reapariciones, robots.txt y 403")

@@ -95,25 +95,25 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Tiendas: lectura completa del 26-12-2026
 
-456 tiendas en `tiendas.csv` (21 anteriores y 437 halladas con `descubrir.py`, sin repetir). La primera lectura leyó 455; `libreriairbe.com` sigue corriendo porque pide 30 segundos entre consultas. [Leído]
+456 tiendas en `tiendas.csv` (21 anteriores y 437 halladas con `descubrir.py`, sin repetir). Primera lectura completa. [Leído]
 
 | Plataforma | Tiendas | Con productos | Productos | Segundos por tienda (mediana) |
 |---|---|---|---|---|
 | Shopify | 41 | 40 | 79.476 | 5 |
-| WooCommerce | 221 | 217 | 131.907 | 13 |
+| WooCommerce | 222 | 218 | 141.190 | 13 |
 | VTEX | 6 | 6 | 31.669 | 55 |
 | Sin API conocida | 138 | 52 | 11.740 | 127 |
 | Magento (Dismac, 405) | 1 | 0 | 0 | |
 | No abrieron | 48 | 0 | 0 | |
-| **Total** | **455** | **315** | **254.792** | |
+| **Total** | **456** | **316** | **264.075** | |
 
-- Con al menos un precio mayor que cero: 257 tiendas y 212.658 productos. Las otras 58 son catálogos sin precio.
+- Con al menos un precio mayor que cero: 258 tiendas y 221.937 productos. Las otras 58 son catálogos sin precio.
 - Las más grandes: `finilager.bo` (rodamientos y filtros) 58.948, Farmacorp 16.750, `libreriayachaywasi.com` 14.074, Amarket 11.738, Multicenter 10.585.
 - Varias tiendas declaran la moneda equivocada: precios que parecen bolivianos figuran como USD. [Sin depurar]
 
 **Frecuencia:** la columna `cada_horas` de `tiendas.csv`. `python scraper.py` lee solo las que ya cumplieron ese plazo. Si una tienda no dio nada tres veces seguidas, espera siete veces más.
 
-**Ventas por stock:** `python ventas.py`. 42 tiendas muestran unidades que parecen reales. Una baja entre dos lecturas se cuenta como venta; una subida, como reposición. Es un piso: también puede ser un traslado o un ajuste.
+**Ventas por stock:** `python ventas.py`. 43 tiendas muestran unidades que parecen reales. Una baja entre dos lecturas se cuenta como venta; una subida, como reposición. Es un piso: también puede ser un traslado o un ajuste.
 
 **Tiendas sin API:** se lee una página por producto, con pausa de 1 segundo, hasta 500 fichas o 10 minutos por tienda. Los catálogos más grandes se recorren por partes, un tramo distinto cada día. Es lento y puede quedar incompleto; la bitácora lo marca con `completo=False`.
 
@@ -318,7 +318,7 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 | Quiebres de stock | Sí | Sí | Listo, como señal indirecta |
 | Comparación con competidores | Sí | Sí | Falta limpiar marcas |
 | Importaciones | Por código arancelario | Solo unas pocas, por cruce de nombres | Listo |
-| Unidades vendidas | Aproximadas, por baja de stock | En 42 tiendas | Necesita lecturas seguidas |
+| Unidades vendidas | Aproximadas, por baja de stock | En 43 tiendas | Necesita lecturas seguidas |
 | Ventas y ganancias de la empresa | No | No | No salen del scraping |
 
 ## Pendiente

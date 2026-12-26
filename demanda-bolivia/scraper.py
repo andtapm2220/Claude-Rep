@@ -416,9 +416,10 @@ def detectar(s):
 def ultimo_estado(carpeta):
     if not list(carpeta.glob("*.parquet")):
         return pd.DataFrame(columns=COLUMNAS + ["evento"])
-    return duckdb.execute("""select * from read_parquet($1, union_by_name=true)
-        qualify row_number() over (partition by id order by momento desc) = 1""",
-                          [str(carpeta / "*.parquet")]).df()
+    with duckdb.connect() as con:       # una conexión por tienda: la global no admite varias a la vez
+        return con.execute("""select * from read_parquet($1, union_by_name=true)
+            qualify row_number() over (partition by id order by momento desc) = 1""",
+                           [str(carpeta / "*.parquet")]).df()
 
 
 def guardar(carpeta, filas, completo, momento):
@@ -470,7 +471,11 @@ def correr(tienda, datos=AQUI / "datos", pausa=PAUSA):
     except Exception as e:   # una tienda caída no frena a las demás; se guarda lo que alcanzó a bajar
         notas.append(f"{type(e).__name__}: {e}")
     if filas:
-        r.update(guardar(datos / tienda["tienda"], filas, r["completo"], inicio))
+        try:
+            r.update(guardar(datos / tienda["tienda"], filas, r["completo"], inicio))
+        except Exception as e:
+            r["completo"] = False
+            notas.append(f"NO SE GUARDÓ: {type(e).__name__}: {e}")
     r.update(productos=len({str(f["id"]) for f in filas}), con_stock=sum(f.get("stock") is not None for f in filas),
              solicitudes=s.solicitudes if s else 0, nota="; ".join(notas)[:300],
              segundos=round((dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - inicio).total_seconds()))
