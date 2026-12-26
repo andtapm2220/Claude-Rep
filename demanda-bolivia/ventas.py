@@ -1,7 +1,8 @@
 """Unidades vendidas aproximadas, por dos vías: el orden "más vendidos" y la baja del stock.
 
   python ventas.py ranking    piso de unidades vendidas desde que abrió cada tienda WooCommerce
-  python ventas.py estimar    unidades aproximadas y ritmo mensual por producto, desde el último ranking
+  python ventas.py estimar    unidades acumuladas aproximadas por producto, desde el último ranking
+  python ventas.py historial  ventas entre dos fechas pasadas, de copias públicas de una tienda que muestra su contador
   python ventas.py            ventas entre lecturas, según cuánto bajó el stock
   python ventas.py prueba     prueba corta con datos ficticios
 
@@ -13,7 +14,9 @@ que no se anoten ahí. La regla está en el código de WooCommerce: total_sales 
 
 ESTIMAR. El piso es casi exacto donde muchos productos comparten cada cantidad, y se queda corto en los más
 vendidos. Se busca la curva de ventas que, con ids al azar, daría el mismo piso: lognormal para el central,
-Lomax (cola más larga) para el alto. Por mes = estimado / meses desde que se publicó el producto.
+Lomax (cola más larga) para el alto.
+No se divide entre los meses desde la publicación: se probó y dio 14 veces lo real, porque las ventas no son
+parejas y las tiendas cambian la fecha. El ritmo solo sale de comparar dos lecturas.
 
 STOCK. Entre dos lecturas, si el stock baja se cuenta como venta; si sube, como reposición.
 Es un piso y no una medida exacta: una reposición esconde ventas, y una baja también puede ser
@@ -22,6 +25,7 @@ No se usan los escalones de VTEX (1, 10, 100, 99999) ni los topes de compra igua
 """
 import csv
 import datetime as dt
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -124,44 +128,41 @@ def unidades(piso):
     return (a, b) if b.sum() <= 3 * piso.sum() else (vacio, vacio)
 
 
-def fechas(tienda, ids):
-    """Fecha de publicación de cada producto, por la API pública de WordPress."""
-    res = {}
-    try:
-        s = scraper.Sitio(tienda["url"], intentos=2, espera=20)
-        s.pausa = min(s.pausa, 5)
-        for i in range(0, len(ids), 100):
-            d, _ = s.json("/wp-json/wp/v2/product", include=",".join(map(str, ids[i:i + 100])), per_page=100, _fields="id,date")
-            if d is None:       # la tienda no publica las fechas
-                break
-            res.update({x["id"]: x["date"] for x in d})
-    except Exception:       # sin fecha no hay ritmo mensual, pero el estimado sigue valiendo
-        pass
-    return res
-
-
 def estimar():
     archivo = sorted((DATOS / "ranking").glob("*.parquet"))[-1]
     d = pd.read_parquet(archivo)
     d = d[d["piso"] > 0].sort_values(["tienda", "puesto"])
-    with open(Path(__file__).parent / "tiendas.csv", encoding="utf-8") as f:
-        tiendas = {t["tienda"]: t for t in csv.DictReader(f)}
     grupos = [g for _, g in d[d["completo"]].groupby("tienda")]
-    with ThreadPoolExecutor(scraper.TIENDAS_A_LA_VEZ) as hilos:
-        cuando = list(hilos.map(lambda g: fechas(tiendas[g["tienda"].iat[0]], g["id"].tolist()), grupos))
-    for g, f in zip(grupos, cuando):
+    for g in grupos:
         g["central"], g["alto"] = unidades(g["piso"])
-        g["publicado"] = pd.to_datetime(g["id"].map(f), errors="coerce")
     d = pd.concat(grupos)
-    meses = ((d["momento"] - d["publicado"]).dt.total_seconds() / 86400 / 30.44).clip(lower=1)
-    d["por_mes"] = (d["central"].fillna(d["piso"]) / meses).round(2)
     d.to_parquet(DATOS / "ventas_por_producto.parquet", index=False)
-    d.sort_values("por_mes", ascending=False)[["tienda", "nombre", "categoria", "precio", "moneda", "piso", "central", "publicado",
-                                               "por_mes"]].to_csv(DATOS / "mas_vendidos.csv", index=False, encoding="utf-8-sig")
-    r = d.groupby("tienda").agg(vendidos=("id", "size"), piso=("piso", "sum"), central=("central", "sum"), alto=("alto", "sum"),
-                                por_mes=("por_mes", "sum"), con_fecha=("publicado", "count"))
+    d[["tienda", "puesto", "nombre", "categoria", "precio", "moneda", "piso", "central"]].to_csv(
+        DATOS / "mas_vendidos.csv", index=False, encoding="utf-8-sig")
+    r = d.groupby("tienda").agg(vendidos=("id", "size"), piso=("piso", "sum"), central=("central", "sum"), alto=("alto", "sum"))
     print(r.sort_values("central", ascending=False).head(40).round().to_string())
     print(f"\n{len(r)} tiendas, {(r['central'] > 0).sum()} con estimado central")
+
+
+def historial(sitio="bgamer.pro", patron=r"En total ([\d.,]+) vendid", copias=14):
+    """Contador de ventas en copias antiguas de Common Crawl. No visita la tienda."""
+    import descubrir as cc
+    d = pd.concat([cc.indice_lista(c, [sitio])[0] for c in cc.copias(copias)], ignore_index=True)
+    d = d[d["sitio"].str.endswith(sitio)]
+
+    def contador(f):
+        m = re.search(patron, re.sub(r"<[^>]+>|\s+", " ", cc.leer(f)[0]))
+        return m and int(re.sub(r"\D", "", m[1]))
+    with ThreadPoolExecutor(6) as hilos:
+        d["vendidos"] = list(hilos.map(contador, d.to_dict("records")))
+    d = d.dropna(subset=["vendidos"]).assign(producto=d["url"].str.rstrip("/").str.split("/").str[-1],
+                                             fecha=pd.to_datetime(d["fecha"].astype(str).str[:8])).sort_values("fecha")
+    d[["producto", "fecha", "vendidos", "url"]].to_csv(DATOS / f"historial_{sitio}.csv", index=False)
+    g = d.groupby("producto").agg(desde=("fecha", "first"), antes=("vendidos", "first"), hasta=("fecha", "last"),
+                                  despues=("vendidos", "last"))
+    g = g[(g["hasta"] - g["desde"]).dt.days >= 28]
+    print(f"{len(g)} productos con dos fechas: {int((g['despues'] - g['antes']).sum())} vendidas, "
+          f"{(g['despues'] > g['antes']).sum()} productos se movieron")
 
 
 def leer_ranking(tienda, minutos=4):
@@ -265,4 +266,4 @@ def prueba():
 
 
 if __name__ == "__main__":
-    {"prueba": prueba, "ranking": ranking, "estimar": estimar}.get("".join(sys.argv[1:]), main)()
+    {"prueba": prueba, "ranking": ranking, "estimar": estimar, "historial": historial}.get("".join(sys.argv[1:]), main)()

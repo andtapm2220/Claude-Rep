@@ -116,7 +116,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 **Ventas por ranking:** `python ventas.py ranking`. WooCommerce ordena "más vendidos" por ventas acumuladas y, en los empates, por id de mayor a menor. Cada subida de id marca un grupo que vendió menos, así que contar grupos desde el final da un piso de unidades vendidas por producto desde que abrió la tienda. Cuenta los pedidos registrados en el sistema de la tienda, incluso los que esperan pago. [Cálculo; regla verificada en el código de WooCommerce]
 Primera lectura, 26-12-2026: 125 de 218 tiendas con pedidos, 10.043 productos vendidos y un piso de 189.160 unidades, 109.844 de ellas en `libreriairbe.com`. Siete tiendas no ordenan por ventas y tres quedaron incompletas. Los productos más vendidos son los más subestimados, porque el piso cuenta escalones, no unidades. No multiplicar por el precio: `bgamer.pro` lo infla en lo agotado.
 
-**De piso a unidades:** `python ventas.py estimar`. Busca la curva de ventas que daría el mismo piso y completa la punta del ranking. Con la fecha de publicación calcula unidades por mes. Sale en `datos/ventas_por_producto.parquet`. Primera corrida: 28 tiendas con estimado, 41.547 unidades contra un piso de 35.994; 123 con piso. Si la tienda volvió a publicar un producto viejo, el ritmo mensual sale inflado. No estima si hay menos de 30 productos vendidos, más de 0,15 escalones por producto, un alto de más de 3 veces el piso o un ranking incompleto: ahí queda solo el piso.
+**De piso a unidades:** `python ventas.py estimar`. Busca la curva de ventas que daría el mismo piso y completa la punta del ranking. Sale en `datos/ventas_por_producto.parquet`. Primera corrida: 28 tiendas con estimado, 41.547 unidades contra un piso de 35.994; 123 con piso. No estima si hay menos de 30 productos vendidos, más de 0,15 escalones por producto, un alto de más de 3 veces el piso o un ranking incompleto: ahí queda solo el piso.
 
 Validación contra `bgamer.pro`, que publica "En total N vendidos" (142 productos, 26-12-2026) [Leído contra cálculo]:
 
@@ -127,6 +127,10 @@ Validación contra `bgamer.pro`, que publica "En total N vendidos" (142 producto
 | 81 en adelante | 0% | 0% | 1,00 |
 
 La curva se eligió con tiendas simuladas, no con esta. Es una sola tienda real. En 46 simuladas que pasan el freno, el total falló 9% en la mediana y 35% en el percentil 80. El `alto` no es un intervalo de confianza: solo cubrió el valor real en la mitad de los casos.
+
+**Ritmo mensual: descartado.** Dividir lo acumulado entre los meses desde la publicación dio 14 veces lo real. Se comprobó con `python ventas.py historial`, que lee el contador de `bgamer.pro` en copias públicas: 141 productos cruzados, de agosto a diciembre de 2026, con dos lecturas separadas por 60 días o más: 39 unidades vendidas y 120 de 142 productos sin ninguna venta. El ritmo solo sale de comparar dos lecturas. El acumulado estimado sí se confirma: 8% por encima del último contador archivado. [Cálculo]
+
+**Mismo producto en varias tiendas:** `python productos.py`. Une por marca y modelo: 311 productos con precio en 2 o más tiendas, 27 tiendas. En la mediana, la tienda más cara cobra 51% más que la más barata. También delata monedas equivocadas: `micronetbolivia.com` declara bolivianos con precios que son 0,11 de los demás. [Cálculo]
 
 **Ventas por stock:** `python ventas.py`. 43 tiendas muestran unidades que parecen reales. Una baja entre dos lecturas se cuenta como venta; una subida, como reposición. Es un piso: también puede ser un traslado o un ajuste.
 
