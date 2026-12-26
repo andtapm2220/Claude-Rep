@@ -1,6 +1,7 @@
 """Unidades vendidas aproximadas, por dos vías: el orden "más vendidos" y la baja del stock.
 
   python ventas.py ranking    piso de unidades vendidas desde que abrió cada tienda WooCommerce
+  python ventas.py estimar    unidades aproximadas y ritmo mensual por producto, desde el último ranking
   python ventas.py            ventas entre lecturas, según cuánto bajó el stock
   python ventas.py prueba     prueba corta con datos ficticios
 
@@ -9,6 +10,10 @@ Si el id sube de un producto al siguiente, ahí empieza un grupo que vendió men
 final (los que no vendieron nada) sale un piso: el grupo k vendió al menos k unidades. Cuenta los pedidos
 registrados en el sistema de la tienda, incluso los que esperan pago; no ve ventas por WhatsApp ni en tienda física
 que no se anoten ahí. La regla está en el código de WooCommerce: total_sales DESC, product_id DESC. Repetido cada día, muestra qué subió.
+
+ESTIMAR. El piso es casi exacto donde muchos productos comparten cada cantidad, y se queda corto en los más
+vendidos. Se busca la curva de ventas que, con ids al azar, daría el mismo piso: lognormal para el central,
+Lomax (cola más larga) para el alto. Por mes = estimado / meses desde que se publicó el producto.
 
 STOCK. Entre dos lecturas, si el stock baja se cuenta como venta; si sube, como reposición.
 Es un piso y no una medida exacta: una reposición esconde ventas, y una baja también puede ser
@@ -22,7 +27,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from scipy.optimize import minimize
+from scipy.stats import norm
 
 import scraper
 
@@ -67,6 +75,95 @@ def pisos(ids):
     return [nivel - n for n in niveles]
 
 
+def curva_lognormal(p, mu, ls):
+    s = np.exp(ls)
+    return np.exp(mu + s * norm.isf(p * norm.sf(-mu / s)))
+
+
+def curva_lomax(p, la, lb):
+    return 1 + np.exp(lb) * (p ** (-np.exp(-la)) - 1)
+
+
+def piso_esperado(q, azar):
+    """Piso medio que se vería si las ventas fueran q (de mayor a menor) y los ids estuvieran repartidos al azar."""
+    q, total = np.floor(np.clip(q, 1, 1e7)), 0
+    for u in azar:
+        i = u[np.lexsort((-u, -q))]
+        c = np.cumsum(np.r_[False, i[1:] > i[:-1]])
+        total = total + c[-1] - c + 1
+    return total / len(azar)
+
+
+def ajustar(piso, curva, inicio):
+    n = len(piso)
+    p, azar = (np.arange(n) + .5) / n, np.random.default_rng(1).random((12, n))
+    peso = 1 / np.sqrt(np.arange(n) + 1)        # la punta del ranking pesa más: ahí el piso se queda corto
+
+    def error(x):
+        with np.errstate(all="ignore"):
+            q = curva(p, *x)
+        return float(np.average(np.log(piso_esperado(q, azar) / piso) ** 2, weights=peso)) if np.isfinite(q).all() else 1e9
+    r = min((minimize(error, np.add(inicio, d), method="Nelder-Mead", options=dict(maxiter=120, xatol=.01, fatol=1e-6))
+             for d in ((0, 0), (-1, .5), (1, -.5))), key=lambda r: r.fun)
+    return np.maximum(piso, np.floor(np.clip(curva(p, *r.x), 1, 1e7)))
+
+
+def unidades(piso):
+    """(central, alto) para los productos vendidos de una tienda, de mayor a menor.
+
+    Devuelve vacío si no hay de dónde inferir la curva: menos de 30 productos, más de 0,15 escalones por producto
+    o un alto de más de 3 veces el piso. Con ese freno, en 46 tiendas simuladas el total falló 9% en la mediana
+    y 35% en el percentil 80; sin él llegó a dar miles de veces lo real.
+    """
+    piso = np.asarray(piso, float)
+    vacio = np.full(len(piso), np.nan)
+    if len(piso) < 30 or piso[0] > 0.15 * len(piso):
+        return vacio, vacio
+    a, b = ajustar(piso, curva_lognormal, (1., 0.)), ajustar(piso, curva_lomax, (.3, 1.))
+    b = np.maximum(a, b)
+    return (a, b) if b.sum() <= 3 * piso.sum() else (vacio, vacio)
+
+
+def fechas(tienda, ids):
+    """Fecha de publicación de cada producto, por la API pública de WordPress."""
+    res = {}
+    try:
+        s = scraper.Sitio(tienda["url"], intentos=2, espera=20)
+        s.pausa = min(s.pausa, 5)
+        for i in range(0, len(ids), 100):
+            d, _ = s.json("/wp-json/wp/v2/product", include=",".join(map(str, ids[i:i + 100])), per_page=100, _fields="id,date")
+            if d is None:       # la tienda no publica las fechas
+                break
+            res.update({x["id"]: x["date"] for x in d})
+    except Exception:       # sin fecha no hay ritmo mensual, pero el estimado sigue valiendo
+        pass
+    return res
+
+
+def estimar():
+    archivo = sorted((DATOS / "ranking").glob("*.parquet"))[-1]
+    d = pd.read_parquet(archivo)
+    d = d[d["piso"] > 0].sort_values(["tienda", "puesto"])
+    with open(Path(__file__).parent / "tiendas.csv", encoding="utf-8") as f:
+        tiendas = {t["tienda"]: t for t in csv.DictReader(f)}
+    grupos = [g for _, g in d[d["completo"]].groupby("tienda")]
+    with ThreadPoolExecutor(scraper.TIENDAS_A_LA_VEZ) as hilos:
+        cuando = list(hilos.map(lambda g: fechas(tiendas[g["tienda"].iat[0]], g["id"].tolist()), grupos))
+    for g, f in zip(grupos, cuando):
+        g["central"], g["alto"] = unidades(g["piso"])
+        g["publicado"] = pd.to_datetime(g["id"].map(f), errors="coerce")
+    d = pd.concat(grupos)
+    meses = ((d["momento"] - d["publicado"]).dt.total_seconds() / 86400 / 30.44).clip(lower=1)
+    d["por_mes"] = (d["central"].fillna(d["piso"]) / meses).round(2)
+    d.to_parquet(DATOS / "ventas_por_producto.parquet", index=False)
+    d.sort_values("por_mes", ascending=False)[["tienda", "nombre", "categoria", "precio", "moneda", "piso", "central", "publicado",
+                                               "por_mes"]].to_csv(DATOS / "mas_vendidos.csv", index=False, encoding="utf-8-sig")
+    r = d.groupby("tienda").agg(vendidos=("id", "size"), piso=("piso", "sum"), central=("central", "sum"), alto=("alto", "sum"),
+                                por_mes=("por_mes", "sum"), con_fecha=("publicado", "count"))
+    print(r.sort_values("central", ascending=False).head(40).round().to_string())
+    print(f"\n{len(r)} tiendas, {(r['central'] > 0).sum()} con estimado central")
+
+
 def leer_ranking(tienda, minutos=4):
     """Baja el orden "más vendidos" hasta llegar a los que no vendieron (300 seguidos sin que suba el id)."""
     nombre, filas, completo = tienda["tienda"], [], False
@@ -97,7 +194,7 @@ def leer_ranking(tienda, minutos=4):
     if v is None:
         return nombre, [], "no ordena por ventas"
     for f, n in zip(filas, v):
-        f["piso"] = n
+        f["piso"], f["completo"] = n, completo
     return nombre, filas, "" if completo else "incompleto: el piso cuenta solo desde donde llegó"
 
 
@@ -158,8 +255,14 @@ def prueba():
     assert confiable(pd.Series([3, 14, 7, 22, 9, 5])) and not confiable(pd.Series([10, 100, 1, 10, 100])) and not confiable(pd.Series([20] * 9 + [3]))
     # ids en orden de ventas: 7 vendió más; luego 9 y 4 empatan; 8, 5 y 2 no vendieron
     assert pisos([7, 9, 4, 8, 5, 2]) == [2, 1, 1, 0, 0, 0] and pisos([5, 4, 3]) == [0, 0, 0] and pisos(list(range(20))) is None
+    # tienda simulada: el central debe acercarse más que el piso al total verdadero
+    azar = np.random.default_rng(3)
+    q = np.sort(np.floor(np.maximum(1, np.exp(azar.normal(1.2, 1.2, 300)))))[::-1]
+    piso = piso_esperado(q, [azar.random(300)])
+    assert np.isnan(unidades(np.arange(50, 0, -1))[0]).all()        # todo vende distinto: no se puede inferir
+    assert abs(unidades(piso)[0].sum() / q.sum() - 1) < 0.2 < 1 - piso.sum() / q.sum()
     print("prueba: bien")
 
 
 if __name__ == "__main__":
-    {"prueba": prueba, "ranking": ranking}.get("".join(sys.argv[1:]), main)()
+    {"prueba": prueba, "ranking": ranking, "estimar": estimar}.get("".join(sys.argv[1:]), main)()

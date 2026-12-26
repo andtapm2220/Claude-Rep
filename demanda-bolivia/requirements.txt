@@ -9,3 +9,4 @@ pdfplumber
 scikit-learn
 shapely
 dbfread
+scipy

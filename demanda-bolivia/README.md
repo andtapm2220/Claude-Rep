@@ -116,6 +116,18 @@ Los datos quedan en `datos/`, que no se sube al repo.
 **Ventas por ranking:** `python ventas.py ranking`. WooCommerce ordena "más vendidos" por ventas acumuladas y, en los empates, por id de mayor a menor. Cada subida de id marca un grupo que vendió menos, así que contar grupos desde el final da un piso de unidades vendidas por producto desde que abrió la tienda. Cuenta los pedidos registrados en el sistema de la tienda, incluso los que esperan pago. [Cálculo; regla verificada en el código de WooCommerce]
 Primera lectura, 26-12-2026: 125 de 218 tiendas con pedidos, 10.043 productos vendidos y un piso de 189.160 unidades, 109.844 de ellas en `libreriairbe.com`. Siete tiendas no ordenan por ventas y tres quedaron incompletas. Los productos más vendidos son los más subestimados, porque el piso cuenta escalones, no unidades. No multiplicar por el precio: `bgamer.pro` lo infla en lo agotado.
 
+**De piso a unidades:** `python ventas.py estimar`. Busca la curva de ventas que daría el mismo piso y completa la punta del ranking. Con la fecha de publicación calcula unidades por mes. Sale en `datos/ventas_por_producto.parquet`. Primera corrida: 28 tiendas con estimado, 41.547 unidades contra un piso de 35.994; 123 con piso. Si la tienda volvió a publicar un producto viejo, el ritmo mensual sale inflado. No estima si hay menos de 30 productos vendidos, más de 0,15 escalones por producto, un alto de más de 3 veces el piso o un ranking incompleto: ahí queda solo el piso.
+
+Validación contra `bgamer.pro`, que publica "En total N vendidos" (142 productos, 26-12-2026) [Leído contra cálculo]:
+
+| Puesto | Error mediano del piso | Error mediano del central | Suma central / real |
+|---|---|---|---|
+| 1 a 20 | 41% | 15% | 1,16 |
+| 21 a 80 | 8% | 5% | 1,02 |
+| 81 en adelante | 0% | 0% | 1,00 |
+
+La curva se eligió con tiendas simuladas, no con esta. Es una sola tienda real. En 46 simuladas que pasan el freno, el total falló 9% en la mediana y 35% en el percentil 80. El `alto` no es un intervalo de confianza: solo cubrió el valor real en la mitad de los casos.
+
 **Ventas por stock:** `python ventas.py`. 43 tiendas muestran unidades que parecen reales. Una baja entre dos lecturas se cuenta como venta; una subida, como reposición. Es un piso: también puede ser un traslado o un ajuste.
 
 **Tiendas sin API:** se lee una página por producto, con pausa de 1 segundo, hasta 500 fichas o 10 minutos por tienda. Los catálogos más grandes se recorren por partes, un tramo distinto cada día. Es lento y puede quedar incompleto; la bitácora lo marca con `completo=False`.
