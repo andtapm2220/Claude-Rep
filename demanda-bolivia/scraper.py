@@ -363,13 +363,21 @@ def fichas_por_enlaces(s, limite):
     return list(fichas), not pendientes
 
 
+def tanda(fichas, dia):
+    """Las MAX_FICHAS que tocan ese día: un catálogo grande se recorre por partes, sin repetir siempre las primeras."""
+    if len(fichas) <= MAX_FICHAS:
+        return fichas
+    i = dia * MAX_FICHAS % len(fichas)
+    return (fichas[i:] + fichas[:i])[:MAX_FICHAS]
+
+
 def generico(s):
     limite = time.monotonic() + MAX_MINUTOS * 60
     fichas, todas = fichas_por_sitemap(s)
     if not fichas:
         fichas, todas = fichas_por_enlaces(s, limite - MAX_MINUTOS * 30)      # la mitad del tiempo para buscar
     s.completo = len(fichas) <= MAX_FICHAS and todas
-    for u in fichas[:MAX_FICHAS]:
+    for u in tanda(fichas, dt.date.today().toordinal()):
         if time.monotonic() > limite:
             s.completo = False
             return

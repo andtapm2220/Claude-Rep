@@ -161,6 +161,8 @@ for texto, moneda, esperado in [
         ("Cochabamba", "ARS", "otra moneda")]:
     assert descubrir.es_boliviana([(texto, [dict(precio=1, moneda=moneda)])]) == esperado, (texto, moneda)
 
+muchas = list(range(1201))
+assert set().union(*(scraper.tanda(muchas, d) for d in range(700, 703))) == set(muchas) and scraper.tanda([1, 2], 9) == [1, 2]
 woo_p = dict(type="simple", is_in_stock=True, add_to_cart=dict(maximum=14))
 assert scraper.stock_woo(woo_p) == 14 and scraper.stock_woo({**woo_p, "add_to_cart": dict(maximum=9999)}) is None
 assert scraper.stock_woo({**woo_p, "sold_individually": True}) is None and scraper.stock_woo({**woo_p, "low_stock_remaining": 2}) == 2
