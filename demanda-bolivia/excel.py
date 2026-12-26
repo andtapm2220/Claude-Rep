@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a cuatro libros de Excel, en `libros/`.
+"""Pasa todo lo leído a siete libros de Excel, en `libros/`.
 
-    python excel.py             # los cuatro
-    python excel.py productos   # uno: productos, precios, importaciones o empresas
+    python excel.py             # los siete
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas o proveedores
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -19,6 +19,7 @@ from xlsxwriter.utility import xl_col_to_name as letra
 
 import buscador
 import fichas
+import marcas
 from catalogo import NO_TIENDA
 from ventas import confiable
 
@@ -145,8 +146,11 @@ def cambios(validas):
     b = pd.read_csv(DATOS / "corridas.csv")
     enteras = b.groupby("tienda").agg(c=("completo", "min"), p=("plataforma", lambda x: "generico" in set(x)))
     enteras = set(enteras[enteras["c"].astype(bool) & ~enteras["p"]].index)       # sin lecturas a medias: ahí faltar no es irse
+    s = b[b["plataforma"].notna()].sort_values("momento")
+    s = s[s["plataforma"] == s.groupby("tienda")["plataforma"].transform("last")].groupby("tienda")["momento"].min()
+    d["desde"] = pd.to_datetime(d["tienda"].map(s))          # primera lectura con la receta actual: antes de eso, la diferencia puede ser del programa
     filas = []
-    for r in d[d["momento"] > d["primera"]].itertuples():
+    for r in d[(d["momento"] > d["primera"]) & ~(d["momento"].dt.floor("s") <= d["desde"])].itertuples():
         def pon(que, a, b):
             filas.append([r.tienda, r.nombre, que, a, b, r.ma, r.momento, r.url])
         if r.evento == "cambio":
@@ -181,7 +185,7 @@ def tiendas(d, cam):
 def productos():
     d, dolar, fecha = buscador.cargar()
     d["rubro_n"] = [buscador.RUBROS[int(r)][0] if r == r and r is not None and r >= 0 else "" for r in d["rubro"]]
-    con = d[d["bs"].notna() & d["disponible"].ne(False)]
+    con = d[d["bs"].notna() & d["disponible"].ne(False).fillna(True)]
     g = con.groupby("grupo").agg(n=("empresa", "nunique"), minimo=("bs", "min"), maximo=("bs", "max"))
     d = d.join(g, on="grupo")
     d["n"] = d["n"].fillna(1)
@@ -289,7 +293,7 @@ def importaciones():
         from read_parquet('{DATOS}/importaciones/ine_*.parquet')""")
     rub, _ = buscador.importaciones()
     r = pd.DataFrame({(x["n"], x["c"]): dict(x["m"]) for x in rub}).T.sort_index(axis=1)
-    mensual(L, "Por rubro", "58 rubros de consumo, valor importado cada mes. El rubro agrupa códigos de aduana elegidos por nosotros.", r,
+    mensual(L, "Por rubro", f"{len(rub)} rubros de consumo, valor importado cada mes. El rubro agrupa códigos de aduana elegidos por nosotros.", r,
             [("Rubro", 30, "", "S"), ("Códigos de aduana", 24, "", "S")], "USD")
     p = c.execute("""pivot (select cod, any_value(desnan) over (partition by cod) n, mes, usd from ine) on mes using sum(usd) group by cod, n""").df().set_index(["n", "cod"])
     mensual(L, "Por producto y mes", "Los códigos de aduana de 10 dígitos, valor importado cada mes.", p[sorted(p.columns)],
@@ -408,6 +412,211 @@ def empresas():
         "No se muestran nombres de personas naturales; el filtro es automático y puede dejar pasar alguno.", "Locales en el mapa: los que alguien cargó en internet, no todos los que existen."])
 
 
+# --- Libro 5: Digicorp y competencia ---
+
+# Leído en la página de cada uno el 26-12-2026. Sin catálogo legible: por qué, y qué dice vender.
+SIN_CATALOGO = [
+    ("innovabolivia.com", "Innova Technology", "Cochabamba", "Muestra 118 fichas sin precio", "Hikvision, Dahua, ZKTeco, DSC, TP-Link, Yealink"),
+    ("hardsoftware.com.bo", "HardSoftware", "Cochabamba", "Solo describe rubros, sin catálogo", "Hikvision, Dahua, ZKTeco, Paradox, MikroTik, Ubiquiti, Garen, Kocom, Yealink"),
+    ("asrseguridad.com.bo", "ASR Seguridad", "", "Muestra 33 productos sin precio", "Garnet, Paradox, Bosch, Hikvision, ZKTeco"),
+    ("sisprobol.com", "SISPROBOL", "La Paz", "Página institucional, sin catálogo", "DSC, Bosch, Hikvision, TP-Link, Ubiquiti"),
+    ("megasis.com.bo", "Megasis", "", "Todos los precios figuran en cero", "Dahua"),
+    ("inova.com.bo", "Expert Inova Networks", "La Paz", "Página suspendida", "MikroTik, Ubiquiti, Hikvision, Grandstream, TrendNet"),
+    ("digitalstore.com.bo", "Digital Store IPv6", "", "Responde 503, no abre", "MikroTik"),
+    ("jebtecnologia.com", "JEB Tecnología", "", "La página no muestra productos al programa", "Fibra óptica, cableado, TP-Link"),
+]
+# Prospecto Bonos DATEC III (ASFI, enero de 2026). El mismo documento trae dos repartos distintos; la fuente de ambos es la propia Datec.
+MAYORISTAS = [("Datec", .28, .29), ("DMC", .16, .21), ("Dima", None, .17), ("Alpha Systems", .13, .14), ("Otros", .16, .09)]
+PROSPECTO = "https://asfi.gob.bo/sites/default/files/2026-01/BONOS%20DATEC%20III.pdf"
+RUBROS_DIGICORP = ["Cámaras de seguridad", "Redes e internet", "Alarmas y detectores", "UPS, inversores y fuentes", "Laptops y tabletas", "Discos y memorias", "Monitores",
+                   "Teclados y mouse", "Parlantes", "Audífonos", "Herramientas de mano", "Herramientas eléctricas"]
+
+
+def digicorp():
+    d, dolar, dia = buscador.cargar()
+    d = marcas.asignar(d)
+    yo = d[d["tienda"] == "digicorp.com.bo"]
+    par = marcas.cruzar(d)
+    par = par.join(d[["tienda", "empresa", "bs", "disponible", "url"]], on="otro")
+    suyas = yo["mk"].value_counts()
+    suyas = set(suyas[suyas >= 3].index)
+    L = Libro("5_Digicorp_y_competencia.xlsx")
+
+    otras = d[d["tienda"] != "digicorp.com.bo"]
+    c = otras.groupby("empresa").agg(productos=("id", "size"), precio=("bs", "count"), mediano=("bs", "median"))
+    comun = otras[otras["mk"].isin(suyas)]
+    c = c.join(comun.groupby("empresa").agg(comunes=("id", "size"), marcas=("mk", "nunique"))).join(par.groupby("empresa")["base"].nunique().rename("iguales")).fillna({"comunes": 0, "marcas": 0, "iguales": 0})
+    lista = comun.groupby("empresa")["mk"].agg(lambda s: ", ".join(x.upper() for x in s.value_counts().index[:8]))
+    c = c[(c["iguales"] >= 5) | (c["comunes"] >= 20) & (c["comunes"] / c["productos"] > .1)].sort_values(["iguales", "comunes"], ascending=False)
+    sitio = pd.read_csv(AQUI / "tiendas.csv").set_index("tienda")["url"]
+    url = d.drop_duplicates("empresa").set_index("empresa")["tienda"].map(sitio)
+    con = par[par["bs"].notna() & par["disponible"].ne(False).fillna(True)].sort_values("bs")
+    cols = [e for e in par["empresa"].value_counts().index if e in set(con["empresa"])][:6]
+    p = con.groupby("base").agg(n=("empresa", "nunique"), minimo=("bs", "min"), mediana=("bs", "median"), maximo=("bs", "max"), donde=("empresa", "first"), url=("url", "first"))
+    con = con.assign(rel=con["bs"] / con.groupby("base")["bs"].transform("median") - 1)
+    caro = con[con.groupby("base")["empresa"].transform("nunique") >= 3].groupby("empresa")["rel"].agg(["median", "size"])
+    caro = caro[caro["size"] >= 15]["median"]
+    por = {e: g.groupby("base")["bs"].min() for e, g in con[con["empresa"].isin(cols)].groupby("empresa")}
+    L.hoja("Competidores", "Quién vende lo mismo que Digicorp: cuántos productos son idénticos (mismo código) y cuántas marcas comparten.",
+        [("Empresa", 30, "", "L"), ("Productos leídos", 11, "n", "L"), ("Con precio", 10, "n", "L"), ("Precio mediano (Bs)", 11, "d", "C"), ("Productos idénticos a los de Digicorp", 13, "n", "C"),
+         ("Parte del catálogo de Digicorp que vende", 14, "%", "C"), ("Su precio contra el del medio, mismo producto", 14, "%", "C"), ("Productos de las mismas marcas", 12, "n", "C"), ("Marcas en común", 10, "n", "C"), ("Principales marcas en común", 60, "", "C"), ("Ciudad", 14, "", "L"), ("Nota", 44, "", "L"), ("Sitio", 9, "u", "L")],
+        [["digicorp.com.bo", len(yo), 0, None, None, None, None, None, yo["mk"].nunique(), ", ".join(x.upper() for x in yo["mk"].value_counts().index[:8]), "La Paz, Cochabamba, Santa Cruz", "Mayorista: el precio y el stock solo se ven con cuenta de cliente", enlace("https://digicorp.com.bo")],
+         *[[e, r.productos, r.precio, r.mediano, r.iguales, r.iguales / len(yo), caro.get(e), r.comunes, r.marcas, lista.get(e), None, None, enlace(url.get(e))] for e, r in zip(c.index, c.itertuples())],
+         *[[s, None, None, None, None, None, None, None, None, m, ciudad or None, f"{n}. {por}", enlace("https://" + s)] for s, n, ciudad, por, m in SIN_CATALOGO]])
+
+    x = yo.join(p.drop(columns="url")).sort_values(["n", "mediana"], ascending=False)
+    L.hoja("Productos y precios", "Todo el catálogo de Digicorp, con el precio al que otras tiendas venden ese mismo código. Filtra por marca o rubro.",
+        [("Producto", 62, "", "L"), ("Código", 22, "", "L"), ("Marca", 16, "", "L"), ("Categoría en Digicorp", 26, "", "L"), ("Tiendas que lo venden", 10, "n", "C"), ("Precio más bajo (Bs)", 11, "d", "C"), ("Dónde", 24, "", "L"),
+         ("Precio del medio (Bs)", 11, "d", "C"), ("Precio más alto (Bs)", 11, "d", "C"), ("Diferencia", 10, "%", "C"), *[(e.split(".")[0].title() + " (Bs)", 13, "d", "L") for e in cols], ("Página del más barato", 10, "u", "L"), ("En Digicorp", 10, "u", "L")],
+        ([r.nombre, r.sku, (r.mk or "").upper() if isinstance(r.mk, str) else None, r.categoria, r.n, r.minimo, r.donde, r.mediana, r.maximo, ("=I{r}/F{r}-1", r.maximo / r.minimo - 1) if r.n > 1 else None,
+          *[por[e].get(i) for e in cols], enlace(r.url_), enlace(r.url)] for i, r in zip(x.index, yo.join(p.rename(columns={"url": "url_"})).loc[x.index].itertuples())))
+
+    cols = ["digicorp.com.bo", *c.index[:14]]
+    m = d[d["empresa"].isin(cols) & d["mk"].isin(suyas)].groupby(["mk", "empresa"]).size().unstack(fill_value=0).reindex(columns=cols, fill_value=0)
+    m = m.sort_values("digicorp.com.bo", ascending=False)
+    L.hoja("Por marca", "Cuántos productos de cada marca de Digicorp tiene cada competidor. Vacío: ninguno a la vista.",
+        [("Marca", 24, "", "L"), ("País de la marca", 16, "", "S"), ("Digicorp", 11, "n", "C"), ("Competidores que la venden", 12, "n", "C"), *[(e, 14, "n", "C") for e in cols[1:]]],
+        ([k.upper(), marcas.ORIGEN.get(k), r["digicorp.com.bo"], int((r[cols[1:]] > 0).sum()), *[v or None for v in r[cols[1:]]]] for k, r in m.iterrows()), 1)
+
+    k = yo.assign(cat=yo["categoria"].fillna("Sin categoría a la vista")).join(p[["mediana"]]).groupby("cat").agg(n=("id", "size"), marcas=("mk", "nunique"), vistos=("mediana", "count"), mediana=("mediana", "median")).sort_values("n", ascending=False)
+    top = yo.assign(cat=yo["categoria"].fillna("Sin categoría a la vista")).groupby("cat")["mk"].agg(lambda s: ", ".join(x.upper() for x in s.value_counts().index[:5]))
+    L.hoja("Por categoría", "Las categorías de Digicorp: cuántos productos y marcas tiene en cada una y cuántos de ellos tienen precio en otra tienda.",
+        [("Categoría", 34, "", "L"), ("Productos", 11, "n", "C"), ("Parte del catálogo", 10, "%", "C"), ("Marcas", 9, "n", "C"), ("Con precio en otra tienda", 12, "n", "C"), ("Precio del medio (Bs)", 12, "d", "C"), ("Principales marcas", 60, "", "C")],
+        ([i, r.n, r.n / len(yo), r.marcas, r.vistos, r.mediana, top[i]] for i, r in zip(k.index, k.itertuples())))
+
+    rub, _ = buscador.importaciones()
+    r = pd.DataFrame({(z["n"], z["c"]): dict(z["m"]) for z in rub if z["n"] in RUBROS_DIGICORP}).T.sort_index(axis=1)
+    mensual(L, "Importación de sus rubros", "Cuánto importa todo el país, cada mes, de lo que vende Digicorp. No dice cuánto trajo Digicorp: el INE no publica al importador.", r,
+            [("Rubro", 30, "", "S"), ("Códigos de aduana", 32, "", "S")], "USD")
+    L.hoja("Mayoristas de tecnología", "Reparto del mercado mayorista de computación según Datec. No nombra a Digicorp.",
+        [("Empresa", 24, "", "L"), ("Parte del mercado, página 50", 14, "%", "L"), ("Parte del mercado, informe de riesgo", 14, "%", "L"), ("Documento", 11, "u", "L")],
+        ([n, a, b, enlace(PROSPECTO)] for n, a, b in MAYORISTAS))
+    L.cerrar("Digicorp y su competencia", [
+        "Digicorp es mayorista: no publica precios ni stock. Los precios de este libro son de otras tiendas que venden el mismo código, no los de Digicorp.",
+        f"De los productos que muestra Digicorp ({len(yo):,}) hay {int(p['n'].count()):,} con precio en al menos otra tienda.".replace(",", "."),
+        "'Idéntico' es el mismo código de fabricante y la misma marca. Si dos tiendas escriben el código distinto, no se detecta: el número real es algo mayor.",
+        "Competidor es toda tienda leída con 5 productos idénticos, o con 20 de las mismas marcas que pesen más del 10% de su catálogo. Varias de ellas pueden ser clientes de Digicorp que revenden: no hay dato público que lo diga.",
+        "'Su precio contra el del medio' compara a cada tienda en los productos que venden al menos 3 y exige 15 de esos productos. Negativo: vende más barato que el resto.",
+        "En 20 productos el precio más alto pasa de 4 veces el más bajo: casi siempre es paquete contra unidad (cable canal, pilas). Míralos antes de usarlos.",
+        "Las tiendas del final de la hoja Competidores tienen página, pero sin catálogo o sin precios legibles.",
+        "El reparto de mayoristas lo declara Datec sobre sí misma y sus rivales; el mismo prospecto trae dos cifras distintas y se muestran las dos. En la segunda columna, 'Otros' es la suma que falta para 100%.",
+        "No hay ventas de Digicorp: no emite valores en la ASFI y no publica balances."], (dolar, str(dia)[:10]))
+
+
+# --- Libro 6: marcas ---
+
+# Rubros que en Bolivia llegan casi enteros de afuera: solo ahí tiene sentido repartir la importación entre marcas
+IMPORTADOS = set(RUBROS_DIGICORP) - {"Redes e internet", "UPS, inversores y fuentes"} | {"Celulares", "Consolas de videojuegos", "Televisores", "Impresoras", "Calculadoras", "Refrigeradores", "Lavadoras y secadoras", "Licuadoras y batidoras",
+                                     "Aire acondicionado", "Relojes", "Lentes", "Perfumes", "Maquillaje y cremas", "Bicicletas", "Bombas de agua", "Cocinas y hornos", "Lapiceros, lápices y marcadores", "Juguetes"}
+MIN_TIENDAS = 4
+
+
+def libro_marcas():
+    d, dolar, dia = buscador.cargar()
+    d = marcas.asignar(d)
+    d["rubro_n"] = d["rubro"].map(lambda r: buscador.RUBROS[int(r)][0], na_action="ignore")
+    m = d[d["mk"].notna()]
+    rub, _ = buscador.importaciones()
+    valor = {z["n"]: z["a"] for z in rub}
+    s = marcas.presencia(d.assign(rubro=d["rubro_n"]))
+    s = s[s["rubro"].isin(IMPORTADOS) & (s["tiendas"] >= MIN_TIENDAS) & (s["mk"].map(marcas.ORIGEN) != "Bolivia")]
+    s["usd"] = s["parte"] * s["rubro"].map(valor)
+    att = pd.read_parquet(DATOS / "registros" / "att_homologados.parquet")
+    att = att[att["condicion"] == "Vigente"]["marca"].fillna("").map(marcas.normal).map(lambda x: marcas.ALIAS.get(x, x)).value_counts()
+    g = m.groupby("mk").agg(n=("id", "size"), tiendas=("empresa", "nunique"), minimo=("bs", "min"), mediana=("bs", "median"), maximo=("bs", "max"), piso=("piso", "sum"), pais=("pais", "first"))
+    g["venta"] = (m["piso"] * m["bs"]).groupby(m["mk"]).sum()
+    g["rubro"] = m[m["rubro_n"].notna()].groupby("mk")["rubro_n"].agg(lambda x: x.value_counts().index[0])
+    g["donde"] = m.groupby("mk")["empresa"].agg(lambda x: ", ".join(x.value_counts().index[:4]))
+    g = g.join(s.groupby("mk")["usd"].sum()).join(att.rename("att"))
+    g["usd"] = g["usd"].where(g["rubro"].isin(s["rubro"]))           # si su rubro principal no se estima, la suma del resto engaña
+    g = g[(g["n"] >= 3) | (g["tiendas"] > 1)].sort_values(["tiendas", "n"], ascending=False)
+    L = Libro("6_Marcas.xlsx")
+    L.hoja("Marcas", "Una fila por marca: de dónde es, en cuántas tiendas está, a qué precios y cuánto se importaría. Filtra 'Tipo' por Importada.",
+        [("Marca", 26, "", "L"), ("Tipo", 13, "", "S"), ("País de la marca", 16, "", "S"), ("Tiendas que la venden", 10, "n", "C"), ("Productos a la vista", 10, "n", "C"), ("Rubro principal", 26, "", "C"),
+         ("Precio más bajo (Bs)", 11, "d", "C"), ("Precio del medio (Bs)", 11, "d", "C"), ("Precio más alto (Bs)", 11, "d", "C"), ("Vendidos, mínimo", 11, "n", "C"), ("Ventas, mínimo (Bs)", 13, "n", "C"),
+         ("Importación estimada, 12 meses (USD)", 15, "n", "S"), ("Equipos con permiso vigente de la ATT", 13, "n", "L"), ("Dónde hay más", 60, "", "C")],
+        ([i.upper(), None if pd.isna(r.pais) else "Boliviana" if r.pais == "Bolivia" else "Importada", r.pais, r.tiendas, r.n, r.rubro, r.minimo, r.mediana, r.maximo, r.piso or None, r.venta or None, r.usd, r.att, r.donde]
+         for i, r in zip(g.index, g.itertuples())))
+    s = s[s["mk"].isin(g.index)]
+    s = s[s["parte"] >= .005].sort_values(["rubro", "parte"], ascending=[True, False])
+    pr = d[d["bs"].notna()].groupby(["rubro_n", "mk"])["bs"].agg(["median", "size"])
+    L.hoja("Marcas por rubro", "Qué marcas pesan más en cada rubro importado y, con ese peso, cuánto se importaría de cada una.",
+        [("Rubro", 30, "", "C"), ("Marca", 26, "", "L"), ("País de la marca", 16, "", "S"), ("Peso en las tiendas", 11, "%", "C"), ("Tiendas comparadas", 11, "n", "C"), ("Importación del rubro, 12 meses (USD)", 16, "n", "L"),
+         ("Importación estimada de la marca (USD)", 16, "n", "S"), ("Precio del medio (Bs)", 12, "d", "C"), ("Productos con precio", 11, "n", "C")],
+        ([r.rubro, r.mk.upper(), marcas.ORIGEN.get(r.mk), r.parte, r.tiendas, valor[r.rubro], ("=D{r}*F{r}", r.usd), *(pr.loc[(r.rubro, r.mk)] if (r.rubro, r.mk) in pr.index else (None, None))] for r in s.itertuples()), 2)
+    t = m.groupby(["mk", "empresa"]).agg(n=("id", "size"), minimo=("bs", "min"), mediana=("bs", "median"), piso=("piso", "sum"), pais=("pais", "first")).reset_index()
+    t = t[t["mk"].isin(g.index)].assign(o=lambda z: z["mk"].map({k: i for i, k in enumerate(g.index)})).sort_values(["o", "n"], ascending=[True, False])
+    L.hoja("Marca en cada tienda", "Qué tienda vende cada marca, con cuántos productos y a qué precio.",
+        [("Marca", 26, "", "L"), ("Tienda", 28, "", "L"), ("País de la marca", 16, "", "S"), ("Productos", 10, "n", "C"), ("Precio más bajo (Bs)", 11, "d", "C"), ("Precio del medio (Bs)", 11, "d", "C"), ("Vendidos, mínimo", 11, "n", "C")],
+        ([r.mk.upper(), r.empresa, r.pais, r.n, r.minimo, r.mediana, r.piso or None] for r in t.itertuples()), 2)
+    q = m[m["pais"].notna()].groupby("pais").agg(marcas=("mk", "nunique"), n=("id", "size"), tiendas=("empresa", "nunique"), mediana=("bs", "median"))
+    q["top"] = m[m["pais"].notna()].groupby("pais")["mk"].agg(lambda x: ", ".join(y.upper() for y in x.value_counts().index[:8]))
+    q = q.sort_values("n", ascending=False)
+    L.hoja("Por país", "De qué país son las marcas que se ven en las tiendas bolivianas.",
+        [("País de la marca", 18, "", "S"), ("Marcas", 9, "n", "C"), ("Productos", 10, "n", "C"), ("Parte de los productos con país", 12, "%", "C"), ("Tiendas", 9, "n", "C"), ("Precio del medio (Bs)", 12, "d", "C"), ("Principales marcas", 80, "", "C")],
+        ([i, r.marcas, r.n, r.n / q["n"].sum(), r.tiendas, r.mediana, r.top] for i, r in zip(q.index, q.itertuples())))
+    L.cerrar("Marcas en Bolivia", [
+        f"{m['pais'].notna().sum():,} de {len(d):,} productos tienen una marca con país asignado y {len(m):,} tienen marca reconocida. Al resto la tienda no le pone marca o no la conocemos.".replace(",", "."),
+        "El país es el de la marca, no el de fabricación: un Samsung puede venir de Vietnam. Está puesto a mano por nosotros en unas 800 marcas; donde está vacío, no lo sabemos.",
+        "La importación por marca es una estimación nuestra, no un dato: el INE no publica la marca. Reparte lo que importó el país en cada rubro según el peso de la marca en las tiendas leídas. Sirve para ordenar marcas, no como cifra exacta.",
+        "Medimos esa idea en 17 tiendas donde hay ventas mínimas: el peso de la marca en el catálogo calza con 75% del reparto de ventas; repartir por igual calza con 55%. No mide lo que se vende en ferias ni lo que entra sin declarar.",
+        f"Solo se estima en rubros que llegan casi todos de afuera y con {MIN_TIENDAS} tiendas o más. Quedan fuera redes e inversores, porque ahí pesan los equipos de telefónicas y plantas solares. Una marca con importación vacía no es una marca que no se importa: su rubro principal no se puede estimar.",
+        "'Vendidos, mínimo' existe solo en las tiendas donde se pudo deducir: compara marcas dentro de esas tiendas, no en todo el país.",
+        "Las tiendas de Dismac no están: su sitio rechaza a los programas."], (dolar, str(dia)[:10]))
+
+
+# --- Libro 7: proveedores del exterior ---
+
+def proveedores():
+    """proveedores.csv: vínculos leídos en páginas públicas, cada uno con su texto y su enlace. Perú sale de su aduana."""
+    p = pd.read_csv(AQUI / "proveedores.csv", dtype=str).fillna("")
+    L = Libro("7_Proveedores.xlsx")
+    orden = {"embarque": 0, "proveedor en prospecto": 1, "cliente nombrado": 2, "representante declarado": 3, "declara mercado Bolivia": 4}
+    p = p.assign(o=p["tipo_vinculo"].map(orden)).sort_values(["o", "empresa_boliviana", "proveedor"])
+    con = p[p["empresa_boliviana"] != ""]
+    L.hoja("Quién le vende a quién", "Un proveedor del exterior y la empresa boliviana a la que le vende, con la frase que lo prueba y su enlace.",
+        [("Empresa boliviana", 32, "", "L"), ("Proveedor del exterior", 36, "", "L"), ("País", 16, "", "L"), ("Ciudad", 16, "", "L"), ("Rubro", 26, "", "C"), ("Marca", 20, "", "L"), ("Cómo se sabe", 24, "", "C"),
+         ("Parte o monto que figura", 24, "", "L"), ("Fecha del dato", 14, "", "L"), ("Frase que lo prueba", 80, "", "L"), ("Página", 9, "u", "L"), ("Fuente", 24, "", "L")],
+        ([r.empresa_boliviana, r.proveedor, r.pais_proveedor, r.ciudad_proveedor, r.rubro, r.marca, r.tipo_vinculo.capitalize(), r.cantidad_o_valor, r.fecha_dato, r.prueba, enlace(r.url), r.fuente] for r in con.itertuples()), 2)
+    lista = lambda s: ", ".join(dict.fromkeys(x for x in s if x))
+    g = con.groupby("empresa_boliviana").agg(n=("proveedor", "nunique"), paises=("pais_proveedor", lista), rubros=("rubro", lista), prov=("proveedor", lista), marcas=("marca", lista)).sort_values("n", ascending=False)
+    L.hoja("Por empresa boliviana", "Cuántos proveedores del exterior le encontramos a cada empresa y cuáles.",
+        [("Empresa boliviana", 34, "", "L"), ("Proveedores encontrados", 13, "n", "C"), ("Países", 34, "", "C"), ("Rubros", 40, "", "C"), ("Proveedores", 80, "", "C"), ("Marcas", 50, "", "C")],
+        ([i, r.n, r.paises, r.rubros, r.prov, r.marcas] for i, r in zip(g.index, g.itertuples())))
+    g = p.groupby(["proveedor", "pais_proveedor"]).agg(ciudad=("ciudad_proveedor", lista), n=("empresa_boliviana", lambda s: s[s != ""].nunique()), bo=("empresa_boliviana", lista), rubros=("rubro", lista), marcas=("marca", lista), como=("tipo_vinculo", lista), url=("url", "first")).reset_index().sort_values(["n", "proveedor"], ascending=[False, True])
+    L.hoja("Por proveedor", "Los proveedores del exterior, con sus clientes bolivianos conocidos. Con 0 clientes: dice vender a Bolivia, pero no a quién.",
+        [("Proveedor", 38, "", "L"), ("País", 16, "", "L"), ("Ciudad", 18, "", "L"), ("Clientes bolivianos nombrados", 12, "n", "C"), ("Cuáles", 60, "", "C"), ("Rubros", 40, "", "C"), ("Marcas", 36, "", "C"), ("Cómo se sabe", 30, "", "C"), ("Página", 9, "u", "L")],
+        ([r.proveedor, r.pais_proveedor, r.ciudad, r.n, r.bo, r.rubros, r.marcas, r.como.capitalize(), enlace(r.url)] for r in g.itertuples()))
+
+    nom = fichas.nandina_nombres()
+    e = pd.read_parquet(DATOS / "importadores" / "peru_bolivia.parquet")
+    e = e[(e["fecha"] >= "2026") & ~e["exportador"].fillna("").map(fichas.parece_persona) & ~e["exportador"].fillna("").str.contains("PERSONA NATURAL|UNIPERSONAL|SIN NOMBRE", case=False)]
+    e = e.assign(prod=[nom.get(x[:8]) or nom.get(x[:6]) or "" for x in e["nandina"].astype(str)], dia=pd.to_datetime(e["fecha"], format="%Y%m%d", errors="coerce"), dec=e["aduana"].astype(str) + e["declaracion"].astype(str))
+    mejor = e.groupby(["exportador", "prod"])["fob"].sum().sort_values(ascending=False).reset_index().groupby("exportador")["prod"].agg(lambda s: "; ".join(x[:60] for x in s.iloc[:3] if x))
+    v = pd.read_parquet(DATOS / "importadores" / "vinculos.parquet")
+    v = v[(v["pais"] == "PERU") & v["evidencia"].str.startswith("producto registrado")].groupby("exportador")["empresa_bolivia"].agg(lista)
+    g = e.groupby("exportador").agg(fob=("fob", "sum"), kilos=("kilos", "sum"), n=("dec", "nunique"), cod=("nandina", "nunique"), a=("dia", "min"), z=("dia", "max")).sort_values("fob", ascending=False)
+    L.hoja("Proveedores peruanos", "Empresas de Perú que le mandaron mercadería a Bolivia, según la aduana peruana. No publica al comprador.",
+        [("Empresa peruana", 44, "", "L"), ("Valor FOB (USD)", 15, "n", "C"), ("Parte del total", 10, "%", "C"), ("Kilos", 14, "n", "C"), ("Embarques", 11, "n", "C"), ("Productos distintos", 11, "n", "C"), ("Primero", 12, "f", "C"), ("Último", 12, "f", "C"), ("Qué manda más", 90, "", "C"), ("Empresa boliviana probable", 34, "", "S")],
+        ([i, r.fob, r.fob / g["fob"].sum(), r.kilos, r.n, r.cod, r.a, r.z, mejor.get(i), v.get(i)] for i, r in zip(g.index, g.itertuples())))
+
+    rub, _ = buscador.importaciones()
+    filas = [[x["n"], pais, ("=D{r}*" + str(x["a"]), x["a"] * parte / 100), parte / 100] for x in rub for pais, parte in x["p"]]
+    L.hoja("De dónde viene cada rubro", "Los 5 países de origen más grandes de cada rubro en los últimos 12 meses, según el INE.",
+        [("Rubro", 32, "", "S"), ("País de origen", 26, "", "L"), ("12 meses hasta oct 2026 (USD)", 16, "n", "C"), ("Parte del rubro", 11, "%", "C")], filas)
+    x = pd.read_csv(AQUI / "proveedores_fuentes.csv", dtype=str).fillna("")
+    L.hoja("Fuentes probadas", "Dónde se buscó y qué respondió cada sitio.", [("Fuente", 34, "", "L"), ("Resultado", 90, "", "L"), ("Página", 9, "u", "L")], ([r.fuente, r.resultado, enlace(r.url)] for r in x.itertuples()))
+    pct = con["cantidad_o_valor"].str.contains(r"\d").sum()
+    L.cerrar("Proveedores del exterior de empresas bolivianas", [
+        f"{len(con)} vínculos con nombre y apellido entre {con['proveedor'].nunique()} proveedores y {con['empresa_boliviana'].nunique()} empresas bolivianas; {pct} traen un porcentaje, monto o cantidad. Cada uno lleva la frase y el enlace para comprobarlo.",
+        "No es la lista completa ni un ranking del país: ninguna fuente gratuita publica todos los embarques a Bolivia con el nombre del comprador. Son los que se pudieron probar.",
+        "'Representante declarado' quiere decir que la marca o la empresa dice ser su distribuidor; no dice cuánto compra ni si compra directo de fábrica.",
+        "'Proveedor en prospecto' viene de los documentos que las empresas entregan a la ASFI para emitir bonos. Revisa la fecha del dato: algunos tienen años.",
+        "Que un proveedor de Alibaba o Made-in-China diga que exporta a Bolivia lo declara él mismo; nadie lo comprueba.",
+        "Perú: su aduana deja en línea solo las últimas semanas (casi todo de septiembre a diciembre de 2026). La empresa boliviana probable sale de cruzar el medicamento con el registro de la AGEMED.",
+        "El rubro de cada vínculo lo pusimos nosotros. No se muestran nombres de personas naturales."])
+
+
 def prueba():
     from openpyxl import load_workbook
     assert monto("Bs 254,5 millones") == 254.5e6 and monto("USD 1.234") == 1234 and monto("Bs -3,2 millones") == -3.2e6 and monto(None) is None
@@ -426,6 +635,6 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas"]:
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, prueba=prueba)
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores"]:
         hacer[x]()

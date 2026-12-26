@@ -78,6 +78,27 @@ def jsonld(ruta, q, host):
         return 200, '<script type="application/ld+json">{"@graph":[{"@type":"Product","sku":"J1","name":"Ficticio","brand":{"name":"M"},"offers":[{"price":"7.5","priceCurrency":"PEN","availability":"https://schema.org/InStock"}]}]}</script>', {}
 
 
+def odoo(ruta, q, host):
+    tarjeta = ('<div class="col tp-product-item x"><form aria-label="Cámara %d"><a href="/en/shop/camara-ip-%d"></a><span>SKU / Modelo:</span> <span>IP-%d</span>'
+               '<span>Stock:</span> <span>Agotado</span><b data-oe-expression="x[price_reduce]"><span class="oe_currency_value">1.250,50</span></b></form></div>')
+    if ruta.startswith("/shop"):        # 3 productos en 2 páginas; una página de más repite la última
+        return 200, "".join(tarjeta % (i, i, i) for i in ([1, 2] if ruta in ("/shop", "/shop/page/1") else [3])), {}
+
+
+def digicorp(ruta, q, host):
+    if ruta.endswith("/Categoria"):
+        return 200, {"data": [dict(codigo="04", nombre="REDES")]}, {}
+    if ruta.endswith("/publico"):       # 1.001 productos: obliga a pedir la segunda página
+        ids = [7] if "categoria" in q else range(1001)[int(q["offset"]):int(q["offset"]) + 1000]
+        return 200, [dict(codigoProd=f"A/{i}", nombre="SWITCH*8 PUERTOS   ", marca="M") for i in ids], {}
+
+
+def medida(ruta, q, host):              # tienda de LISTADOS
+    if ruta == "/product.php":
+        return 200, '<a href="product.php?categ=C2">x</a>' + (
+            '<a href="infoProd.php?CodigoProd=RB1" class=""><h3 class="titulos">Router</h3></a><h4>Bs 90.00</h4>' if q.get("categ") else ""), {}
+
+
 with tempfile.TemporaryDirectory() as tmp:
     def correr(nombre, url):
         return scraper.correr(dict(tienda=nombre, pais="XX", moneda="BOB", url=url), Path(tmp), pausa=0)
@@ -111,6 +132,17 @@ with tempfile.TemporaryDirectory() as tmp:
     assert r["plataforma"] == "magento" and e.loc["A", "precio"] == 8 and not e.loc["A", "disponible"], r
     r, e = correr("jsonld", levantar(jsonld)), estado("jsonld")
     assert (r["plataforma"], r["productos"]) == ("generico", 1) and (e.loc["J1", "precio"], e.loc["J1", "moneda"]) == (7.5, "PEN"), r
+
+    r, e = correr("odoo", levantar(odoo)), estado("odoo")
+    assert (r["plataforma"], r["productos"], r["completo"]) == ("odoo", 3, True) and not e.loc["3", "disponible"], r
+    assert (e.loc["3", "precio"], e.loc["3", "sku"], e.loc["3", "nombre"]) == (1250.5, "IP-3", "Cámara 3")
+    url = levantar(medida)
+    scraper.LISTADOS[scraper.nombre_de(url)] = scraper.LISTADOS["infosistel.com"]
+    r, e = correr("medida", url), estado("medida")
+    assert (r["plataforma"], r["productos"], e.loc["RB1", "precio"], e.loc["RB1", "nombre"]) == ("listado", 1, 90, "Router"), r
+    sitio = scraper.Sitio(levantar(digicorp), pausa=0)
+    d = pd.DataFrame(scraper.digicorp(sitio)).set_index("id")
+    assert len(d) == 1001 and d.loc["A/7", "categoria"] == "REDES" and d.loc["A/8", "nombre"] == "SWITCH 8 PUERTOS" and d.loc["A/7", "url"].endswith("A%2F7")
 
     r = correr("robots", levantar(shopify, "User-agent: *\nDisallow: /"))
     assert r["productos"] > 0, r        # robots.txt no limita

@@ -90,8 +90,9 @@ python importaciones.py radar                  # lo que más sube
 python importaciones.py brecha 2025            # países contra Bolivia
 python precios.py                              # historial de precios de cinco cadenas e índice propio
 python catalogo.py                             # catálogo limpio y mismo producto unido entre tiendas
+python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los cuatro libros de Excel, en libros/
+python excel.py                                # los siete libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -101,7 +102,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma cuatro libros en `libros/` en menos de un minuto, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma siete libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -109,12 +110,25 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `2_Precios_mes_a_mes.xlsx` | Hipermaxi, Farmacorp, Multicenter, Fidalga (archivo de Mauricio Foronda) |
 | `3_Importaciones.xlsx` | Por rubro, por producto y mes, por producto y país, por año desde 2004, embarques desde Perú y Paraguay, desde Chile |
 | `4_Empresas.xlsx` | Empresas, Balances, Medicamentos, Registros sanitarios, Equipos homologados, Marcas nuevas, Quién contrata, Comercios por municipio |
+| `5_Digicorp_y_competencia.xlsx` | Competidores, Productos y precios, Por marca, Por categoría, Importación de sus rubros, Mayoristas de tecnología |
+| `6_Marcas.xlsx` | Marcas, Marcas por rubro (con importación estimada), Marca en cada tienda, Por país |
+| `7_Proveedores.xlsx` | Quién le vende a quién, Por empresa boliviana, Por proveedor, Proveedores peruanos, De dónde viene cada rubro, Fuentes probadas |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
 **Tamaño del mercado en línea:** ECDB estima 834 millones de dólares para 2025 ([ficha de Bolivia](https://ecdb.com/resources/sample-data/market/bo/all)). [Leído; es un modelo de ellos y no se pudo comprobar]
 
+**Digicorp:** su catálogo (5.275 productos) se lee de la API pública de su página, sin precio ni stock porque piden cuenta de cliente. [Leído] Esos mismos códigos aparecen con precio en otras tiendas: `dahuabolivia.com` vende el 72% del catálogo y `securitysystemsbolivia.com` el 56%. En total 3.355 productos de Digicorp tienen precio en otra tienda. [Cálculo, `marcas.cruzar`: misma marca y mismo código; 16 de 16 pares revisados a mano estaban bien]
+
+**Marcas (`marcas.py`):** usa la marca que declara la tienda y, si falta, la busca en el nombre (acierta 98% donde se puede comprobar). El país en `marcas_origen.csv` es el de la marca, puesto a mano. [Supuesto] La importación por marca reparte el valor del INE según el peso de la marca en las tiendas; ese peso calza con 75% del reparto de ventas mínimas en 17 tiendas, contra 55% de repartir por igual. [Supuesto medido]
+
+**Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
+
+**Dismac:** 0 productos. Su sitio responde 405 a todo y no se fuerza. No hay catálogo en PDF ni otra página que publique sus precios completos.
+
 ## Tiendas: lectura completa del 26-12-2026
+
+Después se sumaron 14 tiendas de seguridad y tecnología, y se releyeron 12 que estaban cortadas en 500 fichas. El catálogo limpio quedó en 298.255 productos de 305 tiendas. [Leído] `scraper.py` tiene tres recetas nuevas: `odoo` (la tienda en línea de Odoo), `digicorp` y `listado` (páginas a medida). La tabla de abajo es de la primera lectura.
 
 456 tiendas en `tiendas.csv` (21 anteriores y 437 halladas con `descubrir.py`, sin repetir). Primera lectura completa. [Leído]
 

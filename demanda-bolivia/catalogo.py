@@ -80,7 +80,7 @@ def hipermaxi():
 
 def leer():
     archivos = [str(f) for f in DATOS.glob("*/2*T*.parquet") if f.parent.name != "ranking"]
-    d = duckdb.execute("""select split_part(filename, '/', -2) tienda, id, nombre, marca, categoria, ean, url, precio, precio_lista, moneda,
+    d = duckdb.execute("""select split_part(filename, '/', -2) tienda, id, sku, nombre, marca, categoria, ean, url, precio, precio_lista, moneda,
             disponible, stock, evento, momento
         from read_parquet($1, union_by_name=true, filename=true)
         qualify row_number() over (partition by split_part(filename, '/', -2), id order by momento desc) = 1""", [archivos]).df()
@@ -90,6 +90,8 @@ def leer():
     d["nombre"] = d["nombre"].map(reparar)
     d["moneda"] = d["tienda"].map(MONEDA).fillna(d["moneda"])
     d.loc[(d["precio"] <= 0) | d["tienda"].isin(SIN_PRECIO), ["precio", "precio_lista"]] = np.nan
+    relleno = d["precio"].eq(1) & d["precio"].eq(1).groupby(d["tienda"]).transform("mean").gt(.5)      # 'a consultar', escrito como 1
+    d.loc[relleno, ["precio", "precio_lista"]] = np.nan
     d.loc[d["tienda"].isin(CENTAVOS), ["precio", "precio_lista"]] /= 100
     d.loc[d["tienda"].eq("bgamer.pro") & d["disponible"].eq(False).fillna(False), ["precio", "precio_lista"]] = np.nan    # infla lo agotado
     d["bs"] = d["precio"].where(d["moneda"] != "USD", d["precio"] * 11)      # aproximado: solo para descartar uniones absurdas
@@ -120,6 +122,10 @@ def parejas(d, usar_ean=True, umbral=PARECIDO):
     if usar_ean:
         por_igual(d["ean"])
     por_igual(d["nombre"].map(clave))
+    # El código del fabricante o del mayorista, solo si la marca también coincide: cada tienda usa además códigos propios
+    codigo = d["sku"].fillna("").str.upper().str.replace(r"[^A-Z0-9]", "", regex=True)
+    sirve = codigo.str.contains("[A-Z]") & codigo.str.contains(r"\d") & (codigo.str.len() >= 4) & d["marca"].fillna("").ne("")
+    por_igual((d["marca"].map(normal, na_action="ignore") + " " + codigo).where(sirve))
     # Nombres parecidos: solo se comparan los que comparten exactamente los mismos números
     num = d["n"].map(numeros)
     marca = d["nombre"].str.lower().str.extract(MARCA)[0]
@@ -199,10 +205,14 @@ def prueba():
     assert normal("Leche PIL Entera 1 Lt.") == normal("leche pil entera 1L") == "leche pil entera 1l"
     assert reparar("sin az\u00c3\u00bacar") == "sin azúcar" and reparar("SÃO") == "SÃO"
     assert barras("4002667011760") and not barras("4002667011761")
-    d = pd.DataFrame(dict(empresa=["a", "b", "b", "c"], ean=[None] * 4, nombre=["Biogurt PIL con probióticos durazno 1 Lt", "BIOGURT CON PROBIOTICOS PIL DURAZNO 1L", "Biogurt PIL con probióticos durazno 2 L", "Biogurt PIL con probióticos mango 1L"], bs=[10.0, 11, 20, 10]))
+    d = pd.DataFrame(dict(empresa=["a", "b", "b", "c"], ean=[None] * 4, nombre=["Biogurt PIL con probióticos durazno 1 Lt", "BIOGURT CON PROBIOTICOS PIL DURAZNO 1L", "Biogurt PIL con probióticos durazno 2 L", "Biogurt PIL con probióticos mango 1L"], bs=[10.0, 11, 20, 10],
+                          sku=None, marca=None))
     d["n"] = d["nombre"].map(normal)
     assert parejas(d)[["a", "b"]].values.tolist() == [[0, 1]] and normal("Galaxy S20+") != normal("Galaxy S20")
     assert grupos(d, parejas(d)).tolist() == [0, 0, 2, 3]
+    d = pd.DataFrame(dict(empresa=["a", "b", "c"], ean=None, nombre=["Sirena", "Bocina exterior", "Taza"], bs=[1.0, 9, 1], sku=["W-042", "w042", "W042"], marca=["Dimax", "DIMAX", "Otra"]))
+    d["n"] = d["nombre"].map(normal)
+    assert parejas(d)[["a", "b"]].values.tolist() == [[0, 1]]       # el código solo vale con la misma marca
     print("prueba: bien")
 
 

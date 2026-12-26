@@ -84,6 +84,10 @@ RUBROS = [
     ("Café", "0901 210111 210112", r"cafe (?!cinturon|zapato)"),
     ("Aceites comestibles", "1507 1509 1512", r"aceite (?:fino|vegetal|de oliva|de girasol|de soya)"),
     ("Fideos", "1902", r"fideos?|spaghetti|tallarin"),
+    ("Cámaras de seguridad", "852581 852582 852583 852589 852190", r"camara (?:ip|hdcvi|hdtvi|analogic\w*|domo|bullet|bala|pt|ptz|wifi|inalambrica|de seguridad|de vigilancia)|dvr|nvr|xvr"),
+    ("Redes e internet", "851762", r"router|switch (?!hdmi|nintendo|kvm|usb)|access point|punto de acceso|antena (?:sectorial|wifi)|onu|olt|(?:sistema|wifi|router) mesh"),
+    ("Alarmas y detectores", "853110", r"alarma(?! despertador)|sirena (?:de \d+ ?w|\d+ ?w|piezo\w*|inalambrica|exterior|interior|para exterior|con estrobo)|detector de (?:humo|movimiento|incendio)|sensor de movimiento|panel de alarma"),
+    ("UPS, inversores y fuentes", "850440", r"ups|estabilizador|inversor|fuente de (?:poder|alimentacion)"),
 ]
 PAISES = {"Peru": "Perú", "Mexico": "México", "Viet-Nam": "Vietnam", "Japon": "Japón", "Taiwan": "Taiwán", "Panama": "Panamá",
           "Corea (Sur), Republica De": "Corea del Sur", "Belgica": "Bélgica", "Turquia": "Turquía"}
@@ -201,7 +205,7 @@ def pasado(d):
 def diferencias(d):
     """Cuánto más caro está el mismo producto en la tienda más cara que en la más barata, por rubro.
     Solo lo disponible y con precio en bolivianos. Farmacorp y Amarket cuentan como una: sus catálogos y precios son casi idénticos."""
-    x = d[d["precio"].notna() & (d["moneda"] != "USD") & d["disponible"].ne(False)]
+    x = d[d["precio"].notna() & (d["moneda"] != "USD") & d["disponible"].ne(False).fillna(True)]
     x = x.assign(e=x["empresa"].replace("amarket.com.bo", "farmacorp"))
     x = x.groupby(["grupo", "e"]).agg(p=("precio", "median"), r=("rubro", "first")).reset_index()
     g = x.groupby("grupo").agg(n=("e", "size"), a=("p", "min"), b=("p", "max"), r=("r", "first"))

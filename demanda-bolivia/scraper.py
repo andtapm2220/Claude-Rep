@@ -1,6 +1,7 @@
 """Scraper general de tiendas en línea, para cualquier país.
 
-Reconoce la plataforma (Shopify, VTEX, WooCommerce, Magento) y usa su API pública.
+Reconoce la plataforma (Shopify, VTEX, WooCommerce, Magento) y usa su API pública. Odoo y las
+tiendas a medida de LISTADOS se leen por sus listados.
 Si no reconoce ninguna, saca las fichas del sitemap (o siguiendo enlaces) y lee cada
 producto de JSON-LD, metadatos, microdatos o el precio visible.
 
@@ -27,7 +28,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import quote, unquote, urlencode, urljoin, urlsplit
 
 import duckdb
 import pandas as pd
@@ -230,6 +231,95 @@ def magento(s):
         pagina += 1
 
 
+def digicorp(s):
+    """Catálogo público del mayorista. El precio y el stock piden cuenta de cliente: quedan vacíos."""
+    ruta, fijos = "/api_neweb/api/Producto/publico", dict(conStock="false", conDescuento="false", porRelevancia="false")
+
+    def lista(**filtro):
+        desde = 0
+        while True:
+            d, _ = s.json(ruta, limit=1000, offset=desde, **fijos, **filtro)
+            if d is None:
+                s.completo = False
+                return
+            yield from d
+            if len(d) < 1000:
+                return
+            desde += 1000
+
+    arbol, _ = s.json("/api_neweb/api/Categoria")
+    categoria = {p["codigoProd"]: c["nombre"] for c in (arbol or {}).get("data", []) for p in lista(categoria=c["codigo"])}
+    for p in lista():
+        cod = p["codigoProd"].strip()
+        yield dict(id=cod, sku=cod, nombre=re.sub(r"[\s*]+", " ", p["nombre"]).strip(' "'), marca=p.get("marca"),
+                   categoria=categoria.get(p["codigoProd"]), url="https://digicorp.com.bo/producto/" + quote(cod, safe=""))
+
+
+def odoo(s):
+    """Listado /shop de Odoo: unos 20 productos por solicitud, en vez de una ficha por vez."""
+    pagina, vistos = 1, set()
+    while True:
+        r = s.get(f"/shop/page/{pagina}")
+        nuevos = 0
+        for t in re.split(r'(?=<(?:form|div)\b[^>]*\b(?:oe_product_cart|tp-product-item)[\s"])', r.text if r.ok else "")[1:]:
+            enlace = re.search(r'href="(?:/[a-z]{2}(?:_[A-Z]{2})?)?(/shop/(?!cart|category)[^"?#]*?-?(\d+))["?#]', t)
+            nombre = (re.search(r'(?:o_wsale_products_item_title|itemprop="name").*?>\s*([^<>\s][^<]*)<', t, re.S)
+                      or re.search(r'<form[^>]*aria-label="([^"]+)"', t))
+            if not enlace or not nombre or enlace[2] in vistos:
+                continue
+            vistos.add(enlace[2])
+            nuevos += 1
+            precio, lista = (re.search(k + r'.{0,60}?oe_currency_value">\s*([\d.,]+)', t, re.S) for k in ("price_reduce", "base_price"))
+            campo = {k: re.search(k + r'[^<]*</span>\s*<span[^>]*>\s*([^<]*?)\s*<', t) for k in ("Marca", "SKU", "Stock")}
+            campo = {k: html.unescape(m[1]) if m else None for k, m in campo.items()}
+            yield dict(id=enlace[2], sku=campo["SKU"], nombre=html.unescape(nombre[1]).strip(), marca=campo["Marca"],
+                       url=s.base + enlace[1], precio=precio and importe(precio[1]) or None, precio_lista=lista and importe(lista[1]) or None,
+                       disponible=None if campo["Stock"] is None else not re.search("agotado|sin stock", campo["Stock"], re.I))
+        if not nuevos:          # Odoo repite la última página cuando se pide una de más
+            s.completo = r.ok
+            return
+        pagina += 1
+
+
+# Tiendas hechas a medida: por dónde empezar, qué enlaces seguir y cómo es la tarjeta de cada producto en el listado.
+LISTADOS = {
+    "securitysystemsbolivia.com": ("/", r'href="(/categoria/[^"]+)"',
+        r'href="(?P<url>/producto/[^"]+)"(?:(?!<article).)*?tarjeta__marca">(?P<marca>[^<]*)<(?:(?!<article).)*?'
+        r'&quot;sku&quot;:&quot;(?P<id>.*?)&quot;.*?&quot;nombre&quot;:&quot;(?P<nombre>.*?)&quot;,&quot;precio&quot;:(?P<precio>[\d.]+)'
+        r'(?:(?!<article).)*?&quot;maximo&quot;:(?P<tope>\d+)'),
+    "infosistel.com": ("/product.php", r'href="(product\.php\?categ=[^"]+)"',
+        r'href="(?P<url>infoProd\.php\?CodigoProd=(?P<id>[^"]+))"[^>]*>\s*<h3 class="titulos">(?P<nombre>[^<]+)</h3>\s*</a>\s*<h4>Bs\s*(?P<precio>[\d.,]+)'),
+    "compucenter.store": ("/", r'href="(/category/[^"]+)"',
+        r'<a href="(?P<url>/product/(?P<id>[^"]+))"(?:(?!</article).)*?<img[^>]*alt="(?P<nombre>[^"]+)"(?:(?!</article).)*?>Bs</span><span>(?P<precio>[\d.,]+)<'),
+    "sisegusa.com.bo": ("/", r'href="(/Catalogo/Productos/Categoria/[^"]+)"',
+        r'href="(?P<url>/Catalogo/DetalleProducto/(?P<id>[^"]+?)/)"\s*>\s*<img(?:(?!DetalleProducto).)*?product_price">(?P<precio>[^<]*)<'
+        r'(?:(?!product_item).)*?product_name.*?product_name[^>]*>\s*<div>(?P<nombre>[^<]+)<'),
+    "cardozobolivia.com": ("/productos.html", r'href="(productos_[^"]+\.html)"',
+        r'C[^\s<]{1,9}DIGO:\s*(?P<id>[^<]+?)\s*<(?:(?!DIGO:).)*?MARCA:\s*(?P<marca>[^<]+?)\s*</p>\s*<p>\s*(?P<nombre>[^<]+?)\s*<(?:(?!DIGO:).)*?Bs\.?\s*(?P<precio>[\d.,]+)'),
+}
+
+
+def listado(s):
+    inicio, seguir, tarjeta = LISTADOS[nombre_de(s.base)]
+    pendientes, vistas = [s.base + inicio], set()
+    while pendientes:
+        u = pendientes.pop()
+        vistas.add(u)
+        r = s.get(u)
+        if not r.ok:
+            s.completo = False
+            continue
+        for h in re.findall(seguir, r.text):
+            v = urljoin(u, html.unescape(h))
+            if v not in vistas and v not in pendientes:
+                pendientes.append(v)
+        for m in re.finditer(tarjeta, r.text, re.S):
+            f = {k: html.unescape(html.unescape(v)).strip() for k, v in m.groupdict().items()}
+            tope = numero(f.pop("tope", None))
+            yield {**f, "sku": unquote(f["id"]), "id": unquote(f["id"]), "url": urljoin(u, f.get("url") or u), "precio": importe(f["precio"]) or None,
+                   "stock": tope if tope and tope < 100 else None}      # el tope del carrito es el stock, salvo el 100 parejo
+
+
 def productos_jsonld(texto):
     """Objetos schema.org/Product incrustados en una página."""
     for bloque in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', texto, re.S | re.I):
@@ -400,6 +490,10 @@ RECETAS = {
 def detectar(s):
     """Prueba cada API. Devuelve (plataforma, receta, motivos de las que no están permitidas)."""
     motivos = []
+    if "apidigicorp" in s.base:
+        return "digicorp", digicorp, motivos
+    if nombre_de(s.base) in LISTADOS:
+        return "listado", listado, motivos
     for nombre, (receta, ruta, params, prueba) in RECETAS.items():
         try:
             d, _ = s.json(ruta, **params)
@@ -409,6 +503,12 @@ def detectar(s):
             if "antibots" in str(e):        # rechaza a todo programa: no se prueba nada más
                 raise
             motivos.append(f"{nombre}: {e}")
+    try:
+        if re.search(r"\b(?:oe_product_cart|tp-product-item)\b", s.get("/shop").text):
+            return "odoo", odoo, motivos
+    except (Bloqueado, requests.RequestException) as e:
+        if "antibots" in str(e):
+            raise
     return "generico", generico, motivos
 
 
@@ -513,7 +613,7 @@ def clasificar(lista, pais="", moneda="", archivo=AQUI / "tiendas.csv", datos=AQ
         d = pd.DataFrame(hilos.map(uno, urls.items()))
     datos.mkdir(exist_ok=True)
     d.to_csv(datos / "clasificacion.csv", index=False)
-    nuevas = d[d["plataforma"].isin([*RECETAS, "generico"]) & ~d["sitio"].isin(conocidas)]
+    nuevas = d[d["plataforma"].isin([*RECETAS, "odoo", "listado", "generico"]) & ~d["sitio"].isin(conocidas)]
     with open(archivo, "a", encoding="utf-8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([n, pais, moneda, u, ""] for n, u in zip(nuevas["sitio"], nuevas["url"]))
     print(d["plataforma"].value_counts().to_string())
