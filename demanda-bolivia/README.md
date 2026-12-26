@@ -77,6 +77,13 @@ python scraper.py https://cualquier-tienda     # una tienda de cualquier país
 python scraper.py clasificar lista.txt BO BOB  # revisa cientos de sitios de una vez
 python descubrir.py buscar bo 12               # encuentra las tiendas de un país (bo, py, cl, pe...)
 python descubrir.py historia bo 12             # sus precios de meses pasados
+python ine.py bajar                            # todo lo que el INE enlaza en su web
+python ine.py buscar cemento                   # cuadros del INE que hablan de algo
+python universo.py                             # comercios por municipio, con rango
+python redes.py mapa                           # negocios en Facebook, Instagram y TikTok
+python registros.py                            # equipos homologados (ATT) y medicamentos (AGEMED)
+python empresas.py                             # SEPREC, marcas (SENAPI), ASFI, dólar e inflación
+python senales.py                              # empleo, ZOFRI y puertos
 python importaciones.py bajar                  # INE y Aduana de Chile
 python importaciones.py ficha 851713           # todo sobre un producto importado
 python importaciones.py radar                  # lo que más sube
@@ -156,6 +163,66 @@ En 2025 el mayor declarante fue Hong Kong, que reexporta: parte puede estar cont
 China declara la mitad de lo que Bolivia recibe como chino. Una explicación posible es que parte se registre con destino a Chile o Perú. [Supuesto] Por eso no se puede seguir a China solo con lo que declara China.
 
 **Salidas de Chile a Bolivia, enero a noviembre, millones de dólares FOB, sin tránsito:** 431,0 en 2024, 320,4 en 2025 y 516,6 en 2026.
+
+## Universo de comercios
+
+`universo.py` une los lugares de Overture Maps (diciembre de 2026) con el Censo 2024 por manzano.
+
+| Medida | Cifra | Tipo |
+|---|---|---|
+| Comercios visibles en Overture | 18.650 | [Leído] |
+| Ocupados en comercio y reparación de vehículos, Censo 2024 | 894.829 | [Leído] |
+| Empresas de comercio registradas, SEPREC, noviembre de 2025 | 137.267 de 398.131 | [Leído] |
+| Negocios de comercio en el país | 510 mil, entre 291 mil y 769 mil | [Cálculo con supuestos] |
+
+- El supuesto que más pesa es cuánta gente trabaja en cada negocio: 1,7 en el centro, de 2,5 a 1,3 en los extremos. Solo ese mueve el total de 347 a 668 mil.
+- El rango junta todos los supuestos bajos o todos los altos. No es un margen de error estadístico.
+- Para calibrarlo hace falta contar negocios en la calle: unos 60 manzanos de piloto.
+- `dominios_overture.csv` trae 1.681 sitios web de comercios que no estaban en la lista. [Sin verificar]
+
+## Redes sociales
+
+| Red | Qué hay | Cómo |
+|---|---|---|
+| Facebook | 18.045 páginas de comercios, por ciudad y rubro [Leído de Overture] | `redes.py mapa` |
+| TikTok e Instagram | 259 y 245 cuentas de comercios. Faltan muchas: Overture casi no las recoge | `redes.py mapa` |
+| Meta | Cuántas cuentas muestran interés por un producto, por departamento | `publicos_meta.csv`, `redes.py interes` |
+| Instagram | Seguidores, publicaciones y precio que publica cada competidor | `redes.py instagram`, con la conexión oficial. Falta tu token; no se probó con cuentas reales |
+
+**Interés en Meta, 26-12-2026, de 18 a 65 años.** Rangos leídos de Meta; porcentaje sobre todas las cuentas del lugar [Cálculo]
+
+| Lugar | Smartphones | Auriculares |
+|---|---|---|
+| Bolivia | 2,7 a 3,2 millones (34%) | 334 a 393 mil (4,2%) |
+| Santa Cruz | 0,96 a 1,1 millones (34%) | 151 a 178 mil (5,4%) |
+| La Paz | 0,91 a 1,1 millones (33%) | 90 a 106 mil (3,2%) |
+| Cochabamba | 0,62 a 0,73 millones (33%) | 74 a 87 mil (3,9%) |
+
+Son cuentas, no personas ni ventas: una persona puede tener varias.
+
+No se extraen Marketplace, grupos, perfiles ni videos de TikTok: sus reglas lo prohíben y hay datos personales.
+
+## Registros, empresas y señales
+
+| Fuente | Qué trae [Leído] | Estado |
+|---|---|---|
+| ATT | 8.798 equipos homologados: marca, modelo, vencimiento | Conectada. El solicitante solo está en PDF escaneados |
+| SENAPI | 1.739 solicitudes de marca de octubre y noviembre de 2026; 188 empresas bolivianas | Conectada, dos gacetas |
+| ASFI | Balances y resultados de 60 emisores, marzo y junio de 2026 | Conectada |
+| SEPREC | Empresas por departamento, rubro y tipo, hasta noviembre de 2025 | Conectada |
+| Dólar e inflación | Dólar paralelo y oficial diarios; inflación a noviembre de 2026 | Copia de mauforonda |
+| Trabajito | 401 de 789 anuncios de empleo | Conectada, parcial |
+| Puertos (ASP-B) | Toneladas por puerto, de 2023 a junio de 2026. Sin Iquique | Conectada |
+| SICOES | Procesos sin ganador ni monto; contratos resueltos con proveedor y monto | **En pausa.** Su `robots.txt` responde 403. Quién gana pide captcha: no se pasa |
+| Trabajópolis | | No: sus términos lo prohíben sin permiso escrito |
+| Google Trends | | No por programa: su `robots.txt` lo prohíbe. A mano, con descarga CSV |
+| SENASAG, Bolsa | | Bloquean o cortan la conexión |
+
+## INE
+
+`ine.py` lee los enlaces de descarga de las páginas del INE y del Censo, baja cada archivo una vez y convierte los Excel en una tabla donde se puede buscar.
+
+**Excepción autorizada:** los archivos están en `nube` y `nimbus.ine.gob.bo`, cuyo `robots.txt` pide no usar programas. Fernando autorizó el 26-12-2026 bajar solo lo que el INE enlaza en su web, con pausas.
 
 ## Cómo llegar a 400 sitios
 
