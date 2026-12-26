@@ -68,7 +68,7 @@ const bs=n=>'Bs '+(n<100&&n%1?n.toFixed(2).replace('.',','):mil(n));
 const usd=n=>n>=1e6?'USD '+(n/1e6).toFixed(1).replace('.',',')+' millones':n>=1e4?'USD '+mil(n/1e3)+' mil':'USD '+mil(n);
 const MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' '),mes=s=>MES[s.slice(5,7)-1]+' '+s.slice(0,4),dia=s=>+s.slice(8,10)+' '+mes(s);
 const sin=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const PARTES=160,PARTES_E=24,num36=k=>[...k].reduce((a,c)=>a*36+parseInt(c,36),0);
+const PARTES=60,PARTES_E=8,num36=k=>[...k].reduce((a,c)=>a*36+parseInt(c,36),0);
 const caja={},trae=u=>caja[u]??=fetch('datos/'+u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()}).catch(e=>{delete caja[u];throw e});
 let G,T,P=[],E=[],cargado=0,ver='p',orden='señal',cuantos=40,vez=0;
 const url=u=>/^https?:\/\//.test(u)?u:'',tienda=i=>T[i]?.[0]||'';

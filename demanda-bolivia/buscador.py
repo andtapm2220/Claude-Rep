@@ -20,7 +20,7 @@ import pandas as pd
 from catalogo import DATOS, normal
 
 WEB = Path(__file__).parent / "web" / "datos"
-PARTES, PARTES_E = 160, 24
+PARTES, PARTES_E = 60, 8
 # Elegidos a mano: básicos de Hipermaxi con precio todos los meses
 BASICOS = {"215422": "Arroz Caisy, 5 kg", "358970": "Leche en polvo Pil, 760 g", "672013": "Leche Pil en caja, 1 l", "304352": "Harina Princesa, 1 kg",
            "76015": "Pollo entero Sofía, kg", "5087": "Papa harinosa, 1 kg", "174670": "Azúcar Unagro, 1 kg", "341561": "Huevos Aranjuez, 18"}
