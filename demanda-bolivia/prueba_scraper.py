@@ -149,4 +149,14 @@ for pagina, esperado in {
     leido = [p["precio"] for p in scraper.productos_html(pagina, "http://x/p")]
     assert leido == ([esperado] if esperado else []), (pagina, leido)
 
+# Lista de dominios: clave del índice, excluidos y confirmación de que una tienda es boliviana (sin red).
+import descubrir
+assert descubrir.al_reves("tienda.com.bo") == b"bo,com,tienda"
+assert descubrir.excluido("www.dismac.com.bo") and not descubrir.excluido("midismac.com.bo")
+for texto, moneda, esperado in [
+        ("", "BOB", "si"), ('<a href="https://wa.me/59170000000">', "USD", "si"), ("Av. X, Cochabamba", "", "si"),
+        ('<span class="price">Bs 120</span>', None, "si"), ('<option>Bolivia (+591)</option> La Paz, Mexico', "USD", "no"),
+        ("Cochabamba", "ARS", "otra moneda")]:
+    assert descubrir.es_boliviana([(texto, [dict(precio=1, moneda=moneda)])]) == esperado, (texto, moneda)
+
 print("OK: 5 recetas, lectura de fichas, clasificación en lote, cambios, bajas, reapariciones, robots.txt y 403")

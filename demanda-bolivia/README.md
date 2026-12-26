@@ -59,7 +59,6 @@ Lista más completa: `lorien/awesome-web-scraping`. Ejemplo de otro país: `badl
 |---|---|
 | INE, base de importaciones | Un archivo por año, de 1992 a octubre de 2026, sin registro. [Página](https://www.ine.gob.bo/index.php/estadisticas-economicas/comercio-exterior/importaciones-bases-de-datos/) |
 | UN Comtrade | Funciona gratis y sin registro, anual y mensual. Limita consultas seguidas: hay que hacer pausas |
-| Common Crawl | No respondió en dos intentos |
 | Hipermaxi directo | Redirige a `www.hipermaxi.com`, sin permiso de red. No urge: mauforonda ya lo baja a diario |
 
 **Primera brecha espejo: celulares (HS 851713), 2024**
@@ -76,6 +75,7 @@ python scraper.py                              # todas las tiendas de tiendas.cs
 python scraper.py https://cualquier-tienda     # una tienda de cualquier país
 python scraper.py clasificar lista.txt BO BOB  # revisa cientos de sitios de una vez
 python descubrir.py buscar bo 12               # encuentra las tiendas de un país (bo, py, cl, pe...)
+python descubrir.py lista dominios_overture.csv # tiendas .com de una lista de comercios
 python descubrir.py historia bo 12             # sus precios de meses pasados
 python ine.py bajar                            # todo lo que el INE enlaza en su web
 python ine.py buscar cemento                   # cuadros del INE que hablan de algo
@@ -237,7 +237,11 @@ No se extraen Marketplace, grupos, perfiles ni videos de TikTok: sus reglas lo p
 
 La lista está en `tiendas_bo.csv`. Es automática y trae algunos falsos positivos, como un posgrado que vende por WooCommerce. [Sin depurar]
 
-**Qué no ve:** tiendas con dominio `.com` (Farmacorp, Fidalga, Multicenter) y las que solo venden por redes.
+**Tiendas con `.com`:** `descubrir.py lista dominios_overture.csv` revisó 1.680 sitios de comercios, siempre en las copias. De 537 con páginas archivadas, 148 parecen tienda y 120 dan señal de ser bolivianas (81 con precio). Están en `tiendas_com.csv`.
+
+**Total: 453 posibles tiendas**, 277 con precio legible. [Cálculo, sin depurar] "Boliviana" quiere decir precio en bolivianos, teléfono +591 o ciudad de Bolivia en la página. Se escapan algunas, como Farmacorp.
+
+**Qué no ve:** las que solo venden por redes y las que no están en Overture ni usan `.bo`.
 
 **Historia de precios:** de las mismas copias salen 4.532 precios de 1.803 productos en 196 tiendas, de enero a diciembre de 2026.
 De los 907 productos con precio antes de junio y desde octubre, 137 subieron, 118 bajaron y 652 no cambiaron. [Cálculo] Que no cambien también puede significar que la tienda no actualiza su web.
@@ -290,7 +294,7 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 
 - Decidir dónde corre a diario. Sin eso no se acumula histórico.
 - Leer los términos de uso de cada tienda; hasta ahora solo se respeta robots.txt.
-- Depurar `tiendas_bo.csv` y sumar las tiendas con dominio `.com`.
+- Depurar `tiendas_bo.csv` y `tiendas_com.csv`.
 - Abrir las bases de SUNAT desde una computadora.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.
 - Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Ya se sumaron Tecnogamer, Crazystore, Compraderas y Fulltec.
