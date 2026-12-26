@@ -6,6 +6,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import pandas as pd
+
 import scraper
 
 
@@ -125,14 +127,14 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr("antibots", levantar(lambda ruta, q, host: (200, "ok", {}) if ruta == "/captcha" else (302, "", {"Location": "/captcha"})))
     assert r["productos"] == 0 and "antibots" in r["nota"] and r["solicitudes"] == 2, r
 
-    # Clasificación en lote: solo las que tienen API pasan a la lista de tiendas, sin repetir.
+    # Clasificación en lote: las que responden pasan a la lista de tiendas, sin repetir.
     lista, tiendas = Path(tmp) / "lista.txt", Path(tmp) / "tiendas.csv"
-    tiendas.write_text("tienda,pais,moneda,url\n")
+    tiendas.write_text("tienda,pais,moneda,url,cada_horas\n")
     lista.write_text("\n".join([levantar(shopify), levantar(vtex), levantar(jsonld), "http://127.0.0.1:1", "# comentario"]))
     for _ in range(2):
         d = scraper.clasificar(lista, "XX", "BOB", tiendas, Path(tmp), pausa=0)
         assert sorted(d["plataforma"]) == ["error", "generico", "shopify", "vtex"], d
-        assert len(tiendas.read_text().splitlines()) == 3
+        assert len(tiendas.read_text().splitlines()) == 4
 
 # Lectura de una ficha sin API ni JSON-LD, y precios escritos de distintas formas.
 for escrito, esperado in {"Bs 1.234,50": 1234.5, "1,234.50": 1234.5, "89": 89, "2.900": 2900, "Bs. 7,5": 7.5, "Consultar": None}.items():
@@ -159,4 +161,13 @@ for texto, moneda, esperado in [
         ("Cochabamba", "ARS", "otra moneda")]:
     assert descubrir.es_boliviana([(texto, [dict(precio=1, moneda=moneda)])]) == esperado, (texto, moneda)
 
+woo_p = dict(type="simple", is_in_stock=True, add_to_cart=dict(maximum=14))
+assert scraper.stock_woo(woo_p) == 14 and scraper.stock_woo({**woo_p, "add_to_cart": dict(maximum=9999)}) is None
+assert scraper.stock_woo({**woo_p, "sold_individually": True}) is None and scraper.stock_woo({**woo_p, "low_stock_remaining": 2}) == 2
+with tempfile.TemporaryDirectory() as t:
+    b = Path(t) / "corridas.csv"
+    b.write_text("momento,tienda,productos\n2026-01-01 00:00:00,a,5\n2026-01-01 20:00:00,b,5\n" + "".join(f"2026-01-0{i} 00:00:00,c,0\n" for i in (1, 2, 3)))
+    ts = {k: dict(tienda=k, cada_horas="") for k in "abcd"}
+    assert [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-02 01:00"))] == ["a", "d"]
+    assert "c" not in [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-05 01:00"))]      # vacía 3 veces: espera
 print("OK: 5 recetas, lectura de fichas, clasificación en lote, cambios, bajas, reapariciones, robots.txt y 403")

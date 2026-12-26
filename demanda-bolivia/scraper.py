@@ -4,13 +4,14 @@ Reconoce la plataforma (Shopify, VTEX, WooCommerce, Magento) y usa su API públi
 Si no reconoce ninguna, saca las fichas del sitemap (o siguiendo enlaces) y lee cada
 producto de JSON-LD, metadatos, microdatos o el precio visible.
 
-  python scraper.py                      todas las tiendas de tiendas.csv
+  python scraper.py                      las tiendas a las que ya les toca, según la columna cada_horas de tiendas.csv
+  python scraper.py todas                todas, les toque o no
   python scraper.py farmacorp dismac     solo esas
   python scraper.py https://una-tienda   una tienda cualquiera, sin agregarla al CSV
   python scraper.py clasificar lista.txt [PAIS MONEDA]
                                          revisa cientos de sitios (uno por línea), anota la plataforma
                                          de cada uno en datos/clasificacion.csv y suma a tiendas.csv
-                                         los que tienen API reconocida
+                                         los que respondieron
 
 Guarda en datos/TIENDA/ solo lo que cambió (precio, stock, altas y bajas) y anota
 cada corrida en datos/corridas.csv. Hace pausas y, si el sitio
@@ -24,7 +25,7 @@ import json
 import re
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import urlencode, urljoin, urlsplit
 
@@ -38,6 +39,8 @@ AGENTE = "Mozilla/5.0 (compatible; catalogo-precios/1.0)"
 PAUSA = 1.0            # segundos entre solicitudes a un mismo sitio
 MAX_FICHAS = 500       # tope de páginas en la receta genérica (una solicitud por producto)
 MAX_MINUTOS = 10       # tope de tiempo de la receta genérica por tienda; conserva lo ya leído
+CADA_HORAS = 24        # frecuencia de una tienda si tiendas.csv no dice otra
+TIENDAS_A_LA_VEZ = 32  # en paralelo entre tiendas; dentro de cada una, una solicitud por vez
 MAX_LISTADOS = 60      # tope de páginas de categorías cuando no hay sitemap
 MINIMO_BAJAS = 0.7     # con menos de esta parte del catálogo anterior no se anotan bajas
 COLUMNAS = ["id", "sku", "ean", "nombre", "marca", "categoria", "url",
@@ -167,6 +170,16 @@ def vtex(s):
                 break
 
 
+def stock_woo(p):
+    """Unidades disponibles: el aviso de "quedan N" o el tope del carrito, que es el stock si la tienda lo controla."""
+    if p.get("low_stock_remaining") is not None:
+        return numero(p["low_stock_remaining"])
+    tope = (p.get("add_to_cart") or {}).get("maximum")
+    if not p.get("is_in_stock") or p.get("sold_individually") or p.get("type") != "simple" or not tope or tope >= 9999:
+        return None          # 9999 es "sin control de inventario"
+    return numero(tope)
+
+
 def woocommerce(s):
     pagina = paginas = 1
     tam = 100
@@ -188,7 +201,7 @@ def woocommerce(s):
                        categoria=html.unescape(", ".join(c["name"] for c in p.get("categories") or [])),
                        url=p.get("permalink"), precio=precio and precio / div, precio_lista=lista and lista / div,
                        moneda=pr.get("currency_code"), disponible=p.get("is_in_stock"),
-                       stock=numero(p.get("low_stock_remaining")))
+                       stock=stock_woo(p))
         pagina += 1
 
 
@@ -486,12 +499,28 @@ def clasificar(lista, pais="", moneda="", archivo=AQUI / "tiendas.csv", datos=AQ
         d = pd.DataFrame(hilos.map(uno, urls.items()))
     datos.mkdir(exist_ok=True)
     d.to_csv(datos / "clasificacion.csv", index=False)
-    nuevas = d[d["plataforma"].isin(RECETAS) & ~d["sitio"].isin(conocidas)]
+    nuevas = d[d["plataforma"].isin([*RECETAS, "generico"]) & ~d["sitio"].isin(conocidas)]
     with open(archivo, "a", encoding="utf-8", newline="") as f:
-        csv.writer(f, lineterminator="\n").writerows([n, pais, moneda, u] for n, u in zip(nuevas["sitio"], nuevas["url"]))
+        csv.writer(f, lineterminator="\n").writerows([n, pais, moneda, u, CADA_HORAS] for n, u in zip(nuevas["sitio"], nuevas["url"]))
     print(d["plataforma"].value_counts().to_string())
     print(f"{len(nuevas)} tiendas nuevas en {archivo.name}. Detalle en {datos.name}/clasificacion.csv")
     return d
+
+
+def les_toca(tiendas, bitacora, ahora):
+    """Tiendas cuya última corrida ya cumplió su frecuencia. Si las tres últimas no dieron nada, se espera 7 veces más."""
+    if not bitacora.exists():
+        return list(tiendas.values())
+    b = pd.read_csv(bitacora, parse_dates=["momento"]).sort_values("momento")
+    ultima = b.groupby("tienda")["momento"].max()
+    vacia = b.groupby("tienda")["productos"].agg(lambda p: len(p) >= 3 and not p.tail(3).any())
+
+    def toca(t):
+        if t["tienda"] not in ultima:
+            return True
+        horas = float(t.get("cada_horas") or CADA_HORAS) * (7 if vacia[t["tienda"]] else 1)
+        return ahora - ultima[t["tienda"]] >= pd.Timedelta(hours=horas - 0.5)      # media hora de holgura
+    return [t for t in tiendas.values() if toca(t)]
 
 
 def main(args):
@@ -500,21 +529,32 @@ def main(args):
         return
     with open(AQUI / "tiendas.csv", encoding="utf-8") as f:
         tiendas = {t["tienda"]: t for t in csv.DictReader(f)}
-    elegidas = []
-    for a in args or tiendas:
+    datos = AQUI / "datos"
+    datos.mkdir(exist_ok=True)
+    bitacora = datos / "corridas.csv"
+    ahora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    elegidas = [] if args and args != ["todas"] else list(tiendas.values()) if args else les_toca(tiendas, bitacora, ahora)
+    if not args and not elegidas:
+        print("A ninguna tienda le toca todavía")
+        return
+    for a in args if args != ["todas"] else []:
         if a.startswith("http"):
             elegidas.append(dict(tienda=nombre_de(a), pais="", moneda="", url=a))
         elif a in tiendas:
             elegidas.append(tiendas[a])
         else:
             sys.exit(f"No conozco la tienda '{a}'. Opciones: {', '.join(tiendas)}")
-    datos = AQUI / "datos"
-    datos.mkdir(exist_ok=True)
-    with ThreadPoolExecutor(8) as hilos:     # en paralelo entre tiendas, nunca dentro de una misma
-        corridas = pd.DataFrame(hilos.map(correr, elegidas))
-    bitacora = datos / "corridas.csv"
-    corridas.to_csv(bitacora, mode="a", header=not bitacora.exists(), index=False)
-    print(corridas.drop(columns=["momento", "pais"]).to_string(index=False))
+    filas = []
+    with ThreadPoolExecutor(TIENDAS_A_LA_VEZ) as hilos:     # en paralelo entre tiendas, nunca dentro de una misma
+        for hecha in as_completed([hilos.submit(correr, t) for t in elegidas]):
+            r = hecha.result()
+            filas.append(r)
+            pd.DataFrame([r]).to_csv(bitacora, mode="a", header=not bitacora.exists(), index=False)   # si se corta, no se pierde
+            print(f"{len(filas)}/{len(elegidas)} {r['tienda']}: {r['productos']} productos, {r['con_stock']} con stock, "
+                  f"{r['cambio']} cambios, {r['segundos']} s. {r['nota'][:90]}", flush=True)
+    corridas = pd.DataFrame(filas)
+    print(f"{(corridas['productos'] > 0).sum()} de {len(corridas)} tiendas con productos; {corridas['productos'].sum()} productos, "
+          f"{corridas['con_stock'].sum()} con stock")
     if not corridas["productos"].any():
         sys.exit("Ninguna tienda entregó productos")
 
