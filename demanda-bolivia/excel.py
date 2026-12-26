@@ -681,7 +681,7 @@ def transportadoras():
         [("Departamento", 16, "", "L"), ("Servicio", 12, "", "L"), *[(x, 11, "n", "L") for x in anios]], filas, 2)
     leido = pd.to_datetime(s["leido"].max())
     L.cerrar("Transporte y encomiendas en Bolivia", [
-        f"{len(s):,} salidas de {s['empresa'].nunique()} empresas, leídas el {leido:%d-%m-%Y} en Tickets Bolivia y en la página de Trans Copacabana S.A. No están todas las flotas ni todas sus salidas.".replace(",", ".", 1),
+        f"{len(s)} salidas de {s['empresa'].nunique()} empresas, leídas el {leido:%d-%m-%Y} en Tickets Bolivia y en la página de Trans Copacabana S.A. No están todas las flotas ni todas sus salidas.",
         f"Es una muestra: desde La Paz hay {(s['origen'] == 'La Paz').sum()} salidas y su terminal despacha entre 350 y 400 buses en un día normal. Pesan más las rutas turísticas. 25 páginas de rutas dieron error.",
         "Algunas flotas están escritas de dos formas (Trans Emperador, Línea Emperador); no las unimos.",
         "Ninguna empresa publica cuántas encomiendas lleva, qué contienen ni sus tarifas por kilo.",
