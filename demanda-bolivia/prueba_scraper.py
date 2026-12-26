@@ -115,6 +115,12 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr("prohibido", levantar(lambda *a: (403, "no", {})))
     assert r["productos"] == 0 and "403" in r["nota"], r
 
+    # Sin sitemap: llega a las fichas por los enlaces de la portada, aunque la ruta adivinada dé 403.
+    paginas = {"/": '<a href="/3-vasos">Vasos</a>', "/3-vasos": '<a href="/menu/9-vaso.html">Vaso</a>',
+               "/menu/9-vaso.html": '<h1>Vaso</h1><meta property="product:price:amount" content="12.5">'}
+    r = correr("enlaces", levantar(lambda ruta, q, host: (403, "", {}) if "sitemap" in ruta else (200, paginas[ruta], {}) if ruta in paginas else None))
+    assert (r["plataforma"], r["productos"], r["completo"]) == ("generico", 1, True), r
+
     # Un sitio que redirige a una verificación antibots se deja en la primera respuesta.
     r = correr("antibots", levantar(lambda ruta, q, host: (200, "ok", {}) if ruta == "/captcha" else (302, "", {"Location": "/captcha"})))
     assert r["productos"] == 0 and "antibots" in r["nota"] and r["solicitudes"] == 2, r

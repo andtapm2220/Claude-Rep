@@ -37,6 +37,7 @@ AQUI = Path(__file__).parent
 AGENTE = "Mozilla/5.0 (compatible; catalogo-precios/1.0)"
 PAUSA = 1.0            # segundos entre solicitudes a un mismo sitio
 MAX_FICHAS = 500       # tope de páginas en la receta genérica (una solicitud por producto)
+MAX_MINUTOS = 10       # tope de tiempo de la receta genérica por tienda; conserva lo ya leído
 MAX_LISTADOS = 60      # tope de páginas de categorías cuando no hay sitemap
 MINIMO_BAJAS = 0.7     # con menos de esta parte del catálogo anterior no se anotan bajas
 COLUMNAS = ["id", "sku", "ean", "nombre", "marca", "categoria", "url",
@@ -312,11 +313,16 @@ def fichas_por_sitemap(s):
     pendientes = list(s.robots.sitemaps) or [s.base + r for r in ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")]
     vistos, fichas = set(), []
     while pendientes and len(vistos) < 50:
-        mapa = pendientes.pop(0)
+        mapa = re.sub(r"^https?://" + re.escape(urlsplit(s.base).netloc), s.base, pendientes.pop(0))   # http o https, como la tienda
         if mapa in vistos or urlsplit(mapa).netloc != urlsplit(s.base).netloc:
             continue
         vistos.add(mapa)
-        r = s.get(mapa)
+        try:
+            r = s.get(mapa)
+        except Bloqueado as e:
+            if list(s.robots.sitemaps) or "antibots" in str(e):
+                raise
+            continue        # la ruta era una suposición nuestra; se deja y se sigue por la portada
         if not r.ok:
             continue
         cuerpo = gzip.decompress(r.content) if r.content[:2] == b"\x1f\x8b" else r.content
@@ -325,21 +331,21 @@ def fichas_por_sitemap(s):
         if "<sitemapindex" in texto:
             pendientes += [u for u in locs if re.search("produ", u, re.I)] or locs
         else:
-            fichas += [u for u in locs if urlsplit(u).netloc == urlsplit(s.base).netloc]
+            fichas += [s.base + u.split(urlsplit(s.base).netloc, 1)[1] for u in locs if urlsplit(u).netloc == urlsplit(s.base).netloc]
     fichas = list(dict.fromkeys(fichas))
     return [u for u in fichas if ES_FICHA.search(u)] or fichas, not pendientes
 
 
-def fichas_por_enlaces(s):
+def fichas_por_enlaces(s, limite):
     """Sin sitemap: sigue los enlaces desde la portada, hasta MAX_LISTADOS páginas que no son fichas."""
     fichas, vistos, pendientes = {}, set(), [s.base + "/"]
-    while pendientes and len(vistos) < MAX_LISTADOS:
+    while pendientes and len(vistos) < MAX_LISTADOS and time.monotonic() < limite:
         u = pendientes.pop(0)
         vistos.add(u)
         try:
             r = s.get(u)
         except Bloqueado as e:
-            if "robots.txt" in str(e):      # esa ruta no se permite; el resto sí
+            if "robots.txt" in str(e) and u != s.base + "/":      # esa ruta no se permite; el resto sí
                 continue
             raise
         for h in re.findall(r"""<a\b[^>]*href=["']([^"'#]+)""", r.text if r.ok else "", re.I):
@@ -354,11 +360,15 @@ def fichas_por_enlaces(s):
 
 
 def generico(s):
+    limite = time.monotonic() + MAX_MINUTOS * 60
     fichas, todas = fichas_por_sitemap(s)
     if not fichas:
-        fichas, todas = fichas_por_enlaces(s)
+        fichas, todas = fichas_por_enlaces(s, limite - MAX_MINUTOS * 30)      # la mitad del tiempo para buscar
     s.completo = len(fichas) <= MAX_FICHAS and todas
     for u in fichas[:MAX_FICHAS]:
+        if time.monotonic() > limite:
+            s.completo = False
+            return
         r = s.get(u)
         yield from productos_html(r.text, u) if r.ok else ()
 

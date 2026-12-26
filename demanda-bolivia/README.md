@@ -104,12 +104,18 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | Crazystore | WooCommerce | 393 | En dólares, según la tienda. Muestra unidades cuando quedan 1 o 2 |
 | Compunegocios | WooCommerce | 311 | |
 | Boliviamart | WooCommerce | 69 | |
+| Tramontina | Odoo, sin API | 442 | Corrida de hasta 500 fichas |
+| La Selva, Jobbi, Best | Sin API | 49, 8 y 7 | Prueba corta, de 1 a 2 minutos. Catálogo incompleto |
 | Plaza Vea (Perú) | VTEX | No bajado | Solo se probó que la reconoce |
 | Dismac | Magento | 0 | Rechaza programas automáticos (405). No se insiste |
 | Venbo | WooCommerce | 0 | El sitio no respondió (502) |
 | IC Norte | VTEX | 0 | Falla su certificado; mauforonda tampoco lo lee desde el 24-09-2026 |
 | Hipermaxi | Propia | 0 | Pide verificación antibots. No se insiste; `mauforonda/precios` ya la publica |
 | Ketal, Metropoli, Quick, Mercantil León | Sin identificar | 0 | No respondieron o dieron error |
+
+**Total:** 63.471 productos en 18 tiendas. [Cálculo]
+
+**Tiendas sin API:** se lee una página por producto, con pausa de 1 segundo, hasta 500 fichas o 10 minutos por tienda. Es lento y puede quedar incompleto; la bitácora lo marca con `completo=False`.
 
 **Stock de Multicenter, Yuth y Roho:** solo aparecen los valores 0, 1, 10, 100 y 99999. No son unidades exactas. Sirve para ver cuándo un producto baja de escalón, no para contar ventas.
 
@@ -148,6 +154,8 @@ En 2025 el mayor declarante fue Hong Kong, que reexporta: parte puede estar cont
 | EE. UU. | 348 | 461 |
 
 China declara la mitad de lo que Bolivia recibe como chino. Una explicación posible es que parte se registre con destino a Chile o Perú. [Supuesto] Por eso no se puede seguir a China solo con lo que declara China.
+
+**Salidas de Chile a Bolivia, enero a noviembre, millones de dólares FOB, sin tránsito:** 431,0 en 2024, 320,4 en 2025 y 516,6 en 2026.
 
 ## Cómo llegar a 400 sitios
 
