@@ -8,3 +8,4 @@ libarchive-c
 pdfplumber
 scikit-learn
 shapely
+dbfread

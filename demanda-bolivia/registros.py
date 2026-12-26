@@ -10,7 +10,7 @@ detiene ante 401, 403, 405 o verificaciones. No pasa captchas. No guarda NIT/CI,
 nombres de personas naturales.
 
 Fuentes:
-  att        equipos homologados (marca y modelo; el solicitante solo está en PDF escaneados)
+  att        equipos homologados (marca y modelo; sin el solicitante: los PDF vistos no lo nombran)
   resueltos  contratos resueltos de SICOES desde 2025 (único listado abierto con proveedor y monto)
   sicoes     procesos vigentes y adjudicados de SICOES (sin proveedor ni monto: eso pide captcha)
   agemed     listas de registros sanitarios aprobados (con empresa), precios 2022 y empresas BPM/BPA.

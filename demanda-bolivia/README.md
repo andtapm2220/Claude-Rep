@@ -93,36 +93,29 @@ python prueba_scraper.py                       # prueba con tiendas ficticias
 
 Los datos quedan en `datos/`, que no se sube al repo.
 
-## Tiendas: corridas reales, 25 y 26-12-2026
+## Tiendas: lectura completa del 26-12-2026
 
-| Tienda | Plataforma | Productos | Nota |
-|---|---|---|---|
-| Farmacorp | Shopify | 16.770 | 87 segundos |
-| Amarket | Shopify | 11.650 | Supermercado |
-| Multicenter | VTEX | 10.642 | Con stock por escalones |
-| Yuth | VTEX | 8.816 | Con stock por escalones |
-| Roho | VTEX | 5.825 | Con stock por escalones |
-| Morales | Shopify | 4.352 | |
-| Comercial López | WooCommerce | 1.099 | |
-| Tecnogamer | WooCommerce | 979 | |
-| Fidalga | Shopify | 879 | |
-| Compraderas | WooCommerce | 616 | En dólares, según la tienda |
-| Fulltec | WooCommerce | 564 | |
-| Crazystore | WooCommerce | 393 | En dólares, según la tienda. Muestra unidades cuando quedan 1 o 2 |
-| Compunegocios | WooCommerce | 311 | |
-| Boliviamart | WooCommerce | 69 | |
-| Tramontina | Odoo, sin API | 442 | Corrida de hasta 500 fichas |
-| La Selva, Jobbi, Best | Sin API | 49, 8 y 7 | Prueba corta, de 1 a 2 minutos. Catálogo incompleto |
-| Plaza Vea (Perú) | VTEX | No bajado | Solo se probó que la reconoce |
-| Dismac | Magento | 0 | Rechaza programas automáticos (405). No se insiste |
-| Venbo | WooCommerce | 0 | El sitio no respondió (502) |
-| IC Norte | VTEX | 0 | Falla su certificado; mauforonda tampoco lo lee desde el 24-09-2026 |
-| Hipermaxi | Propia | 0 | Pide verificación antibots. No se insiste; `mauforonda/precios` ya la publica |
-| Ketal, Metropoli, Quick, Mercantil León | Sin identificar | 0 | No respondieron o dieron error |
+456 tiendas en `tiendas.csv` (21 anteriores y 437 halladas con `descubrir.py`, sin repetir). La primera lectura leyó 455; `libreriairbe.com` sigue corriendo porque pide 30 segundos entre consultas. [Leído]
 
-**Total:** 63.471 productos en 18 tiendas. [Cálculo]
+| Plataforma | Tiendas | Con productos | Productos | Segundos por tienda (mediana) |
+|---|---|---|---|---|
+| Shopify | 41 | 40 | 79.476 | 5 |
+| WooCommerce | 221 | 217 | 131.907 | 13 |
+| VTEX | 6 | 6 | 31.669 | 55 |
+| Sin API conocida | 138 | 52 | 11.740 | 127 |
+| Magento (Dismac, 405) | 1 | 0 | 0 | |
+| No abrieron | 48 | 0 | 0 | |
+| **Total** | **455** | **315** | **254.792** | |
 
-**Tiendas sin API:** se lee una página por producto, con pausa de 1 segundo, hasta 500 fichas o 10 minutos por tienda. Es lento y puede quedar incompleto; la bitácora lo marca con `completo=False`.
+- Con al menos un precio mayor que cero: 257 tiendas y 212.658 productos. Las otras 58 son catálogos sin precio.
+- Las más grandes: `finilager.bo` (rodamientos y filtros) 58.948, Farmacorp 16.750, `libreriayachaywasi.com` 14.074, Amarket 11.738, Multicenter 10.585.
+- Varias tiendas declaran la moneda equivocada: precios que parecen bolivianos figuran como USD. [Sin depurar]
+
+**Frecuencia:** la columna `cada_horas` de `tiendas.csv`. `python scraper.py` lee solo las que ya cumplieron ese plazo. Si una tienda no dio nada tres veces seguidas, espera siete veces más.
+
+**Ventas por stock:** `python ventas.py`. 42 tiendas muestran unidades que parecen reales. Una baja entre dos lecturas se cuenta como venta; una subida, como reposición. Es un piso: también puede ser un traslado o un ajuste.
+
+**Tiendas sin API:** se lee una página por producto, con pausa de 1 segundo, hasta 500 fichas o 10 minutos por tienda. Los catálogos más grandes se recorren por partes, un tramo distinto cada día. Es lento y puede quedar incompleto; la bitácora lo marca con `completo=False`.
 
 **Stock de Multicenter, Yuth y Roho:** solo aparecen los valores 0, 1, 10, 100 y 99999. No son unidades exactas. Sirve para ver cuándo un producto baja de escalón, no para contar ventas.
 
@@ -163,6 +156,33 @@ En 2025 el mayor declarante fue Hong Kong, que reexporta: parte puede estar cont
 China declara la mitad de lo que Bolivia recibe como chino. Una explicación posible es que parte se registre con destino a Chile o Perú. [Supuesto] Por eso no se puede seguir a China solo con lo que declara China.
 
 **Salidas de Chile a Bolivia, enero a noviembre, millones de dólares FOB, sin tránsito:** 431,0 en 2024, 320,4 en 2025 y 516,6 en 2026.
+
+## Tamaño del mercado y su error
+
+`mercado.py`: consumo aparente = producción + importación - exportación. Supuestos al inicio del script. [Cálculo contra cantidades publicadas por el INE]
+
+| Producto | Error mediano |
+|---|---|
+| Cemento | 3% |
+| Diésel / gasolina | 5% / 4% (gasolina quedó 9 a 14% corta desde 2021) |
+| Vehículos / motos, calibrados con años previos | 13% / 16% (vehículos falló 59% en 2017) |
+| Reparto por departamento | 20 a 23% |
+
+Celulares y audífonos no se pueden validar: no hay ventas reales publicadas. Celulares inteligentes 2025: 97 mil unidades registradas (kilos / 0,336) contra 1,4 a 3,0 millones según usuarios y años que dura un equipo. [Supuesto]
+
+## Quién importa qué
+
+`importadores.py`. Ninguna fuente conectada nombra al importador boliviano; se deduce cruzando nombres.
+
+| Fuente | Qué trae [Leído] |
+|---|---|
+| Perú, SUNAT, semanal | 30.589 líneas a Bolivia, 183 M USD, casi todo de septiembre a diciembre de 2026. Exportador, descripción, kilos y valor. Solo quedan publicadas unas 10 semanas |
+| Paraguay, mensual | Noviembre de 2026: 4.684 líneas, 197 M USD. Marca, sin empresas |
+| Aduana de Bolivia | 62 operadores certificados, 32 importadores. No dice qué importan |
+
+El cruce vincula 0,33 M USD con 7 empresas. El reparto de medicamentos entre empresas (`estimar`) es un supuesto sin validar.
+
+Piden captcha o no traen el dato: manifiestos de Matarani, Ilo, Callao y Chile.
 
 ## Universo de comercios
 
@@ -206,7 +226,7 @@ No se extraen Marketplace, grupos, perfiles ni videos de TikTok: sus reglas lo p
 
 | Fuente | Qué trae [Leído] | Estado |
 |---|---|---|
-| ATT | 8.798 equipos homologados: marca, modelo, vencimiento | Conectada. El solicitante solo está en PDF escaneados |
+| ATT | 8.798 equipos homologados: marca, modelo, vencimiento | Conectada. No se halló al solicitante: en una muestra de 18 PDF, ninguno lo nombra |
 | SENAPI | 1.739 solicitudes de marca de octubre y noviembre de 2026; 188 empresas bolivianas | Conectada, dos gacetas |
 | ASFI | Balances y resultados de 60 emisores, marzo y junio de 2026 | Conectada |
 | SEPREC | Empresas por departamento, rubro y tipo, hasta noviembre de 2025 | Conectada |
@@ -262,7 +282,7 @@ De los 907 productos con precio antes de junio y desde octubre, 137 subieron, 11
 - La moneda es la que declara la página, y a veces está mal: hay tiendas que venden en bolivianos y dicen USD.
 - `micoca-cola.bo` parece publicar centavos: una botella de 2 litros figura en 1300. [Supuesto]
 
-**Para correr las 333 a diario** hace falta GitHub Actions o una computadora propia: desde esta nube cada sitio exige un permiso de red.
+**Para correrlas seguido** hace falta un lugar fijo: esta nube se apaga sola. La red ya está abierta.
 
 ## Prueba de concepto
 
@@ -297,15 +317,14 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 | Lanzamientos y retiros | Sí | Sí | Listo |
 | Quiebres de stock | Sí | Sí | Listo, como señal indirecta |
 | Comparación con competidores | Sí | Sí | Falta limpiar marcas |
-| Importaciones | Por código arancelario | No: las fuentes no nombran al importador | Listo |
-| Unidades vendidas | No por ahora | No por ahora | Las tiendas VTEX solo dan escalones de stock |
+| Importaciones | Por código arancelario | Solo unas pocas, por cruce de nombres | Listo |
+| Unidades vendidas | Aproximadas, por baja de stock | En 42 tiendas | Necesita lecturas seguidas |
 | Ventas y ganancias de la empresa | No | No | No salen del scraping |
 
 ## Pendiente
 
 - Decidir dónde corre a diario. Sin eso no se acumula histórico.
 - Depurar `tiendas_bo.csv` y `tiendas_com.csv`.
-- Abrir las bases de SUNAT desde una computadora.
 - Asignar marca a los 33 mil productos de Hipermaxi, que no la publica.
 - Celulares y audífonos: Multicenter tiene 151 y Hipermaxi 30 por nombre, incluidos accesorios. Ya se sumaron Tecnogamer, Crazystore, Compraderas y Fulltec.
 - Recibir de Fernando los datos que faltan para definir el HTML.
