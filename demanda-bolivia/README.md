@@ -124,6 +124,8 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 
 **Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. Salen de prospectos de la ASFI, fichas de embarques de Panjiva, una muestra de aduana de julio de 2018 (Seair: da la marca, no el vendedor) y noticias. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
 
+**Desde una PC:** `leer_desde_mi_pc.bat` (Windows, doble clic) lee las 12 tiendas que cortan la conexión a la nube y deja `resultado.zip`. Si el corte es por la nube está sin comprobar. No incluye las que respondieron "no permitido".
+
 **Dismac:** 0 productos. Su sitio responde 405 a todo y no se fuerza. No hay catálogo en PDF ni otra página que publique sus precios completos.
 
 ## Tiendas: lectura completa del 26-12-2026
