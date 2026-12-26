@@ -91,9 +91,11 @@ python importaciones.py brecha 2025            # países contra Bolivia
 python precios.py                              # historial de precios de cinco cadenas e índice propio
 python catalogo.py                             # catálogo limpio y mismo producto unido entre tiendas
 python transporte.py                           # transportadoras: salidas por ruta y oficinas de carga
+node uyustus_google.js                          # Google Maps en la Uyustus, Calatayud y Buenos Aires (antes: python uyustus.py mapa)
+python uyustus.py                              # une Google, Facebook, OpenStreetMap y directorios; estima cuántas tiendas faltan
 python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los ocho libros de Excel, en libros/
+python excel.py                                # los nueve libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -103,7 +105,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma ocho libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma nueve libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -111,10 +113,11 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `2_Precios_mes_a_mes.xlsx` | Hipermaxi, Farmacorp, Multicenter, Fidalga (archivo de Mauricio Foronda) |
 | `3_Importaciones.xlsx` | Por rubro, por producto y mes, por producto y país, por año desde 2004, embarques desde Perú y Paraguay, desde Chile |
 | `4_Empresas.xlsx` | Empresas, Balances, Medicamentos, Registros sanitarios, Equipos homologados, Marcas nuevas, Quién contrata, Comercios por municipio |
-| `5_Digicorp_y_competencia.xlsx` | Competidores, Productos y precios, Por marca, Por categoría, Importación de sus rubros, Mayoristas de tecnología |
+| `5_Digicorp_y_competencia.xlsx` | Competidores, Productos y precios, Por marca, Por categoría, Importación de sus rubros, Mayoristas de tecnología, Mapa de empresas parecidas, Fichas de los grandes, Mayoristas parecidos afuera |
 | `6_Marcas.xlsx` | Marcas, Marcas por rubro (con importación estimada), Marca en cada tienda, Por país |
 | `7_Proveedores.xlsx` | Quién le vende a quién, Por empresa boliviana, Por proveedor, Se ofrecen a Bolivia, Proveedores peruanos, De dónde viene cada rubro, Fuentes probadas |
 | `8_Transporte.xlsx` | Por ruta, Por empresa, Horarios, Oficinas de carga, Carretera por mes, Avión por mes, Terminales, Vehículos |
+| `9_Uyustus.xlsx` | Tiendas, Por rubro y calle, Galerías, Cuántas faltan, Precios en TikTok, Tamaño de la feria |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
@@ -125,6 +128,10 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 **Marcas (`marcas.py`):** usa la marca que declara la tienda y, si falta, la busca en el nombre (acierta 98% donde se puede comprobar). El país en `marcas_origen.csv` es el de la marca, puesto a mano. [Supuesto] La importación por marca reparte el valor del INE según el peso de la marca en las tiendas; ese peso calza con 75% del reparto de ventas mínimas en 17 tiendas, contra 55% de repartir por igual. [Supuesto medido]
 
 **Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. Salen de prospectos de la ASFI, fichas de embarques de Panjiva, una muestra de aduana de julio de 2018 (Seair: da la marca, no el vendedor) y noticias. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
+
+**Empresas parecidas a Digicorp:** `competidores.csv` trae 263, con áreas, ciudades, marcas, lo que dice la fuente y su enlace. [Leído] El tipo (mayorista, importador, tienda, integrador) es criterio propio. [Cálculo] 122 salen solo de un buscador o directorio. [Sin verificar] `competidores_fichas.csv` tiene los datos de los grandes y `mayoristas_exterior.csv`, 14 empresas similares de otros países.
+
+**Uyustus (`uyustus.py`):** negocios de la Uyustus, la Calatayud y la Buenos Aires, de Google Maps, Overture (páginas de Facebook), OpenStreetMap y directorios. [Leído] Se unen por nombre y cercanía; el rubro sale del nombre y la categoría. [Cálculo] Cuántas faltan se estima por la repetición entre Google y Facebook (Chapman), y se queda corto porque las dos listas se parecen. [Supuesto] Los puestos de feria sin ficha no entran.
 
 **Transporte (`transporte.py`):** salidas por ruta y empresa (Tickets Bolivia y Trans Copacabana S.A.), oficinas de carga de las dos Trans Copacabana, índices del INE y pasajeros por terminal de la ATT (2021, lo último hallado). Ninguna empresa publica cuántas encomiendas lleva ni sus tarifas por kilo. El rastreo por número de guía no se recorre: es información de cada cliente. El índice "carga: llegadas" del INE no sigue a las importaciones por carretera (correlación −0,52 en 34 meses, sin combustibles), así que no se usa para estimarlas. [Cálculo] Sus pasajeros tampoco recogen la caída de 30% a 50% que la ATT reportó en septiembre de 2026.
 

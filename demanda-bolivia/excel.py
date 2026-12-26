@@ -432,6 +432,7 @@ MAYORISTAS = [("Datec", .28, .29), ("DMC", .16, .21), ("Dima", None, .17), ("Alp
 PROSPECTO = "https://asfi.gob.bo/sites/default/files/2026-01/BONOS%20DATEC%20III.pdf"
 # en el mapa la empresa figura con un dominio y su catálogo se leyó en otro
 OTRO_DOMINIO = {"getdistribuidor.com": "dahuabolivia.com"}
+ESPEJOS_DIGICORP = ["dahuabolivia.com", "arstore.com.bo"]
 RUBROS_DIGICORP = ["Cámaras de seguridad", "Redes e internet", "Alarmas y detectores", "UPS, inversores y fuentes", "Laptops y tabletas", "Discos y memorias", "Monitores",
                    "Teclados y mouse", "Parlantes", "Audífonos", "Herramientas de mano", "Herramientas eléctricas"]
 
@@ -468,12 +469,21 @@ def digicorp():
          *[[e, r.productos, r.precio, r.mediano, r.iguales, r.iguales / len(yo), caro.get(e), r.comunes, r.marcas, lista.get(e), None, None, enlace(url.get(e))] for e, r in zip(c.index, c.itertuples())],
          *[[s, None, None, None, None, None, None, None, None, m, ciudad or None, f"{n}. {por}", enlace("https://" + s)] for s, n, ciudad, por, m in SIN_CATALOGO]])
 
+    # dos tiendas publican si hay o no casi todo el catálogo de Digicorp: cuando coinciden, es la mejor pista de su stock
+    hay = par[par["empresa"].isin(ESPEJOS_DIGICORP)].dropna(subset=["disponible"]).groupby(["base", "empresa"])["disponible"].max().unstack().reindex(columns=ESPEJOS_DIGICORP)
+    ambos = hay.dropna()
+    coincide = float((ambos.iloc[:, 0] == ambos.iloc[:, 1]).mean())
+    sino = {True: "Sí", False: "No"}
+
+    def stock(i):
+        v = [sino.get(hay.at[i, e]) if i in hay.index else None for e in ESPEJOS_DIGICORP]
+        return v + ["Probable que haya" if v == ["Sí", "Sí"] else "Probable agotado" if v == ["No", "No"] else "No coinciden" if all(v) else None]
     x = yo.join(p.drop(columns="url")).sort_values(["n", "mediana"], ascending=False)
     L.hoja("Productos y precios", "Todo el catálogo de Digicorp, con el precio al que otras tiendas venden ese mismo código. Filtra por marca o rubro.",
         [("Producto", 62, "", "L"), ("Código", 22, "", "L"), ("Marca", 16, "", "L"), ("Categoría en Digicorp", 26, "", "L"), ("Tiendas que lo venden", 10, "n", "C"), ("Precio más bajo (Bs)", 11, "d", "C"), ("Dónde", 24, "", "L"),
-         ("Precio del medio (Bs)", 11, "d", "C"), ("Precio más alto (Bs)", 11, "d", "C"), ("Diferencia", 10, "%", "C"), *[(e.split(".")[0].title() + " (Bs)", 13, "d", "L") for e in cols], ("Página del más barato", 10, "u", "L"), ("En Digicorp", 10, "u", "L")],
+         ("Precio del medio (Bs)", 11, "d", "C"), ("Precio más alto (Bs)", 11, "d", "C"), ("Diferencia", 10, "%", "C"), *[(e.split(".")[0].title() + " (Bs)", 13, "d", "L") for e in cols], ("Página del más barato", 10, "u", "L"), ("En Digicorp", 10, "u", "L"), ("¿Hay en Dahua Bolivia?", 10, "", "L"), ("¿Hay en AR Store?", 10, "", "L"), ("Stock probable en Digicorp", 18, "", "S")],
         ([r.nombre, r.sku, (r.mk or "").upper() if isinstance(r.mk, str) else None, r.categoria, r.n, r.minimo, r.donde, r.mediana, r.maximo, ("=I{r}/F{r}-1", r.maximo / r.minimo - 1) if r.n > 1 else None,
-          *[por[e].get(i) for e in cols], enlace(r.url_), enlace(r.url)] for i, r in zip(x.index, yo.join(p.rename(columns={"url": "url_"})).loc[x.index].itertuples())))
+          *[por[e].get(i) for e in cols], enlace(r.url_), enlace(r.url), *stock(i)] for i, r in zip(x.index, yo.join(p.rename(columns={"url": "url_"})).loc[x.index].itertuples())))
 
     cols = ["digicorp.com.bo", *c.index[:14]]
     m = d[d["empresa"].isin(cols) & d["mk"].isin(suyas)].groupby(["mk", "empresa"]).size().unstack(fill_value=0).reindex(columns=cols, fill_value=0)
@@ -519,8 +529,9 @@ def digicorp():
         "'Idéntico' es el mismo código de fabricante y la misma marca. Si dos tiendas escriben el código distinto, no se detecta: el número real es algo mayor.",
         "Competidor es toda tienda leída con 5 productos idénticos, o con 20 de las mismas marcas que pesen más del 10% de su catálogo. Varias de ellas pueden ser clientes de Digicorp que revenden: no hay dato público que lo diga.",
         "'Su precio contra el del medio' compara a cada tienda en los productos que venden al menos 3 y exige 15 de esos productos. Negativo: vende más barato que el resto.",
-        "En 20 productos el precio más alto pasa de 4 veces el más bajo: casi siempre es paquete contra unidad (cable canal, pilas). Míralos antes de usarlos.",
+        f"En {int((p['maximo'] > 4 * p['minimo']).sum())} productos el precio más alto pasa de 4 veces el más bajo: suele ser paquete contra unidad o metro contra rollo. Míralos antes de usarlos.",
         "Las tiendas del final de la hoja Competidores tienen página, pero sin catálogo o sin precios legibles.",
+        f"'Stock probable en Digicorp' es una deducción. Dahua Bolivia y AR Store coinciden en si hay o no hay en el {coincide:.0%} de {len(ambos)} productos, como si siguieran al mismo proveedor. Digicorp no lo publica.",
         f"El mapa trae {len(k)} empresas. {int(k['comprobado'].eq('solo buscador o directorio').sum())} salen solo de un buscador o directorio: pueden haber cerrado o cambiado. El tipo es criterio mío según lo que la empresa dice de sí misma.",
         "dahuabolivia.com y getdistribuidor.com son la misma empresa, GET S.R.L.: lo dicen sus propias páginas. No hay fuente que las una con Digicorp ni que diga de quién es la marca DIMAX.",
         "El reparto de mayoristas lo declara Datec sobre sí misma y sus rivales; el mismo prospecto trae dos cifras distintas y se muestran las dos. En la segunda columna, 'Otros' es la suma que falta para 100%.",
@@ -714,7 +725,6 @@ def transportadoras():
         "Los pasajeros por carretera del INE no son confiables en 2026: en septiembre casi no cambian, cuando la ATT reportó caídas de 30% a 50% en las terminales por el fin de la subvención al diésel."])
 
 
-TECNOLOGIA = {"Celulares y accesorios", "Computación", "Electrónica, audio y seguridad"}
 
 
 def zona_uyustus():
@@ -787,7 +797,7 @@ def zona_uyustus():
         [("Tema", 24, "", "L"), ("Dato", 74, "", "L"), ("Cifra", 34, "", "L"), ("Lugar al que se refiere", 40, "", "L"), ("Fecha del dato", 16, "", "L"), ("Fuente", 9, "u", "L")],
         ([r.tema.capitalize(), r.dato, r.cifra, r.lugar, r.fecha_dato, enlace(r.url)] for r in q.itertuples()))
     L.cerrar("Uyustus, Calatayud y Buenos Aires", [
-        f"Hay {len(t):,} negocios a la vista: {len(s):,} son tiendas y el resto comida, salud y servicios. Es lo que figura en internet, no un conteo en la calle.".replace(",", "."),
+        "Hay {:,} negocios a la vista: {:,} son tiendas".format(len(t), len(s)).replace(",", ".") + " y el resto comida, salud y servicios. Es lo que figura en internet, no un conteo en la calle.",
         "La Buenos Aires se toma desde la Uyustus hasta la Max Paredes. 'Sobre la calle' es hasta 40 metros o cuando la dirección lo dice; 'A la vuelta', hasta 120 metros.",
         "'Cuántas faltan' supone que estar en Google y estar en Facebook no van juntos. Suelen ir juntos, así que el número real es más alto que el estimado.",
         "No entran los puestos de la feria sin página ni ficha: un estudio citado en 'Tamaño de la feria' habla de 700 puestos y unos 6.000 comerciantes en el mercado Huyustus, con datos de 2007.",
