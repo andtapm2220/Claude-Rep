@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a ocho libros de Excel, en `libros/`.
+"""Pasa todo lo leído a nueve libros de Excel, en `libros/`.
 
-    python excel.py             # los ocho
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores o transporte
+    python excel.py             # los nueve
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte o uyustus
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -21,13 +21,14 @@ import buscador
 import fichas
 import marcas
 import transporte
+import uyustus
 from catalogo import NO_TIENDA
 from ventas import confiable
 
 AQUI = Path(__file__).parent
 DATOS, LIBROS = AQUI / "datos", AQUI / "libros"
 COLOR = {"L": "#1F4E79", "C": "#2E6B3E", "S": "#B45309"}
-FORMATO = {"": {}, "n": {"num_format": "#,##0"}, "d": {"num_format": "#,##0.00"}, "%": {"num_format": "0%"},
+FORMATO = {"": {}, "n": {"num_format": "#,##0"}, "d": {"num_format": "#,##0.00"}, "%": {"num_format": "0%"}, "g": {"num_format": "0.00000"},
            "f": {"num_format": "dd/mm/yyyy"}, "fh": {"num_format": "dd/mm/yyyy hh:mm"}, "u": {"font_color": "#0563C1", "underline": 1}}
 CADENAS = ["hipermaxi", "fidalga", "farmacorp", "amarket.com.bo", "compro.bo", "multicenter"]
 ORDEN = ["Subió el precio", "Bajó el precio", "Bajó el stock", "Se agotó", "Volvió a haber", "Subió el stock", "Producto nuevo", "Ya no está"]
@@ -429,6 +430,8 @@ SIN_CATALOGO = [
 # Prospecto Bonos DATEC III (ASFI, enero de 2026). El mismo documento trae dos repartos distintos; la fuente de ambos es la propia Datec.
 MAYORISTAS = [("Datec", .28, .29), ("DMC", .16, .21), ("Dima", None, .17), ("Alpha Systems", .13, .14), ("Otros", .16, .09)]
 PROSPECTO = "https://asfi.gob.bo/sites/default/files/2026-01/BONOS%20DATEC%20III.pdf"
+# en el mapa la empresa figura con un dominio y su catálogo se leyó en otro
+OTRO_DOMINIO = {"getdistribuidor.com": "dahuabolivia.com"}
 RUBROS_DIGICORP = ["Cámaras de seguridad", "Redes e internet", "Alarmas y detectores", "UPS, inversores y fuentes", "Laptops y tabletas", "Discos y memorias", "Monitores",
                    "Teclados y mouse", "Parlantes", "Audífonos", "Herramientas de mano", "Herramientas eléctricas"]
 
@@ -492,6 +495,24 @@ def digicorp():
     L.hoja("Mayoristas de tecnología", "Reparto del mercado mayorista de computación según Datec. No nombra a Digicorp.",
         [("Empresa", 24, "", "L"), ("Parte del mercado, página 50", 14, "%", "L"), ("Parte del mercado, informe de riesgo", 14, "%", "L"), ("Documento", 11, "u", "L")],
         ([n, a, b, enlace(PROSPECTO)] for n, a, b in MAYORISTAS))
+    k = pd.read_csv(AQUI / "competidores.csv", dtype=str).fillna("")
+    de = d.drop_duplicates("tienda").set_index("tienda")["empresa"]
+    emp = k["dominio"].map(lambda x: de.get(OTRO_DOMINIO.get(x, x)))
+    k = k.assign(n=emp.map(d["empresa"].value_counts()), pr=emp.map(d.groupby("empresa")["bs"].count()), ig=emp.map(par.groupby("empresa")["base"].nunique()),
+                 t=k["tipo"].map({x: i for i, x in enumerate(("mayorista", "importador", "tienda", "integrador", "marca con oficina", "sin comprobar"))}))
+    k = k.sort_values(["t", "ig", "n", "empresa"], ascending=[True, False, False, True])
+    L.hoja("Mapa de empresas parecidas", "Todas las empresas bolivianas que encontré en seguridad, computación, redes, energía y electrónica, tengan o no catálogo.",
+        [("Empresa", 40, "", "L"), ("Tipo", 15, "", "C"), ("Áreas", 40, "", "C"), ("Ciudades", 30, "", "L"), ("Marcas que muestra", 50, "", "L"), ("Marcas que representa, y quién lo dice", 50, "", "L"), ("¿Tiene catálogo en su página?", 12, "", "L"), ("¿Muestra precios?", 11, "", "L"),
+         ("Productos leídos", 10, "n", "L"), ("Con precio", 10, "n", "L"), ("Idénticos a los de Digicorp", 11, "n", "C"), ("De dónde sale", 24, "", "C"), ("Lo que dice la fuente", 70, "", "L"), ("Sitio", 9, "u", "L"), ("Fuente", 9, "u", "L")],
+        ([r.empresa, r.tipo.capitalize(), r.areas, r.ciudades, r.marcas, r.representa, r.catalogo.capitalize(), r.precio.capitalize(), r.n, r.pr, r.ig, r.comprobado.capitalize(), r.prueba, enlace("https://" + r.dominio) if r.dominio else None, enlace(r.url_prueba) if r.url_prueba.startswith("http") else None] for r in k.itertuples()))
+    x = pd.read_csv(AQUI / "competidores_fichas.csv", dtype=str).fillna("")
+    L.hoja("Fichas de los grandes", "Digicorp, Datec, DMC, Dima, Alpha y otros: sucursales, marcas, tamaño, licitaciones y seguidores, con su enlace.",
+        [("Empresa", 26, "", "L"), ("Tema", 30, "", "L"), ("Dato", 110, "", "L"), ("Fecha del dato", 14, "", "L"), ("Fuente", 9, "u", "L")],
+        ([r.empresa, r.tema.replace("_", " ").capitalize(), r.dato, r.fecha_dato, enlace(r.url)] for r in x.itertuples()), 2)
+    x = pd.read_csv(AQUI / "mayoristas_exterior.csv", dtype=str).fillna("")
+    L.hoja("Mayoristas parecidos afuera", "Empresas como Digicorp en otros países, y si dejan ver precio y stock. Sirven para comparar precios de origen.",
+        [("Empresa", 26, "", "L"), ("País", 22, "", "L"), ("Rubro", 44, "", "L"), ("¿Publica precio?", 44, "", "L"), ("¿Publica stock?", 44, "", "L"), ("Sitio", 9, "u", "L")],
+        ([r.empresa, r.pais, r.rubro, r.publica_precio, r.publica_stock, enlace(r.url)] for r in x.itertuples()))
     L.cerrar("Digicorp y su competencia", [
         "Digicorp es mayorista: no publica precios ni stock. Los precios de este libro son de otras tiendas que venden el mismo código, no los de Digicorp.",
         f"De los productos que muestra Digicorp ({len(yo):,}) hay {int(p['n'].count()):,} con precio en al menos otra tienda.".replace(",", "."),
@@ -500,6 +521,8 @@ def digicorp():
         "'Su precio contra el del medio' compara a cada tienda en los productos que venden al menos 3 y exige 15 de esos productos. Negativo: vende más barato que el resto.",
         "En 20 productos el precio más alto pasa de 4 veces el más bajo: casi siempre es paquete contra unidad (cable canal, pilas). Míralos antes de usarlos.",
         "Las tiendas del final de la hoja Competidores tienen página, pero sin catálogo o sin precios legibles.",
+        f"El mapa trae {len(k)} empresas. {int(k['comprobado'].eq('solo buscador o directorio').sum())} salen solo de un buscador o directorio: pueden haber cerrado o cambiado. El tipo es criterio mío según lo que la empresa dice de sí misma.",
+        "dahuabolivia.com y getdistribuidor.com son la misma empresa, GET S.R.L.: lo dicen sus propias páginas. No hay fuente que las una con Digicorp ni que diga de quién es la marca DIMAX.",
         "El reparto de mayoristas lo declara Datec sobre sí misma y sus rivales; el mismo prospecto trae dos cifras distintas y se muestran las dos. En la segunda columna, 'Otros' es la suma que falta para 100%.",
         "No hay ventas de Digicorp: no emite valores en la ASFI y no publica balances."], (dolar, str(dia)[:10]))
 
@@ -691,6 +714,88 @@ def transportadoras():
         "Los pasajeros por carretera del INE no son confiables en 2026: en septiembre casi no cambian, cuando la ATT reportó caídas de 30% a 50% en las terminales por el fin de la subvención al diésel."])
 
 
+TECNOLOGIA = {"Celulares y accesorios", "Computación", "Electrónica, audio y seguridad"}
+
+
+def zona_uyustus():
+    """Las tiendas de la Uyustus, la Calatayud y la Buenos Aires. uyustus.py las junta y ubica."""
+    L = Libro("9_Uyustus.xlsx")
+    t = pd.read_parquet(DATOS / "uyustus" / "tiendas.parquet")
+    t = t[~t["cerrado"]]
+    cat = pd.read_parquet(DATOS / "catalogo.parquet", columns=["tienda", "id", "precio"]).groupby("tienda").agg(n=("id", "size"), p=("precio", "count"))
+    corto = lambda s: re.sub(r"[^a-z0-9]", "", s)
+    base = {re.sub(r"(bolivia|bo|store|srl|shop)$", "", corto(x.removeprefix("www.").split(".")[0])): x for x in cat.index}
+    dom = t["web"].fillna("").str.extract(r"//(?:www\.|shop\.)?([^/?#]+)")[0]
+    nom = t["nombre"].map(lambda x: corto(uyustus.llave(x))).map(lambda x: base.get(x) if len(x) > 3 else None)
+    t["sitio"] = dom.where(dom.isin(cat.index)).fillna(nom)
+    t["com"] = ~t["rubro"].isin(uyustus.NO_TIENDA)
+    t = t.sort_values(["com", "lugar", "calle", "rubro", "nombre"], ascending=[False, False, False, True, True])
+    si = lambda x: "Sí" if x else "No"
+    L.hoja("Tiendas", "Cada negocio visto, con su rubro, calle, galería y enlaces. Filtra por calle, rubro o galería.",
+        [("Negocio", 44, "", "L"), ("Rubro", 30, "", "C"), ("Calle", 14, "", "C"), ("Dónde", 15, "", "C"), ("Galería", 20, "", "L"), ("Dirección que publica", 54, "", "L"), ("¿Dice que importa o vende por mayor?", 13, "", "C"), ("¿Es tienda?", 9, "", "C"),
+         ("¿En Google Maps?", 9, "", "L"), ("¿En Facebook?", 10, "", "L"), ("Nota en Google", 9, "d", "L"), ("Google Maps", 9, "u", "L"), ("Facebook", 9, "u", "L"), ("Otra fuente", 9, "u", "L"), ("Página propia", 9, "u", "L"), ("Productos leídos en su página", 11, "n", "L"), ("Fuentes", 34, "", "L"), ("Latitud", 11, "g", "L"), ("Longitud", 11, "g", "L")],
+        ([r.nombre, r.rubro, r.calle, r.lugar, r.galeria, r.direccion, si(r.importa), si(r.com), si("Google" in r.fuentes), si("Facebook" in r.fuentes), r.nota, enlace(r.google), enlace(r.facebook), enlace(r.otra), enlace(r.web), cat["n"].get(r.sitio), r.fuentes, r.lat, r.lon] for r in t.itertuples()))
+
+    fin = len(t) + 1
+    col = lambda c: f"Tiendas!${c}$2:${c}${fin}"
+    calles = list(uyustus.CALLES)
+    s = t[t["com"]]
+    x = s.pivot_table(index="rubro", columns="calle", values="nombre", aggfunc="count", fill_value=0).reindex(columns=calles, fill_value=0)
+    x = x.loc[x.sum(axis=1).sort_values(ascending=False).index]
+    L.hoja("Por rubro y calle", "Qué se vende en cada calle: cuántas tiendas de cada rubro, contando las de a la vuelta.",
+        [("Rubro", 34, "", "C"), *[(c, 14, "n", "C") for c in calles], ("Total", 10, "n", "C"), ("Dicen que importan o venden por mayor", 14, "n", "C"), ("Parte del total", 10, "%", "C")],
+        ([r, *[(f'=COUNTIFS({col("B")},$A{{r}},{col("C")},{letra(i)}$1,{col("H")},"Sí")', int(x.loc[r, c])) for i, c in enumerate(calles, 1)], ("=SUM(B{r}:D{r})", int(x.loc[r].sum())),
+          (f'=COUNTIFS({col("B")},$A{{r}},{col("G")},"Sí",{col("H")},"Sí")', int((s["rubro"].eq(r) & s["importa"]).sum())), (f"=E{{r}}/SUM(E$2:E${len(x) + 1})", x.loc[r].sum() / len(s))] for r in x.index))
+
+    g = t[t["rubro"].eq(uyustus.GALERIA)]
+    G = {}
+
+    def de_galeria(nombre, r=None):
+        k = uyustus.llave_galeria(nombre)
+        k = next((x for x in G if uyustus.misma_galeria(x, k)), k)
+        return G.setdefault(k, dict(nombre=nombre if r else "Galería " + nombre if not re.search("(?i)plaza|market|mall|center|v[ií]a", nombre) else nombre, calle=None, dir=None, url=None, t=[]))
+    for r in sorted(g.itertuples(), key=lambda r: len(r.nombre)):
+        q = de_galeria(r.nombre, r)
+        q.update(calle=q["calle"] or r.calle, dir=q["dir"] or r.direccion, url=q["url"] or r.google or r.facebook or r.otra)
+    for r in sorted(t[t["galeria"].notna() & ~t["rubro"].eq(uyustus.GALERIA)].itertuples(), key=lambda r: len(r.galeria)):
+        q = de_galeria(r.galeria)
+        q["calle"] = q["calle"] or r.calle
+        q["t"].append((r.nombre, r.rubro))
+    filas = sorted((q for k, q in G.items() if k), key=lambda q: (-len(q["t"]), q["nombre"]))
+    L.hoja("Galerías", "Las galerías y centros comerciales, y qué tiendas dicen estar adentro. La mayoría de las tiendas no dice en qué galería está.",
+        [("Galería", 40, "", "L"), ("Calle", 14, "", "C"), ("Dirección", 50, "", "L"), ("Tiendas que dicen estar ahí", 12, "n", "C"), ("Rubros", 50, "", "C"), ("Cuáles", 90, "", "L"), ("Enlace", 9, "u", "L")],
+        ([q["nombre"], q["calle"], q["dir"], len(q["t"]), ", ".join(pd.Series([b for _, b in q["t"]], dtype=object).value_counts().index[:3]), ", ".join(sorted(a for a, _ in q["t"])), enlace(q["url"])] for q in filas))
+
+    zonas = [(f"{c}, sobre la calle", c, "Sobre la calle") for c in calles] + [("Las tres, sobre la calle", "*", "Sobre la calle"), ("Las tres, con las cuadras de a la vuelta", "*", "*")]
+    E = []
+    for n, c, l in zonas:
+        y = s[(s["calle"].eq(c) | (c == "*")) & (s["lugar"].eq(l) | (l == "*"))]
+        a, b = y["fuentes"].str.contains("Google"), y["fuentes"].str.contains("Facebook")
+        base = f'{col("H")},"Sí",{col("C")},$B{{r}},{col("D")},$C{{r}}'
+        e, lo, hi = uyustus.faltan(a.sum(), b.sum(), (a & b).sum())
+        E.append([n, c, l, (f"=COUNTIFS({base})", len(y)), (f'=COUNTIFS({base},{col("I")},"Sí")', int(a.sum())), (f'=COUNTIFS({base},{col("J")},"Sí")', int(b.sum())), (f'=COUNTIFS({base},{col("I")},"Sí",{col("J")},"Sí")', int((a & b).sum())),
+                  ("=(E{r}+1)*(F{r}+1)/(G{r}+1)-1", e), ("=MAX(E{r}+F{r}-G{r},H{r}-1.96*K{r})", lo), ("=H{r}+1.96*K{r}", hi), ("=SQRT((E{r}+1)*(F{r}+1)*(E{r}-G{r})*(F{r}-G{r})/((G{r}+1)^2*(G{r}+2)))", (hi - e) / 1.96), ("=D{r}/H{r}", len(y) / e)])
+    L.hoja("Cuántas faltan", "Estimación de cuántas tiendas hay de verdad, según cuánto se repiten entre Google y Facebook.",
+        [("Zona", 40, "", "L"), ("Calle", 14, "", "L"), ("Dónde", 15, "", "L"), ("Tiendas vistas", 10, "n", "C"), ("En Google Maps", 10, "n", "C"), ("En Facebook", 10, "n", "C"), ("En los dos", 10, "n", "C"), ("Estimadas en total", 11, "n", "S"), ("Desde", 9, "n", "S"), ("Hasta", 9, "n", "S"), ("Error de la estimación", 11, "d", "S"), ("Parte que ya vimos", 10, "%", "S")], E)
+
+    q = pd.read_csv(AQUI / "uyustus_precios.csv", dtype=str).fillna("")
+    L.hoja("Precios en TikTok", "Precios sueltos que las tiendas de la zona anuncian en TikTok. Casi todos sin fecha.",
+        [("Negocio", 30, "", "L"), ("Producto", 44, "", "L"), ("Marca", 14, "", "L"), ("Precio (Bs)", 11, "d", "L"), ("Unidad", 10, "", "L"), ("Lo que dice", 70, "", "L"), ("Página", 9, "u", "L")],
+        ([r.negocio, r.producto, r.marca, float(r.precio_bs), r.unidad, r.prueba, enlace(r.url)] for r in q.itertuples()))
+    q = pd.read_csv(AQUI / "uyustus_contexto.csv", dtype=str).fillna("")
+    L.hoja("Tamaño de la feria", "Lo que dicen estudios y prensa: puestos, comerciantes, días de feria, incendios y movimiento.",
+        [("Tema", 24, "", "L"), ("Dato", 74, "", "L"), ("Cifra", 34, "", "L"), ("Lugar al que se refiere", 40, "", "L"), ("Fecha del dato", 16, "", "L"), ("Fuente", 9, "u", "L")],
+        ([r.tema.capitalize(), r.dato, r.cifra, r.lugar, r.fecha_dato, enlace(r.url)] for r in q.itertuples()))
+    L.cerrar("Uyustus, Calatayud y Buenos Aires", [
+        f"Hay {len(t):,} negocios a la vista: {len(s):,} son tiendas y el resto comida, salud y servicios. Es lo que figura en internet, no un conteo en la calle.".replace(",", "."),
+        "La Buenos Aires se toma desde la Uyustus hasta la Max Paredes. 'Sobre la calle' es hasta 40 metros o cuando la dirección lo dice; 'A la vuelta', hasta 120 metros.",
+        "'Cuántas faltan' supone que estar en Google y estar en Facebook no van juntos. Suelen ir juntos, así que el número real es más alto que el estimado.",
+        "No entran los puestos de la feria sin página ni ficha: un estudio citado en 'Tamaño de la feria' habla de 700 puestos y unos 6.000 comerciantes en el mercado Huyustus, con datos de 2007.",
+        "El rubro sale del nombre y de la categoría que puso Google o Facebook. Algunas tiendas pueden haber cerrado o mudado: ninguna fuente dice cuándo se revisó.",
+        "Una tienda se cuenta una vez aunque esté en varias fuentes, si el nombre es casi igual y está cerca. Dos sucursales cercanas con el mismo nombre pueden quedar como una.",
+        "No se guardaron teléfonos ni correos. Fuentes: Google Maps, Overture (páginas de Facebook), OpenStreetMap, directorios y buscador, diciembre de 2026."])
+
+
 def prueba():
     from openpyxl import load_workbook
     assert monto("Bs 254,5 millones") == 254.5e6 and monto("USD 1.234") == 1234 and monto("Bs -3,2 millones") == -3.2e6 and monto(None) is None
@@ -709,6 +814,6 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte"]:
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, prueba=prueba)
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus"]:
         hacer[x]()

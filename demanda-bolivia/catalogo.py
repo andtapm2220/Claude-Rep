@@ -23,9 +23,10 @@ PARECIDO = 0.80        # similitud mínima de nombres; elegida con `medir`
 # Revisadas a mano el 26-12-2026: páginas de muestra, cursos o eventos, no productos a la venta
 NO_TIENDA = set("""acierta.cainco.org.bo bartenders.com.bo belyzz.com brandstudio.com.bo business.com.bo ciscobolivia.com.bo
 comunidadfintech.org.bo contec.com.bo cycling.terra.com.bo facturas.primecinemas.com.bo fss.org.bo gerimexbolivia.com.bo italica-deco.com
-kyohei.bo nabisa.com.bo pando.gob.bo registros.bcb.gob.bo unitepc.edu.bo electrocenter.com.bo bodegasmagnus.com.bo""".split())
-# Declaran una moneda y muestran otra: ardunel escribe "Bs" en sus páginas; las otras dos, por comparación con las demás tiendas
-MONEDA = {"negocioenlinea.com.bo": "BOB", "micronetbolivia.com": "USD", "camsa.com.bo": "BOB"}
+kyohei.bo nabisa.com.bo pando.gob.bo registros.bcb.gob.bo unitepc.edu.bo electrocenter.com.bo bodegasmagnus.com.bo
+dtsbolivia.com""".split())
+# Declaran una moneda y muestran otra: ardunel escribe "Bs" en sus páginas; las otras, por comparación con las demás tiendas
+MONEDA = {"negocioenlinea.com.bo": "BOB", "micronetbolivia.com": "USD", "camsa.com.bo": "BOB", "thiagosstore.com.bo": "BOB"}
 MONEDA.update({f"{c}.ardunel.com.bo": "BOB" for c in "ventas santacruz quillacollo rioseco lapaz tarija potosi villaadela".split()})
 CENTAVOS = {"micoca-cola.bo"}            # Vital 2 L figura en 700 y en las demás tiendas cuesta 8
 SIN_PRECIO = {"vulcano-sa.com.bo"}      # todos a 1: es un relleno
@@ -90,7 +91,7 @@ def leer():
     d["nombre"] = d["nombre"].map(reparar)
     d["moneda"] = d["tienda"].map(MONEDA).fillna(d["moneda"])
     d.loc[(d["precio"] <= 0) | d["tienda"].isin(SIN_PRECIO), ["precio", "precio_lista"]] = np.nan
-    relleno = d["precio"].eq(1) & d["precio"].eq(1).groupby(d["tienda"]).transform("mean").gt(.5)      # 'a consultar', escrito como 1
+    relleno = d["precio"].eq(1) & d["precio"].eq(1).where(d["precio"].notna()).astype(float).groupby(d["tienda"]).transform("mean").gt(.5)      # 'a consultar', escrito como 1
     d.loc[relleno, ["precio", "precio_lista"]] = np.nan
     d.loc[d["tienda"].isin(CENTAVOS), ["precio", "precio_lista"]] /= 100
     d.loc[d["tienda"].eq("bgamer.pro") & d["disponible"].eq(False).fillna(False), ["precio", "precio_lista"]] = np.nan    # infla lo agotado

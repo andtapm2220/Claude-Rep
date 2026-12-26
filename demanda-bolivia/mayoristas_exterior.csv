@@ -1,0 +1,15 @@
+empresa,pais,url,rubro,publica_precio,publica_stock,prueba
+Syscom,México,https://www.syscom.mx,"videovigilancia, redes, radiocomunicación, solar",sí (lista en USD; precios especiales con sesión),parcial (disponibilidad InStock en el código de la ficha),"""availability"":""https://schema.org/InStock"",""priceCurrency"":""USD"",""price"":307.45 ; ""Inicia sesión para ver precios especiales"" (https://www.syscom.mx/products/253583)"
+TVC en Línea,México,https://tvc.mx,seguridad electrónica,no verificado,no verificado,Regístrate con precios especiales.
+CT Internacional,México,https://ctonline.mx,TI y cómputo,no (solo clientes),no (solo clientes),Debes ser cliente para ver precios y existencias
+Exel del Norte,México,https://www.exel.com.mx,tecnología,no verificado,no verificado,"Para e-commerce, pedidos directos y revisión de stock instantánea."
+Tecnosinergia,México,https://tecnosinergia.com,seguridad y telecomunicaciones,no verificado,no verificado,(sin frase leída en su sitio; rubro según buscador)
+Intcomex,Regional (EE.UU./LatAm),https://www.intcomex.com,tecnología,no verificado,no verificado,Atendemos a más de 50 mil canales de distribución.
+Grupo Deltron,Perú,https://www.deltron.com.pe,cómputo,no (cuenta de distribuidor),no (cuenta de distribuidor),Ingresa para ver precio y stock
+SEGO Seguridad Óptima,Perú,https://www.sego.com.pe,seguridad y redes,no (sesión o registro),no verificado,Iniciar sesión | Registro para ver precio
+Security One,Argentina,https://www.securityone.com.ar/b2b/,seguridad y cableado,sí (USD + impuestos),parcial (etiqueta en stock),"USD 16,61 + imp. en stock"
+Elit,Argentina,https://www.elit.com.ar,tecnología,no (sesión),no verificado,Iniciá sesión para ver precio
+Stylus,Argentina,https://www.stylus.com.ar,informática,no verificado (listas de precios con cuenta),parcial (indicador Stock),"Ingresa a tu cuenta para ver el catalogo, ofertas, etc."
+Tecnoglobal,Chile,https://www.tecnoglobal.cl/tiendaonline/webapp/home,cómputo y tecnología,no verificado (no vi precios),sí (marca stock disponible),stock disponible
+Intelaf,Guatemala,https://www.intelaf.com/precios_stock,tecnología (minorista y mayoreo),"sí (Q, precio minorista; mayoreo con cuenta)",no verificado,Si ya eres mayorista puedes entrar al sitio para consultar los precios de mayoreo.
+Solution Box,Regional / Argentina,https://www.solutionbox.com.ar,TI y networking,no verificado,no verificado,Solution Box es líder en distribución de tecnología.
