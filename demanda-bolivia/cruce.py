@@ -19,7 +19,7 @@ import tiktok
 AQUI = Path(__file__).parent
 DATOS = AQUI / "datos"
 # Direcciones donde conviven muchos negocios: no dicen quién es
-AJENOS = fichas.AJENOS | {"facebook.com", "instagram.com", "tiktok.com", "wa.me", "linktr.ee", "google.com", "youtube.com", "store.link", "api.whatsapp.com", "wa.link", "sites.google.com", "l.facebook.com", "bit.ly"}
+AJENOS = fichas.AJENOS | {"facebook.com", "instagram.com", "tiktok.com", "wa.me", "linktr.ee", "google.com", "youtube.com", "store.link", "api.whatsapp.com", "wa.link", "sites.google.com", "l.facebook.com", "bit.ly", "github.io", "h3r0.link", "nextar.shop", "c21.com.bo"}
 # Palabras de rubro o lugar: por sí solas no son el nombre de nadie
 SUELTAS = fichas.GENERICAS | set("""BOLIVIA BOLIVIANA IMPORT EXPORT IMPORTACIONES IMPORTADORES GRUPO EMPRESA OFICIAL ONLINE SHOP CELULARES TECNOLOGIA ELECTRONICA ELECTRONIC ELECTRONICS
 COMPUTER COMPUTACION TECH SYSTEMS GAMER GAMES HOUSE HOGAR KIDS BABY SPORT SPORTS MOTORS AUTO AUTOS PARTS CAR CENTER MUNDO CASA PLAZA CITY LAPAZ BO SERVICE SERVICIOS MUEBLES JUGUETES
@@ -228,9 +228,10 @@ def precio_en_un_ano():
     import duckdb
     from buscador import rubro
     from catalogo import normal
+    fin = pd.Period(duckdb.sql(f"select max(mes) from '{DATOS}/historial_precios.parquet'").fetchall()[0][0]) - 1        # el último mes completo
     m = duckdb.sql(f"""with t as (select tienda, id, mes, precio, nombre from '{DATOS}/historial_precios.parquet')
         select a.nombre, b.precio / a.precio - 1 cambio, a.mes from t a join t b using (tienda, id)
-        where a.mes = '2025-11' and b.mes = '2026-11' and a.precio > 0""").df()
+        where a.mes = '{fin - 12}' and b.mes = '{fin}' and a.precio > 0""").df()
     m["rubro"] = [rubro(normal(n)) for n in m["nombre"]]
     return m.dropna(subset=["rubro"])
 
@@ -261,7 +262,7 @@ def tipos(d):
         x, y, w = d[d["r"].isin([indice[r] for r in rubros])], v[v["Tipo de producto"].isin(tk)], pre[pre["rubro"].isin([indice[r] for r in rubros])]
         filas.append(dict(tipo=nombre, codigos=codigos, imp=q[0], imp_antes=q[1], tri=q[2], tri_antes=q[3], kilos=q[4], kilos_antes=q[5], pais=pais[0].title(), parte=pais[1] / q[0],
                           tiendas=x["empresa"].nunique() or None, productos=len(x) or None, bs=x["bs"].median(), sube=w["cambio"].clip(-.5, 1).mean() if len(w) >= 20 else None, medidos=len(w),
-                          con_venta=x.loc[x["piso"].notna(), "empresa"].nunique() or None, piso=x["piso"].sum() or None, venta=(x["piso"] * x["bs"]).sum() or None,
+                          con_venta=x.loc[x["piso"].notna(), "empresa"].nunique() or None, piso=x["piso"].sum() or None, venta=(x["piso"] * x["bs"])[x["disponible"].ne(False).fillna(True)].sum() or None,
                           videos=len(y), tk=y["Tienda"].nunique(), vistas=y["Vistas"].median(), guarda=y["gmil"].median(), calle=int(z["rubro"].isin(zona).sum()) or None,
                           prov=p.loc[(p["rubro"].fillna("") + " ").str.contains(prov, case=False), "proveedor"].nunique() or None))
     return pd.DataFrame(filas), fin
@@ -329,12 +330,12 @@ def departamentos():
     em = Counter(x for c in emp["departamento"].fillna("") for x in deptos(c)[:1])
     bus = pd.read_parquet(DATOS / "transporte" / "salidas.parquet")
     sale = Counter(x for c in bus.loc[bus["nacional"], "origen"] for x in deptos(c)[:1])
-    cel = pd.read_csv(DATOS / "mercado" / "celulares_audifonos_departamento_2026.csv").set_index("departamento")["cel_central"]
+    cel = pd.read_csv(DATOS / "mercado" / "celulares_audifonos_departamento_2026.csv").set_index("departamento")
     meta = pd.read_csv(AQUI / "publicos_meta.csv").query("interes == 'todos'").set_index("lugar")["personas_desde"]
     import vehiculos
     r, h = vehiculos.registrados(), vehiculos.hogares().groupby("departamento")[["hogares", "con_moto"]].sum()
     motos = r[(r["clase"] == "moto") & (r["anio"] == r["anio"].max())].groupby("departamento")["n"].sum()
-    for n, v in (("motos", motos), ("conmoto", h["con_moto"] / h["hogares"]), ("linea", linea), ("tiktok", tk), ("empleo", em), ("buses", sale), ("cel", cel), ("meta", meta)):
+    for n, v in (("motos", motos), ("conmoto", h["con_moto"] / h["hogares"]), ("linea", linea), ("tiktok", tk), ("empleo", em), ("buses", sale), *((k, cel[k].round(-3)) for k in ("cel_bajo", "cel_central", "cel_alto")), ("meta", meta)):
         d[n] = [v.get(i) for i in d.index]
     return d.sort_values("Personas (censo)", ascending=False)
 

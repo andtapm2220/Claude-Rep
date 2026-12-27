@@ -2,6 +2,7 @@
 
   python ventas.py ranking    piso de unidades vendidas desde que abrió cada tienda WooCommerce
   python ventas.py estimar    unidades acumuladas aproximadas por producto, desde el último ranking
+  python ventas.py simular    cuánto falla el estimado según cómo se repartan de verdad las ventas
   python ventas.py historial  ventas entre dos fechas pasadas, de copias públicas de una tienda que muestra su contador
   python ventas.py contador   lee hoy ese contador en la tienda y lo compara con el piso y el estimado
   python ventas.py            ventas entre lecturas, según cuánto bajó el stock
@@ -26,6 +27,7 @@ No se usan los escalones de VTEX (1, 10, 100, 99999) ni los topes de compra igua
 """
 import csv
 import datetime as dt
+import math
 import re
 import sys
 import time
@@ -76,6 +78,13 @@ def pisos(ids):
         nivel += este > antes
         niveles.append(nivel)
     vendidos = sum(n < nivel for n in niveles)
+    # Entre empates los ids bajan. Si ninguna racha que baja es más larga que las que saldrían revolviendo la lista, el orden no prueba nada
+    racha = mayor = 1
+    for antes, este in zip(ids, ids[1:]):
+        racha = racha + 1 if este < antes else 1
+        mayor = max(mayor, racha)
+    if vendidos and len(ids) / math.factorial(min(mayor, 99)) > .01:
+        return None
     if vendidos >= 10 and nivel > 0.65 * vendidos:      # casi todo sube: es orden por fecha o manual
         return None
     return [nivel - n for n in niveles]
@@ -118,8 +127,8 @@ def unidades(piso):
     """(central, alto) para los productos vendidos de una tienda, de mayor a menor.
 
     Devuelve vacío si no hay de dónde inferir la curva: menos de 30 productos, más de 0,15 escalones por producto
-    o un alto de más de 3 veces el piso. Con ese freno, en 46 tiendas simuladas el total falló 9% en la mediana
-    y 35% en el percentil 80; sin él llegó a dar miles de veces lo real.
+    o un alto de más de 3 veces el piso; sin ese freno llegó a dar miles de veces lo real. Cuánto falla depende de cómo
+    se repartan las ventas de verdad, que no se sabe: `simular` lo mide. Con unos pocos superventas se queda corto.
     """
     piso = np.asarray(piso, float)
     vacio = np.full(len(piso), np.nan)
@@ -130,11 +139,36 @@ def unidades(piso):
     return (a, b) if b.sum() <= 3 * piso.sum() else (vacio, vacio)
 
 
+def simular(tiendas=60):
+    """Error del total estimado en tiendas inventadas, según la forma de las ventas. Solo la primera es la que supone el ajuste."""
+    azar, filas = np.random.default_rng(1), []
+    formas = {"lognormal, la que se ajusta": lambda n: np.exp(azar.normal(azar.uniform(.3, 1.2), azar.uniform(.8, 1.4), n)),
+              "Pareto": lambda n: azar.pareto(azar.uniform(1, 1.8), n) + 1,
+              "Zipf": lambda n: azar.uniform(.3, 1) * n / np.arange(1, n + 1) ** azar.uniform(.8, 1.1) + 1,
+              "lognormal con 1% de superventas": lambda n: np.exp(azar.normal(.8, 1, n)) * np.where(azar.random(n) < .01, 20, 1)}
+    for forma, f in formas.items():
+        for _ in range(tiendas):
+            n = int(azar.integers(100, 700))
+            q, ids = np.r_[np.floor(f(n)), np.zeros(n)], azar.permutation(2 * n)
+            o = np.lexsort((-ids, -q))
+            p = pisos(ids[o].tolist())
+            p = np.array([x for x in p or [] if x > 0])
+            c, a = unidades(p)
+            if len(c) and np.isfinite(c).all():
+                filas.append((forma, c.sum() / q.sum() - 1, a.sum() >= q.sum()))
+    r = pd.DataFrame(filas, columns=["forma", "e", "cubre"]).assign(abs=lambda d: d["e"].abs())
+    r = r.groupby("forma").agg(tiendas=("e", "size"), sesgo=("e", "median"), error=("abs", "median"), p80=("abs", lambda x: x.quantile(.8)), alto_cubre=("cubre", "mean"))
+    print((100 * r).round().assign(tiendas=r["tiendas"]).astype(int).to_string())
+
+
 def estimar():
     archivo = sorted((DATOS / "ranking").glob("*.parquet"))[-1]
     d = pd.read_parquet(archivo)
-    d = d[d["piso"] > 0].sort_values(["tienda", "puesto"])
-    grupos = [g for _, g in d[d["completo"]].groupby("tienda")]
+    d = d.sort_values(["tienda", "puesto"])
+    sin_prueba = [t for t, g in d.groupby("tienda") if pisos(g["id"].tolist()) is None]
+    d = d[d["piso"] > 0]
+    print(f"{d.loc[d['tienda'].isin(sin_prueba), 'tienda'].nunique()} tiendas con piso quedan fuera: su orden no se distingue de uno al azar")
+    grupos = [g for _, g in d[d["completo"] & ~d["tienda"].isin(sin_prueba)].groupby("tienda")]
     for g in grupos:
         g["central"], g["alto"] = unidades(g["piso"])
     d = pd.concat(grupos)
@@ -259,7 +293,7 @@ def main():
     resumen = []
     for t, d, m in filas:
         dias = (c.loc[t, "max"] - c.loc[t, "min"]).total_seconds() / 86400 if t in c.index else 0
-        ultimo = d.sort_values("momento").groupby("id").tail(1)
+        ultimo = d.sort_values("momento").groupby("id").tail(1).query("evento != 'baja'")
         resumen.append(dict(tienda=t, lecturas=int(c.loc[t, "size"]) if t in c.index else 1, dias=round(dias, 1),
                             con_stock=int(ultimo["stock"].notna().sum()), unidades_en_stock=int(ultimo["stock"].sum()),
                             valor_stock=round((ultimo["stock"] * ultimo["precio"]).sum()), vendidas=int(m["vendidas"].sum()),
@@ -279,9 +313,14 @@ def prueba():
     d = pd.DataFrame(dict(id="a", momento=t, stock=[14, 11, 30, None], disponible=[True, True, True, False], precio=10.0, evento="cambio"))
     m = movimientos(d)
     assert (m["vendidas"].tolist(), m["repuestas"].tolist(), m["ajuste"].tolist()) == ([3, 0, 0], [0, 19, 0], [0, 0, 30]) and m["monto"].sum() == 30
+    d = pd.DataFrame(dict(id="a", momento=t[:2], stock=[100, 15], disponible=True, precio=1.0, evento="cambio"))
+    assert movimientos(d)["ajuste"].tolist() == [85]        # perder 85% de golpe es un ajuste, no ventas
+    m = movimientos(d.assign(stock=[100, 90], precio=2.0))
+    assert (m["vendidas"].tolist(), m["monto"].tolist()) == ([10], [20])
     assert confiable(pd.Series([3, 14, 7, 22, 9, 5])) and not confiable(pd.Series([10, 100, 1, 10, 100])) and not confiable(pd.Series([20] * 9 + [3]))
     # ids en orden de ventas: 7 vendió más; luego 9 y 4 empatan; 8, 5 y 2 no vendieron
-    assert pisos([7, 9, 4, 8, 5, 2]) == [2, 1, 1, 0, 0, 0] and pisos([5, 4, 3]) == [0, 0, 0] and pisos(list(range(20))) is None
+    assert pisos([17, 19, 14, 18, 15, 12, 9, 8, 7, 6, 5]) == [2, 1, 1] + [0] * 8 and pisos([5, 4, 3]) == [0, 0, 0] and pisos(list(range(20))) is None
+    assert sum(pisos(np.random.default_rng(i).permutation(800).tolist()) is not None for i in range(50)) <= 2      # un orden al azar no pasa
     # tienda simulada: el central debe acercarse más que el piso al total verdadero
     azar = np.random.default_rng(3)
     q = np.sort(np.floor(np.maximum(1, np.exp(azar.normal(1.2, 1.2, 300)))))[::-1]
@@ -292,4 +331,4 @@ def prueba():
 
 
 if __name__ == "__main__":
-    {"prueba": prueba, "ranking": ranking, "estimar": estimar, "historial": historial, "contador": contador}.get("".join(sys.argv[1:]), main)()
+    {"prueba": prueba, "ranking": ranking, "estimar": estimar, "simular": simular, "historial": historial, "contador": contador}.get("".join(sys.argv[1:]), main)()

@@ -245,6 +245,8 @@ def asfi():
                 filas += [dict(**f, url=url) for f in leer_boletin(bajar(url))]
             except Exception as e:      # los boletines viejos pueden tener otra forma
                 print(f"asfi: no pude leer {unquote(u)}: {type(e).__name__} {e}")
+                antes = SALIDA / "asfi_emisores.parquet"      # lo que ya se había leído de ese boletín no se pierde
+                filas += pd.read_parquet(antes).query("url == @url").to_dict("records") if antes.exists() else []
     guardar("asfi_emisores", filas)
 
 

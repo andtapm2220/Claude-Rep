@@ -6,6 +6,7 @@
   python importaciones.py radar                   productos que más suben, últimos 3 meses contra un año antes
   python importaciones.py brecha 2024             lo que cada país declara enviar contra lo que Bolivia declara
   python importaciones.py verificar               contrasta el INE con Comtrade
+  python importaciones.py prueba                  sin red
 
 Fuentes: INE Bolivia (importaciones por mes, NANDINA, origen y aduana), Aduana de Chile
 (salidas con destino Bolivia; no incluye la carga en tránsito) y UN Comtrade (lo que
@@ -16,6 +17,7 @@ import datetime as dt
 import html
 import re
 import sys
+import tempfile
 import time
 import zipfile
 from pathlib import Path
@@ -228,6 +230,21 @@ def verificar():
     print(f"OK: celulares {anio}, CIF. INE {a:,.0f} USD, Comtrade {b:,.0f} USD")
 
 
+def prueba():
+    """El libro del INE se lee igual aunque cambie la fila del encabezado o el nombre de la columna de kilos."""
+    import openpyxl
+    with tempfile.TemporaryDirectory() as t:
+        w = openpyxl.Workbook()
+        for f in ([["INSTITUTO NACIONAL DE ESTADÍSTICA"], [], ["GESTION", "MES", "DESADU", "DESMED", "DESPAI", "NANDINA", "DESNAN", "KILBRU", "FRO", "FOB"],
+                   [2026, 10, "Tambo Quemado", "Carretera", "CHINA", "8517130000", "Celulares", 12.5, 1000, 900], ["Total", None, "", "", "", "", "", 12.5, 1000, 900]]):
+            w.active.append(f)
+        w.save(Path(t) / "a.xlsx")
+        assert convertir_ine(Path(t) / "a.xlsx", Path(t) / "a.parquet") == 1
+        d = pd.read_parquet(Path(t) / "a.parquet")
+        assert d.loc[0, ["mes", "nandina", "kilos", "fro"]].tolist() == [10, "8517130000", 12.5, 1000], d
+    print("prueba: bien")
+
+
 if __name__ == "__main__":
     orden, *resto = sys.argv[1:] or [""]
     if orden == "bajar":
@@ -237,7 +254,7 @@ if __name__ == "__main__":
         ficha(" ".join(resto))
     elif orden == "brecha" and resto:
         brecha(int(resto[0]))
-    elif orden in ("radar", "verificar"):
+    elif orden in ("radar", "verificar", "prueba"):
         globals()[orden]()
     else:
         sys.exit(__doc__)

@@ -268,7 +268,7 @@ def de_tienda(d):
         if g["piso"].notna().any():
             pon("Unidades vendidas desde que abrió la tienda, como mínimo", mil(g["piso"].sum()), "cálculo", "orden de su catálogo por ventas")
         if g["central"].notna().any():
-            pon("Unidades vendidas, estimación", mil(g["central"].sum()), "supuesto", "ajuste al orden por ventas; error típico 9 % en simulaciones")
+            pon("Unidades vendidas, estimación", mil(g["central"].sum()), "supuesto", "ajuste al orden por ventas; puede quedarse corto si unos pocos productos venden muchísimo")
         if g["stock"].notna().any():
             pon("Unidades en existencia a la vista", f"{mil(g['stock'].sum())} en {mil(g['stock'].notna().sum())} productos", "leído")
         if len(comp) >= 10:
@@ -282,6 +282,7 @@ def de_tienda(d):
 
 
 def main():
+    global WEB
     d, dolar, dolar_fecha = cargar()
     d["mensual"], d["anual"], d["precios_viejos"], d["contador"] = pasado(d)
     primero = d.drop_duplicates("grupo").set_index("grupo")
@@ -372,8 +373,8 @@ def main():
     de_n = {x[5]: x[0] for x in indice if x[5] >= 0}
     n_e = {x[5]: x[1] for x in indice if x[5] >= 0}
 
-    if WEB.exists():
-        shutil.rmtree(WEB)
+    listo, WEB = WEB, WEB.with_name("datos.tmp")       # se arma aparte: si se corta, queda lo anterior
+    shutil.rmtree(WEB, ignore_errors=True)
     escribir("productos-1.json", con)
     corte = -(-len(sin) // 4)
     for i in range(4):
@@ -389,6 +390,8 @@ def main():
                                    dif=diferencias(d), recientes=ventas_recientes(), control=control(), indice=inflacion(), basicos=basicos(d),
                                    tiendas=[[t, de_n[n_t[t]], n_e[n_t[t]], base[t], locales[t]["n"]] for t in tiendas])])
     peso = sum(f.stat().st_size for f in WEB.rglob("*.json"))
+    shutil.rmtree(listo, ignore_errors=True)
+    WEB = WEB.rename(listo)
     print(f"{len(con)} productos con señal y {len(sin)} más, {len(indice)} empresas, {peso / 1e6:.1f} MB en {len(list(WEB.rglob('*.json')))} archivos")
 
 

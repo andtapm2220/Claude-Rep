@@ -200,9 +200,7 @@ def modelar(r):
         "total_predicho_sobre_observado": p.sum() / y.sum()} for n, p in preds.items()])
     mejor = met.sort_values("desviacion_poisson").modelo.iloc[0]
     pred = preds[mejor]
-    # intervalo 80% empirico: como se reparte observado/predicho fuera de muestra
-    q = np.quantile((y[grande] + 0.5) / (pred[grande] + 0.5), [0.1, 0.9])
-    return pred, q, met, mejor, int(grande.sum())
+    return pred, met, mejor
 
 
 def ancla(r, k):
@@ -246,8 +244,8 @@ def main():
 
     r = r.merge(com.groupby(clave).agg(visibles=("lon", "size"), visibles_conf50=("confianza", lambda s: (s >= .5).sum()))
                 .reset_index(), on=clave, how="left").fillna({"visibles": 0, "visibles_conf50": 0})
-    pred, q, met, mejor, n_q = modelar(r)
-    r["modelo_visibles"], r["modelo_bajo"], r["modelo_alto"] = pred, pred * q[0], pred * q[1]
+    pred, met, mejor = modelar(r)
+    r["modelo_visibles"] = pred
     for k, n in enumerate(("negocios_bajo", "negocios_central", "negocios_alto")):
         r[n] = ancla(r, k)
     r["cobertura_overture_central"] = r.visibles / r.negocios_central.clip(lower=1)
@@ -291,7 +289,7 @@ def main():
     print(f"Dominios nuevos (CALCULO): {len(d):,} ({d.dominio.str.endswith('.bo').sum()} .bo)")
     print("\nVALIDACION del modelo de visibles (CALCULO; se deja fuera un departamento cada vez)")
     print(met.round(3).to_string(index=False))
-    print(f"Elegido: {mejor}. observado/predicho, 80% de {n_q} municipios con 50+: {q[0]:.2f} a {q[1]:.2f}")
+    print(f"Elegido: {mejor}")
     print("\nESTIMACION (personas y visibles = DATO; modelo = CALCULO; negocios = CALCULO con SUPUESTOS)")
     print(tabla.round(1).to_string())
     print("\nSENSIBILIDAD del total pais (cambiando un supuesto a la vez)")

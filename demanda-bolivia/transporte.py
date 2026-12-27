@@ -119,6 +119,8 @@ def leer():
         if i % 50 == 0:
             print(f"{i}/{len(rutas)} rutas, {len(filas)} salidas", flush=True)
         time.sleep(PAUSA)
+    if len(fallas) > len(rutas) / 10:
+        sys.exit(f"{len(fallas)} de {len(rutas)} rutas fallaron {fallas[:3]}: se conserva la lectura anterior")
     s = pd.DataFrame(filas).drop_duplicates()
     s["nacional"] = s["origen"].isin({ciudad(x) for x in BOLIVIA}) & s["destino"].isin({ciudad(x) for x in BOLIVIA})
     o = pd.DataFrame([*sucursales_tcsa(pagina(TCSA + "sucursales")), *sucursales_mem(texto(pagina(MEM)))]).drop_duplicates()

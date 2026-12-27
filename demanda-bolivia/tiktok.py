@@ -130,7 +130,7 @@ PRODUCTOS = [
     ("Ropa y accesorios", r"ropa|poleras?|jeans?|pantalon(?:es)?|vestidos?|chamarras?|chaquetas?|camisas?|blusas?|pijamas?|bikinis?|trajes?|fardos?|conjuntos? (?:de|deportivos?)|lenceria|mochilas?|carteras?|bolsos?|maletas?|gorras?|ponchos?|ponchillos|joyas?|aretes|anillos de|lentes de|camisetas?|uniformes (?:de|escolares|medicos|deportivos)|buzos?|shorts?|brasier(?:es)?|fajas?|abrigos?|outfits?"),
     ("Bebés", r"coches? (?:de|para) beb\w+|cunas?|bebes?|corral(?:es)?|biberon(?:es)?|panales|andador(?:es)?"),
     ("Motos y vehículos eléctricos", r"motos?|motocicletas?|moto electrica|vehiculos? electricos?|(?:auto|carro)s? ?(?:\d+ )?electricos?|cuadriciclos?|cascos?|torito|minibus(?:es)?"),
-    ("Repuestos y accesorios de auto", r"repuestos?|autopartes|llantas?|aros|baterias? (?:de|para) (?:auto|carro|moto)|aceite(?:s)? (?:de motor|sintetico|mobil|para motor)|lubricantes?|amortiguador(?:es)?|suspension|frenos?|filtros?|radio para auto|faros|motor(?:es)?"),
+    ("Repuestos y accesorios de auto", r"repuestos?|autopartes|llantas?|aros|baterias? (?:de|para) (?:auto|carro|moto)s?(?! sierra)|aceite(?:s)? (?:de motor|sintetico|mobil|para motor)|lubricantes?|amortiguador(?:es)?|suspension|frenos?|filtros?|radio para auto|faros|motor(?:es)?"),
     ("Herramientas y construcción", r"herramientas?|taladros?|amoladoras?|atornillador(?:es)?|soldador(?:as?)?|compresor(?:es)?|bombas? de agua|ceramicas?|porcelanatos?|griferias?|sanitarios?|pinturas?|cemento|generador(?:es)?|motobombas?|hidrolavadoras?|sierras?|mezcladoras?|calaminas?|pisos? (?:de|flotante|vinilico)"),
     ("Energía e iluminación", r"paneles? solar(?:es)?|energia solar|inversor(?:es)?|ups|reguladores? de voltaje|estabilizador(?:es)?|focos?|lamparas?|luminarias?|reflector(?:es)?|led"),
     ("Muebles y colchones", r"muebles?|sillas?|sillon(?:es)?|sofas?|mesas? (?:pegables?|plegables?|gamer|de centro|de comedor|de noche|ratonas?)|escritorios? (?:gamer|en l|de|para)|roperos?|colchon(?:es)?|camas?|sommier|estantes?|closets?|juegos? de comedor"),
@@ -140,14 +140,14 @@ PRODUCTOS = [
     ("Equipos para negocios", r"puntos? de venta|gaveteros?|lector(?:es)? de codigos?|registradora|quiosco|autoservicio|montacargas?|guinches?|eslingas?|maquinaria|selladoras?"),
     ("Detectores de metales", r"detector(?:es)? de (?:metales|oro)|detectorismo|gold monster|minelab"),
     ("Deportes", r"pesas?|mancuernas?|trotadoras?|caminadoras?|gimnasio|pelotas?|balon(?:es)?|raquetas?|set de boxeo|futbol|suplementos?|proteinas?|creatina|whey"),
-    ("Comida y bebidas", r"pollo|carnes?|parrilla|parrillada|pizzas?|chocolates?|galletas?|helados?|vinos?|cervezas?|bebidas?|panetones?|paneton|lacteos|yogurt?|cafe|snacks?|dulces|tortas?|salchichas?|recetas?|embutidos?|singani|whisky|refrescos?|frutas?|jugos?|nectar|avena|arroz|leche|picana"),
+    ("Comida y bebidas", r"pollo|carnes?|parrilla|parrillada|pizzas?|chocolates?|galletas?|helados?|vinos?|cervezas?|bebidas?|panetones?|paneton|lacteos|yogurt?|cafe(?! racer)|snacks?|dulces|tortas?|salchichas?|recetas?|embutidos?|singani|whisky|refrescos?|frutas?|jugos?|nectar|avena|arroz|leche|picana"),
     ("Campo y mascotas", r"mascotas?|perros?|gatos?|semillas?|agroquimicos?|fertilizantes?|insecticidas?|herbicidas?|ganado|soya|maiz|tractor(?:es)?|cultivos?|veterinari[oa]s?|agro"),
     ("Salud y equipo médico", r"medicamentos?|farmacia|vitaminas?|tensiometro|equipos? medicos?|colageno|laboratorio"),
     ("Instrumentos musicales", r"guitarras?|violin(?:es)?|teclados? musical(?:es)?|piano|bateria acustica|instrumentos? musicales?|charango"),
 ]
 REGLAS = re.compile(r"\b(?:" + "|".join(f"(?P<r{i}>(?:{r})(?=\\W|$|(?<=\\s)))" for i, (_, r) in enumerate(PRODUCTOS)) + ")")
 # Etiquetas que la tienda pone en todo lo que publica: no dicen qué hay en ese video. Y frases donde el producto no es lo que se vende
-RUIDO = re.compile(r"(?:escri\w+|llam\w+|contact\w+|consult\w+|desde|por|al|tu|su|nro|numero|numeros) (?:al |tu |su |el |de |nuestro )*(?:celular(?:es)?|whatsapp)|en vivo|casco viejo|luces camara|detras de camaras|(?:\d+ ?\w*|\w+) anillo|(?:el|lo) que vino|fundir el motor|motor de busqueda|arroz y feijao|herramientas? (?:web|digital(?:es)?|de ia|de dahua)|arbol de los angeles|clases de \w+")
+RUIDO = re.compile(r"(?:escri\w+|llam\w+|contact\w+|consult\w+|desde|por|al|tu|su|nro|numero|numeros) (?:al |tu |su |el |de |nuestro )*(?:celular(?:es)?|whatsapp)|en vivo|casco viejo|luces camara|detras de camaras|(?:\d+ ?\w*|\w+) anillo|(?:el|lo) que vino|fundir el motor|motor de busqueda|arroz y feijao|herramientas? (?:web|digital(?:es)?|de ia|de dahua)|arbol de los angeles|clases de \w+|en (?:tu|la|el|una) (?:mochila|cartera|bolso)|bateria de rep\w+")
 
 
 def producto(texto, propias=()):
@@ -185,7 +185,7 @@ def tabla():
     g = v.groupby("id")
     d = g.last().assign(primera=g["vistas"].first(), desde=g["momento"].first(), lecturas=g.size()).reset_index()
     f = pd.DataFrame(leer("fichas.jsonl") or [dict(id="", cuenta="", momento="")]).drop_duplicates("id", keep="last")
-    f = f.reindex(columns=["id", "desc", "encima", "vistas", "megusta", "comentarios", "compartidos", "guardados", "pais", "temas", "videos_cuenta"]).rename(columns=dict(desc="desc_f", vistas="vistas_f"))
+    f = f.reindex(columns=["id", "desc", "encima", "vistas", "megusta", "comentarios", "compartidos", "guardados", "pais", "temas", "videos_cuenta", "anuncio"]).rename(columns=dict(desc="desc_f", vistas="vistas_f"))
     d = d.merge(f, on="id", how="left")
     d[["desc", "desc_f", "encima"]] = d[["desc", "desc_f", "encima"]].map(limpio, na_action="ignore")      # por si la limpieza mejoró después de leer
     d["texto"] = d["desc_f"].where(d["desc_f"].fillna("").ne(""), d["desc"]).fillna("")
@@ -276,8 +276,9 @@ def prueba():
     assert fecha("7608712282260000007").date().isoformat() == "2026-02-19"
     e = '<script id="__FRONTITY_CONNECT_STATE__" type="application/json">' + json.dumps({"source": {"data": {"/embed/@x": {"userInfo": {"uniqueId": "x", "nickname": "X", "followerCount": 5}, "videoList": [{"id": "1", "desc": "a", "playCount": 9}]}}}}) + "</script>"
     assert cuenta(e)[0]["seguidores"] == 5 and cuenta(e)[1] == [("1", "a", 9)] and cuenta("<html>") == (None, []) and ficha("<html>") is None
-    p = [producto("Escríbenos al celular #lapaz"), producto("Nuevas tablets de Xiaomi #celulares", {"celulares"}), producto("A solo 90 Bs #zapatillas #parati"), producto("Cocinas de madera"), producto("Cocina a gas 4 hornallas"), producto("Av. Banzer 3er anillo, todos alrededor de la mesa")]
-    assert p == [None, "Computadoras y tabletas", "Calzado", "Juguetes", "Electrodomésticos", None], p
+    p = [producto("Escríbenos al celular #lapaz"), producto("Nuevas tablets de Xiaomi #celulares", {"celulares"}), producto("A solo 90 Bs #zapatillas #parati"), producto("Cocinas de madera"), producto("Cocina a gas 4 hornallas"), producto("Av. Banzer 3er anillo, todos alrededor de la mesa"),
+         producto("Café racer 250 cc"), producto("Termo que metes en la mochila"), producto("Batería de repuesto #herramientas")]
+    assert p == [None, "Computadoras y tabletas", "Calzado", "Juguetes", "Electrodomésticos", None, None, "Hogar y cocina", "Herramientas y construcción"], p
     print("prueba: bien")
 
 

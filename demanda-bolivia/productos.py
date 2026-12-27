@@ -33,7 +33,7 @@ def main():
     archivos = [str(f) for f in DATOS.glob("*/2*T*.parquet") if f.parent.name != "ranking"]
     d = duckdb.execute("""select split_part(filename, '/', -2) tienda, nombre, precio, moneda, url
         from read_parquet($1, union_by_name=true, filename=true)
-        qualify row_number() over (partition by split_part(filename, '/', -2), id order by momento desc) = 1""", [archivos]).df()
+        qualify row_number() over (partition by split_part(filename, '/', -2), id order by momento desc) = 1 and evento <> 'baja'""", [archivos]).df()
     d = d[d["precio"] > 1]
     d["tienda"] = d["tienda"].str.replace(r"^\w+\.(ardunel\.com\.bo)$", r"\1", regex=True)      # una sucursal por ciudad
     d["producto"] = d["nombre"].map(clave)

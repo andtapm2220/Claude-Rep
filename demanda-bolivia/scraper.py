@@ -24,6 +24,7 @@ import gzip
 import html
 import json
 import re
+import socket
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -48,7 +49,8 @@ MINIMO_BAJAS = 0.7     # con menos de esta parte del catálogo anterior no se an
 COLUMNAS = ["id", "sku", "ean", "nombre", "marca", "categoria", "url",
             "precio", "precio_lista", "moneda", "disponible", "stock"]
 ANTIBOTS = re.compile(r"perfdrive\.com|captcha|/cdn-cgi/challenge", re.I)   # redirigir ahí es un rechazo
-VIGILADAS = ["precio", "precio_lista", "disponible", "stock"]
+VIGILADAS = ["precio", "precio_lista", "moneda", "disponible", "stock"]
+NO_EXISTE = (404, 410)    # la página ya no está; cualquier otro error es una lectura a medias y no permite anotar bajas
 
 
 class Bloqueado(Exception):
@@ -63,6 +65,7 @@ class Sitio:
         self.sesion = requests.Session()
         self.sesion.headers["User-Agent"] = AGENTE
         self.ultima, self.solicitudes, self.completo = 0.0, 0, True
+        self.idas = set()       # fichas que respondieron que ya no existen
         r = self._pedir(self.base + "/robots.txt")
         # Por decisión del dueño (26-12-2026) robots.txt no limita qué se lee: solo da los sitemaps y la pausa.
         self.robots = Protego.parse(r.text if r.ok else "")
@@ -194,7 +197,7 @@ def woocommerce(s):
         if d is None:
             s.completo = False
             return
-        paginas = int(cab.get("X-WP-TotalPages") or 1)
+        paginas = int(cab.get("X-WP-TotalPages") or pagina + (len(d) == tam))     # sin la cabecera se sigue hasta una página a medio llenar
         for p in d:
             pr = p["prices"]
             div = 10 ** int(pr.get("currency_minor_unit") or 0)
@@ -261,11 +264,12 @@ def odoo(s):
     pagina, vistos = 1, set()
     while True:
         r = s.get(f"/shop/page/{pagina}")
-        nuevos = 0
+        nuevos = repetidos = 0
         for t in re.split(r'(?=<(?:form|div)\b[^>]*\b(?:oe_product_cart|tp-product-item)[\s"])', r.text if r.ok else "")[1:]:
             enlace = re.search(r'href="(?:/[a-z]{2}(?:_[A-Z]{2})?)?(/shop/(?!cart|category)[^"?#]*?-?(\d+))["?#]', t)
             nombre = (re.search(r'(?:o_wsale_products_item_title|itemprop="name").*?>\s*([^<>\s][^<]*)<', t, re.S)
                       or re.search(r'<form[^>]*aria-label="([^"]+)"', t))
+            repetidos += bool(enlace and enlace[2] in vistos)
             if not enlace or not nombre or enlace[2] in vistos:
                 continue
             vistos.add(enlace[2])
@@ -277,7 +281,7 @@ def odoo(s):
                        url=s.base + enlace[1], precio=precio and importe(precio[1]) or None, precio_lista=lista and importe(lista[1]) or None,
                        disponible=None if campo["Stock"] is None else not re.search("agotado|sin stock", campo["Stock"], re.I))
         if not nuevos:          # Odoo repite la última página cuando se pide una de más
-            s.completo = r.ok
+            s.completo = r.ok and repetidos > 0     # una página sin productos puede ser un aviso de mantenimiento
             return
         pagina += 1
 
@@ -310,6 +314,8 @@ def listado(s):
         if not r.ok:
             s.completo = False
             continue
+        if not re.search(seguir, r.text) and not re.search(tarjeta, r.text, re.S):       # ni menú ni productos: no es el catálogo
+            s.completo = False
         for h in re.findall(seguir, r.text):
             v = urljoin(u, html.unescape(h))
             if v not in vistas and v not in pendientes:
@@ -342,7 +348,8 @@ def productos_jsonld(texto):
 
 def importe(x):
     """Número de un precio escrito a mano: 'Bs 1.234,50', '1,234.50', '89'."""
-    m = re.search(r"\d[\d.,]*", str(x if x is not None else ""))
+    t = re.sub(r"(?<![\d.,])\d{1,3}(?:[\s'’]\d{3})+(?!\d)", lambda m: re.sub(r"\D", "", m[0]), str(x if x is not None else ""))      # 1 250
+    m = re.search(r"\d[\d.,]*", t)
     if not m:
         return None
     t = m[0].rstrip(".,")
@@ -352,6 +359,12 @@ def importe(x):
     elif re.fullmatch(r"\d{1,3}([.,]\d{3})+", t):
         t = re.sub(r"[.,]", "", t)
     return numero(t.replace(",", "."))
+
+
+def importe_norma(x, moneda):
+    """La norma es punto decimal, pero en Bs un texto como '2.900' son miles: no hay precios con tres decimales."""
+    miles = isinstance(x, str) and moneda != "USD" and re.fullmatch(r"\s*\d{1,3}(\.\d{3})+\s*", x)
+    return importe(x) if miles else numero(x) or importe(x)
 
 
 def productos_html(texto, url):
@@ -365,7 +378,7 @@ def productos_html(texto, url):
         ps = (ps[0] if ps else {}) if isinstance(ps, list) else ps
         ps = ps if isinstance(ps, dict) else {}
         precio = o.get("price") or o.get("lowPrice") or ps.get("price")
-        precio = numero(precio) or importe(precio)      # la norma es punto decimal; importe() es para los que no la siguen
+        precio = importe_norma(precio, o.get("priceCurrency") or ps.get("priceCurrency"))
         marca = p.get("brand")
         if precio:
             hallados = True
@@ -384,14 +397,13 @@ def productos_html(texto, url):
         valor = a.get("content") or a.get("href")
         if clave and valor:
             meta.setdefault(clave, html.unescape(valor))
-    precio = next((v for k in ("product:price:amount", "og:price:amount", "price")
-                   if (v := numero(meta.get(k)) or importe(meta.get(k)))), None)
     moneda = meta.get("product:price:currency") or meta.get("og:price:currency") or meta.get("pricecurrency")
+    precio = next((v for k in ("product:price:amount", "og:price:amount", "price") if (v := importe_norma(meta.get(k), moneda))), None)
     if not precio:      # microdatos con el valor como texto, y Odoo
         m = (re.search(r'itemprop="price"[^>]*>\s*([\d.,]+)', texto)
              or re.search(r'class="[^"]*\boe_price\b.{0,300}?oe_currency_value">\s*([\d.,]+)', texto, re.S))
-        precio = m and (numero(m[1]) or importe(m[1])) or None
         moneda = moneda or next(iter(re.findall(r'itemprop="priceCurrency"[^>]*>\s*([A-Z]{3})', texto)), None)
+        precio = m and importe_norma(m[1], moneda) or None
     if not precio:      # WooCommerce sin metadatos: primer precio dentro del resumen del producto
         resumen = re.search(r'class="[^"]*\bsummary\b[^"]*".{0,6000}', texto, re.S)
         bloque = re.search(r'class="[^"]*\bprice\b[^"]*"(?:(?!</p>).)*Price-amount.*?</p>', resumen[0], re.S) if resumen else None
@@ -412,7 +424,7 @@ ES_FICHA = re.compile(r"/(p|dp|item|articulo|produ\w*|tienda|shop)[/-][^/]+|/p$|
 
 def fichas_por_sitemap(s):
     pendientes = list(s.robots.sitemaps) or [s.base + r for r in ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")]
-    vistos, fichas = set(), []
+    vistos, fichas, bien = set(), [], True
     while pendientes and len(vistos) < 50:
         mapa = re.sub(r"^https?://" + re.escape(urlsplit(s.base).netloc), s.base, pendientes.pop(0))   # http o https, como la tienda
         if mapa in vistos or urlsplit(mapa).netloc != urlsplit(s.base).netloc:
@@ -425,6 +437,7 @@ def fichas_por_sitemap(s):
                 raise
             continue        # la ruta era una suposición nuestra; se deja y se sigue por la portada
         if not r.ok:
+            bien &= r.status_code in NO_EXISTE
             continue
         cuerpo = gzip.decompress(r.content) if r.content[:2] == b"\x1f\x8b" else r.content
         texto = cuerpo.decode("utf-8", "replace")
@@ -434,16 +447,17 @@ def fichas_por_sitemap(s):
         else:
             fichas += [s.base + u.split(urlsplit(s.base).netloc, 1)[1] for u in locs if urlsplit(u).netloc == urlsplit(s.base).netloc]
     fichas = list(dict.fromkeys(fichas))
-    return [u for u in fichas if ES_FICHA.search(u)] or fichas, not pendientes
+    return [u for u in fichas if ES_FICHA.search(u)] or fichas, bien and not pendientes
 
 
 def fichas_por_enlaces(s, limite):
     """Sin sitemap: sigue los enlaces desde la portada, hasta MAX_LISTADOS páginas que no son fichas."""
-    fichas, vistos, pendientes = {}, set(), [s.base + "/"]
+    fichas, vistos, pendientes, bien = {}, set(), [s.base + "/"], True
     while pendientes and len(vistos) < MAX_LISTADOS and time.monotonic() < limite:
         u = pendientes.pop(0)
         vistos.add(u)
         r = s.get(u)
+        bien &= r.ok or r.status_code in NO_EXISTE
         for h in re.findall(r"""<a\b[^>]*href=["']([^"'#]+)""", r.text if r.ok else "", re.I):
             v = urljoin(u, html.unescape(h))
             if urlsplit(v).netloc != urlsplit(s.base).netloc or re.search(r"\.(jpe?g|png|webp|pdf|zip)$|cart|login|account", v, re.I):
@@ -452,7 +466,7 @@ def fichas_por_enlaces(s, limite):
                 fichas[v] = 1
             elif v not in vistos and v not in pendientes:
                 pendientes.append(v)
-    return list(fichas), not pendientes
+    return list(fichas), bien and not pendientes
 
 
 def tanda(fichas, dia):
@@ -474,6 +488,10 @@ def generico(s):
             s.completo = False
             return
         r = s.get(u)
+        if r.status_code in NO_EXISTE:
+            s.idas.add(u)
+        elif not r.ok:
+            s.completo = False
         yield from productos_html(r.text, u) if r.ok else ()
 
 
@@ -524,8 +542,10 @@ def ultimo_estado(carpeta):
                            [str(carpeta / "*.parquet")]).df()
 
 
-def guardar(carpeta, filas, completo, momento):
-    """Compara con lo último guardado y escribe solo altas, cambios y bajas. Devuelve los conteos."""
+def guardar(carpeta, filas, completo, momento, idas=()):
+    """Compara con lo último guardado y escribe solo altas, cambios y bajas. Devuelve los conteos.
+
+    Hay baja si faltó en una lectura completa, o si su ficha (`idas`) respondió que ya no existe."""
     hoy = pd.DataFrame(filas, columns=COLUMNAS)
     hoy["id"] = hoy["id"].astype(str)
     hoy = hoy.drop_duplicates("id", keep="last")
@@ -538,13 +558,16 @@ def guardar(carpeta, filas, completo, momento):
         a = antes.loc[f["id"]]
         if a["evento"] == "baja":
             return "reaparece"
-        igual = all((pd.isna(a[c]) and pd.isna(f[c])) or a[c] == f[c] for c in VIGILADAS)
+        igual = all(pd.isna(a[c]) and pd.isna(f[c]) if pd.isna(a[c]) or pd.isna(f[c]) else a[c] == f[c] for c in VIGILADAS)
         return None if igual else "cambio"
 
     hoy["evento"] = [evento(f) for f in hoy.to_dict("records")]
     partes = [hoy[hoy["evento"].notna()]]
-    if completo and len(hoy) >= MINIMO_BAJAS * len(activos):
-        bajas = antes.loc[sorted(activos - set(hoy["id"]))].reset_index()[COLUMNAS]
+    faltan = antes.loc[sorted(activos - set(hoy["id"]))]
+    if not (completo and len(hoy) >= MINIMO_BAJAS * len(activos)):
+        faltan = faltan[faltan["url"].isin(idas)]
+    if len(faltan):
+        bajas = faltan.reset_index()[COLUMNAS]
         partes.append(bajas.assign(evento="baja", disponible=False))
     cambios = pd.concat([p for p in partes if len(p)] or [hoy.head(0)])
     if len(cambios):
@@ -552,7 +575,7 @@ def guardar(carpeta, filas, completo, momento):
         tipos.update(precio="float64", precio_lista="float64", stock="float64", disponible="boolean")
         cambios = cambios.astype(tipos).assign(momento=momento)
         carpeta.mkdir(parents=True, exist_ok=True)
-        destino = carpeta / f"{momento:%Y%m%dT%H%M%S}.parquet"
+        destino = carpeta / f"{momento:%Y%m%dT%H%M%S%f}.parquet"      # con microsegundos: dos guardados seguidos no se pisan
         cambios.to_parquet(destino.with_suffix(".tmp"), index=False)
         destino.with_suffix(".tmp").replace(destino)   # nunca queda un archivo a medias
     return cambios["evento"].value_counts().to_dict()
@@ -574,7 +597,7 @@ def correr(tienda, datos=AQUI / "datos", pausa=PAUSA):
         notas.append(f"{type(e).__name__}: {e}")
     if filas:
         try:
-            r.update(guardar(datos / tienda["tienda"], filas, r["completo"], inicio))
+            r.update(guardar(datos / tienda["tienda"], filas, r["completo"], inicio, s.idas))
         except Exception as e:
             r["completo"] = False
             notas.append(f"NO SE GUARDÓ: {type(e).__name__}: {e}")
@@ -658,6 +681,11 @@ def main(args):
         tiendas = {t["tienda"]: t for t in csv.DictReader(f)}
     datos = AQUI / "datos"
     datos.mkdir(exist_ok=True)
+    candado = socket.socket()       # el sistema lo suelta solo si el programa se corta
+    try:
+        candado.bind(("127.0.0.1", 47113))
+    except OSError:
+        sys.exit("Ya hay otra lectura en marcha")
     bitacora = datos / "corridas.csv"
     ahora = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     elegidas = [] if args and args != ["todas"] else list(tiendas.values()) if args else les_toca(tiendas, bitacora, ahora)

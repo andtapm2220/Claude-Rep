@@ -129,6 +129,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr("vtex", levantar(vtex, "User-agent: *\nDisallow: /*&O="))     # prohíbe solo el orden
     assert (r["plataforma"], r["productos"], r["con_stock"], r["completo"]) == ("vtex", 2600, 2600, True), r
     assert estado("vtex").loc["2", "stock"] == 2 and not estado("vtex").loc["3", "disponible"]
+    assert estado("vtex").loc["2", "precio"] == 5 and estado("vtex").loc["2", "precio_lista"] == 6
     r, e = correr("woo", levantar(woo)), estado("woo")
     assert (r["plataforma"], r["productos"]) == ("woocommerce", 2) and (e.loc["1", "precio"], e.loc["1", "nombre"]) == (12.5, "Café"), r
     r, e = correr("magento", levantar(magento)), estado("magento")
@@ -146,6 +147,48 @@ with tempfile.TemporaryDirectory() as tmp:
     sitio = scraper.Sitio(levantar(digicorp), pausa=0)
     d = pd.DataFrame(scraper.digicorp(sitio)).set_index("id")
     assert len(d) == 1001 and d.loc["A/7", "categoria"] == "REDES" and d.loc["A/8", "nombre"] == "SWITCH 8 PUERTOS" and d.loc["A/7", "url"].endswith("A%2F7")
+
+    # Una lectura a medias no anota bajas, falle donde falle. Una ficha que responde 404 sí es una baja.
+    falla = {}
+    numeros = lambda a, b: range(a, b + 1)
+
+    def fichas(ruta, q, host):
+        mapa = lambda ids: "<urlset>" + "".join(f"<loc>http://{host}/producto/{i}</loc>" for i in ids) + "</urlset>"
+        rutas = {"/sitemap.xml": f"<sitemapindex><loc>http://{host}/producto-1.xml</loc><loc>http://{host}/producto-2.xml</loc></sitemapindex>",
+                 "/producto-1.xml": mapa(numeros(1, 8)), "/producto-2.xml": mapa(numeros(9, 10)),
+                 **{f"/producto/{i}": '<h1>F</h1><meta property="product:price:amount" content="5">' for i in numeros(1, 10)}}
+        return (falla[ruta], "", {}) if ruta in falla else (200, rutas[ruta], {}) if ruta in rutas else None
+
+    def woo_sin_cabecera(ruta, q, host):
+        if ruta == "/wp-json/wc/store/v1/products":
+            n, p = int(q["per_page"]), int(q.get("page", 1))
+            return 200, [dict(id=i, name="x", prices=dict(price="1"), is_in_stock=True) for i in numeros(1, 120)[(p - 1) * n:p * n]], {}
+
+    def odoo_largo(ruta, q, host):
+        p = int(ruta.split("/")[-1]) if ruta.startswith("/shop/page/") else 1
+        if ruta.startswith("/shop"):
+            return 200, "En mantenimiento" if falla.get("odoo") and p >= 5 else "".join(
+                f'<form class="oe_product_cart"><a href="/shop/x-{i}"></a><h6 itemprop="name"> P{i}</h6></form>' for i in numeros(20 * min(p, 5) - 19, 20 * min(p, 5))), {}
+    _pedir = scraper.Sitio._pedir
+    scraper.Sitio._pedir = lambda s, url: s.sesion.get(url, timeout=9)      # sin las esperas de los reintentos
+    url = levantar(fichas)
+    assert correr("fichas", url)["alta"] == 10
+    for falla in ({"/producto/3": 503, "/producto/4": 503}, {"/producto-2.xml": 500}):
+        r = correr("fichas", url)
+        assert (r["productos"], r["baja"], r["completo"]) == (8, 0, False), r
+    falla, scraper.MAX_FICHAS = {}, 8        # catálogo más grande que lo que se lee por vez: lo no leído no es baja
+    r = correr("fichas", url)
+    assert (r["productos"], r["baja"], r["completo"]) == (8, 0, False), r
+    falla, scraper.MAX_FICHAS = {"/producto/3": 404, "/producto/4": 503}, 500
+    r = correr("fichas", url)
+    assert r["baja"] == 1 and estado("fichas").loc[url + "/producto/3", "evento"] == "baja", r
+    r = correr("woo120", levantar(woo_sin_cabecera))
+    assert (r["productos"], r["completo"]) == (120, True), r
+    url, falla = levantar(odoo_largo), {}
+    assert (r := correr("odoo100", url))["productos"] == 100 and r["completo"], r
+    falla = {"odoo": True}
+    assert (r := correr("odoo100", url))["productos"] == 80 and (r["baja"], r["completo"]) == (0, False), r
+    scraper.Sitio._pedir = _pedir
 
     r = correr("robots", levantar(shopify, "User-agent: *\nDisallow: /"))
     assert r["productos"] > 0, r        # robots.txt no limita
@@ -172,12 +215,16 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(tiendas.read_text().splitlines()) == 4
 
 # Lectura de una ficha sin API ni JSON-LD, y precios escritos de distintas formas.
-for escrito, esperado in {"Bs 1.234,50": 1234.5, "1,234.50": 1234.5, "89": 89, "2.900": 2900, "Bs. 7,5": 7.5, "Consultar": None}.items():
+for escrito, esperado in {"Bs 1.234,50": 1234.5, "1,234.50": 1234.5, "89": 89, "2.900": 2900, "Bs. 7,5": 7.5, "Bs 1 250": 1250, "2 x 350": 2, "Consultar": None}.items():
     assert scraper.importe(escrito) == esperado, escrito
 WOO = '<h1>Taza</h1><div class="summary"><p class="price">%s</p></div>'
 MONTO = '<span class="woocommerce-Price-amount">Bs.&nbsp;%s</span>'
 for pagina, esperado in {
         '<script type="application/ld+json">{"@type":"Product","name":"x","offers":{"price":2.567}}</script>': 2.567,
+        '<script type="application/ld+json">{"@type":"Product","name":"x","offers":{"price":"2.900","priceCurrency":"BOB"}}</script>': 2900,
+        '<h1>x</h1><meta property="product:price:amount" content="2.900">': 2900,
+        '<h1>x</h1><meta property="product:price:amount" content="2.900"><meta property="product:price:currency" content="USD">': 2.9,
+        WOO % MONTO % "1&nbsp;250": 1250,
         '<h1>x</h1><meta property="product:price:amount" content="1299.90">': 1299.9,
         '<h1>x</h1><span itemprop="price" style="display:none;">2900.0</span>': 2900,
         '<h1>x</h1><div class="oe_price">Bs <span class="oe_currency_value">2.900,00</span></div>': 2900,
@@ -209,6 +256,13 @@ with tempfile.TemporaryDirectory() as t:
     ts = {k: dict(tienda=k, cada_horas="") for k in "abcd"}
     assert [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-02 01:00"))] == ["a", "d"]
     assert "c" not in [x["tienda"] for x in scraper.les_toca(ts, b, pd.Timestamp("2026-01-05 01:00"))]      # vacía 3 veces: espera
+# Qué cuenta como cambio: un dato que antes no se sabía, otra moneda u otro precio de lista. Dos guardados seguidos no se pisan.
+with tempfile.TemporaryDirectory() as t:
+    base = dict(id="1", precio=5.0, moneda="USD", disponible=None)
+    for i, (f, esperado) in enumerate([(base, {"alta": 1}), (base, {}), ({**base, "disponible": True}, {"cambio": 1}), ({**base, "disponible": True, "moneda": "BOB"}, {"cambio": 1}),
+                                       ({**base, "disponible": True, "moneda": "BOB", "precio_lista": 9.0}, {"cambio": 1})]):
+        assert scraper.guardar(Path(t) / "x", [f], True, pd.Timestamp("2026-01-01") + pd.Timedelta(microseconds=i)) == esperado, (f, esperado)
+    assert len(list((Path(t) / "x").glob("*.parquet"))) == 4
 # Muchas tiendas guardando a la vez, comparando con lo anterior.
 with tempfile.TemporaryDirectory() as t:
     def guarda(i, stock):

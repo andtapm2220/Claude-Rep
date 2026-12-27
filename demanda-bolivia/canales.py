@@ -104,12 +104,12 @@ def tabla():
 
 
 TIPOS = [("Distribuidora de consumo masivo", r"aliment|bebida|abarrot|l[aá]cte|cerve|gaseosa|licor|\bvinos?\b|food and beverage|pharmacy|farma|pharma|pañal|limpieza|convenience"),
-         ("Tecnología, repuestos y ferretería", r"tecnolog|computa|seguridad|redes|telecom|electr[oó]nica|energ|herramient|ferreter|hardware|construc|repuesto|vehicle|auto|moto|llanta|lubric|filtro|industrial|maquin|tornill|alumin|gr[aá]fic|imprenta|m[eé]dic|oficina|office"),
+         ("Tecnología, repuestos y ferretería", r"tecnolog|computa|seguridad|redes|telecom|electr[oó]nica|energ|herramient|ferreter|hardware(?! home)|construc|repuesto|vehicle|auto|moto|llanta|lubric|filtro|industrial|maquin|tornill|alumin|gr[aá]fic|imprenta|m[eé]dic|oficina|office"),
          ("Importadora popular", r"ropa|moda|fashion|jean|hogar|bazar|juguete|toys|peluche|celular|belleza|beauty|cosm[eé]t|makeup|libr|regalo|gift|muebl|zapat|calzad|variedad|shopping|craft|arts|sport|deport|accesorio|perfum|electronics store|electro")]
 DESTINO = {"local": r"📍|direcci[oó]n|ubicaci[oó]n|ubicados|vis[ií]tanos|\bav\.|avenida|\bcalle|galer[ií]a|\blocal \d|tienda f[ií]sica|sucursal|planta baja|\bpiso \d",
            "contacto": r"whats|wsp|wpp|wa\.me|\bws\b|wasap|📲|escr[ií]be|☎|📞|contacto|consultas", "whatsapp": r"whats|wsp|wpp|wa\.me|\bws\b|wasap",
            "envios": r"env[ií]o|delivery|todo el pa[ií]s|encomienda", "vivo": r"\blive\b|en vivo|transmisi[oó]n"}
-POR_MAYOR = r"(?:por|x) ?mayor\b|mayorista|mayoreo|revend|docena|importador|importaciones|distribuidor"
+POR_MAYOR = r"(?:por|x) ?mayor\b|mayorista|mayoreo|revend|por docena|importador|importaciones|distribuidor"
 
 
 def tiktok_destino():

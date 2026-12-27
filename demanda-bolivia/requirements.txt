@@ -1,14 +1,19 @@
-requests
-protego
-duckdb
-pandas
-pyarrow
-python-calamine
-libarchive-c
-pdfplumber
-scikit-learn
-shapely
-dbfread
-scipy
-xlsxwriter
-openpyxl
+# Versiones con las que se corrieron las pruebas el 27-12-2026
+requests==2.34.2
+protego==0.7.0
+duckdb==2.0.1
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==27.0.0
+python-calamine==0.11.0
+libarchive-c==5.3
+pdfplumber==0.11.11
+scikit-learn==1.10.0
+shapely==2.2.0
+dbfread==2.0.7
+scipy==1.18.1
+xlsxwriter==3.3.7
+openpyxl==3.1.5
+beautifulsoup4==4.15.0
+# Aparte, fuera de pip: pdftotext (poppler-utils) para empresas.py, libarchive para los .rar de importaciones.py,
+# LibreOffice para la prueba de excel.py (si no está, esa parte se salta) y Node con Playwright para uyustus_google.js

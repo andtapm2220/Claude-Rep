@@ -101,10 +101,13 @@ python fichas.py                               # una ficha por empresa, con todo
 python canales.py leer                         # portada de cada mayorista: qué canales muestra
 python canales.py empleos                      # avisos de empleo de Trabajópolis; los de Trabajito, con senales.py empleo
 python excel.py                                # los catorce libros de Excel, en libros/
+sh rehacer.sh                                  # ventas, precios, catálogo, fichas, libros y buscador, en orden y sin red
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
 ```
+
+`requirements.txt` trae las versiones probadas y lo que hace falta aparte de pip. Los precios diarios y el IPC se leen de copias de `github.com/mauforonda/precios` y `github.com/mauforonda/indicadores_economicos`, en `../../mauforonda/`.
 
 Los datos quedan en `datos/`, que no se sube al repo.
 
@@ -130,25 +133,25 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 **Los libros están conectados (desde el 27-12-2026):** `cruce.py` une cada empresa que aparece en tiendas, mapa, Uyustus, Eloy Salmón, registros, TikTok, tecnología y proveedores, y los libros 1, 4, 5, 7, 9, 10, 11, 12 y 13 toman de ahí "También aparece en", seguidores, marcas y proveedores (`cruce.OTRAS`). [Cálculo] El 2 dice dónde está hoy más barato ese producto, el 3 incluye motos y autos por tipo de motor, el 6 dice quién trae la marca y cuánto se la ve en TikTok, el 7 suma las marcas de motos y autos, y el 12 suma autos eléctricos y placas de motos por departamento. El 8 no tiene con qué cruzarse por empresa. El orden importa: 11, 6, 4 y al final 12. El 14 no depende de los otros.
 
-El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
+El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos y, si está LibreOffice, recalcula tres libros y revisa que cada fórmula dé lo que dice.
 
 **Tamaño del mercado en línea:** ECDB estima 834 millones de dólares para 2025 ([ficha de Bolivia](https://ecdb.com/resources/sample-data/market/bo/all)). [Leído; es un modelo de ellos y no se pudo comprobar]
 
 **Digicorp:** su catálogo (5.275 productos) se lee de la API pública de su página, sin precio ni stock porque piden cuenta de cliente. [Leído] Esos mismos códigos aparecen con precio en otras tiendas: `dahuabolivia.com` vende el 72% del catálogo y `securitysystemsbolivia.com` el 56%. En total 3.355 productos de Digicorp tienen precio en otra tienda. [Cálculo, `marcas.cruzar`: misma marca y mismo código; 16 de 16 pares revisados a mano estaban bien]
 
-**Marcas (`marcas.py`):** usa la marca que declara la tienda y, si falta, la busca en el nombre (acierta 98% donde se puede comprobar). El país en `marcas_origen.csv` es el de la marca, puesto a mano. [Supuesto] La importación por marca reparte el valor del INE según el peso de la marca en las tiendas; ese peso calza con 75% del reparto de ventas mínimas en 17 tiendas, contra 55% de repartir por igual. [Supuesto medido]
+**Marcas (`marcas.py`):** usa la marca que declara la tienda y, si falta, la busca en el nombre (acierta 98% donde se puede comprobar). El país en `marcas_origen.csv` es el de la marca, puesto a mano. [Supuesto] La importación por marca reparte el valor del INE según el peso de la marca en las tiendas; ese peso calza con 75% del reparto de unidades mínimas en 17 tiendas, contra 55% de repartir por igual; en bolivianos, 70% contra 50%. [Supuesto medido]
 
 **Proveedores (`proveedores.csv`):** vínculos entre un proveedor del exterior y una empresa boliviana, cada uno con la frase que lo prueba y su enlace. Salen de prospectos de la ASFI, fichas de embarques de Panjiva, una muestra de aduana de julio de 2018 (Seair: da la marca, no el vendedor) y noticias. `proveedores_fuentes.csv` dice qué se probó y qué respondió. No es la lista completa: ninguna fuente gratuita publica los embarques a Bolivia con el nombre del comprador.
 
 **Empresas parecidas a Digicorp:** `competidores.csv` trae 263, con áreas, ciudades, marcas, lo que dice la fuente y su enlace. [Leído] El tipo (mayorista, importador, tienda, integrador) es criterio propio. [Cálculo] 122 salen solo de un buscador o directorio. [Sin verificar] `competidores_fichas.csv` tiene los datos de los grandes y `mayoristas_exterior.csv`, 14 empresas similares de otros países.
 
-**Uyustus y Eloy Salmón (`uyustus.py`):** negocios de la Uyustus, la Calatayud, la Buenos Aires y la Eloy Salmón, de Google Maps, Overture (páginas de Facebook), OpenStreetMap y directorios. [Leído] Se unen por nombre y cercanía; el rubro sale del nombre y la categoría. [Cálculo] Cuántas faltan se estima por la repetición entre dos listas (Chapman), de dos formas: Google contra Facebook se queda corta porque se parecen; Google y Facebook contra directorios puede pasarse porque algunos listan tiendas cerradas. [Supuesto] Los puestos de feria sin ficha no entran. Se descartan las páginas de Facebook cuyo punto cae en la zona pero cuya dirección nombra otro barrio. Otra zona se agrega en `ZONAS`, con sus archivos `<zona>_leido.csv`, `<zona>_precios.csv`, `<zona>_contexto.csv` y `<zona>_rubros.txt`.
+**Uyustus y Eloy Salmón (`uyustus.py`):** negocios de la Uyustus, la Calatayud, la Buenos Aires y la Eloy Salmón, de Google Maps, Overture (páginas de Facebook), OpenStreetMap y directorios. [Leído] Se unen por nombre y cercanía; el rubro sale del nombre y la categoría. [Cálculo] Cuántas faltan se estima por la repetición entre dos listas (Chapman), de dos formas: Google contra Facebook tiende a quedarse corta porque se parecen; Google y Facebook contra directorios tiende a pasarse porque algunos listan tiendas cerradas. [Supuesto] Ninguna es un tope ni un piso demostrado: si se pasó por alto 1 de cada 10 repetidas, lo estimado baja cerca de 10%. Donde el cálculo da menos que lo ya visto (la Eloy Salmón sobre la calle: 188 contra 209), el libro pone "No alcanza". Los puestos de feria sin ficha no entran. Se descartan las páginas de Facebook cuyo punto cae en la zona pero cuya dirección nombra otro barrio. Otra zona se agrega en `ZONAS`, con sus archivos `<zona>_leido.csv`, `<zona>_precios.csv`, `<zona>_contexto.csv` y `<zona>_rubros.txt`.
 
 **Motos y autos eléctricos (`vehiculos.py`):** importación del INE en valor y kilos, vehículos con placa por municipio (RUAT/INE, hasta 2025) y hogares con moto del censo 2024. [Leído] Las unidades salen de dividir los kilos entre el peso por vehículo que declaran los países vendedores a la ONU. [Supuesto] Control: entre 2024 y junio de 2026 el cálculo da 4.600 a 5.100 eléctricos e híbridos enchufables, y OLACDE sube 4.220 en circulación. `vehiculos_marcas.csv`, `vehiculos_precios.csv` y `vehiculos_hechos.csv` traen cada dato con su frase y enlace; la columna `nota` avisa lo que falta comprobar. El país de la marca está puesto a mano. [Supuesto] La cifra de prensa de 15,4 millones de dólares en eléctricos para 2025 deja fuera la tracción en las cuatro ruedas (partida 87038010); con ella son 25,3.
 
-**Canales de los mayoristas (`canales.py`, libro 14):** visita una vez la portada de cada empresa con página y anota si muestra local, WhatsApp, redes, carrito y código de anuncios. [Leído] Le suma a dónde mandan al cliente los mayoristas en sus videos de TikTok. [Cálculo] El reparto de la venta por canal sale de `canales_supuestos.csv`, con mínimo, medio y máximo, y cada fuente de afuera está en `canales_fuentes.csv`. [Supuesto] En Bolivia nadie publica ese reparto. Se contrastó con pistas públicas, y ninguna mide ventas: `canales_evidencia.csv` (prensa y tesis, una fila por afirmación), `canales_portadas.csv` (portadas de TikTok miradas a ojo), `canales_comentarios.csv` (conteos de comentarios de YouTube, lectura única del 27-12-2026, pista débil), los videos que cada tienda deja fijos (`fijados()`) y los avisos de empleo (`python canales.py empleos`, después de `senales.py empleo`).
+**Canales de los mayoristas (`canales.py`, libro 14):** visita una vez la portada de cada empresa con página y anota si muestra local, WhatsApp, redes, carrito y código de anuncios. [Leído] Le suma a dónde mandan al cliente los mayoristas en sus videos de TikTok. [Cálculo] La comparación con las demás tiendas es solo entre tiendas en línea, y dice si la diferencia puede ser casualidad (Fisher, 19 comparaciones). El reparto de la venta por canal sale de `canales_supuestos.csv`, con mínimo, medio y máximo, y cada fuente de afuera está en `canales_fuentes.csv`. [Supuesto] En Bolivia nadie publica ese reparto. Se contrastó con pistas públicas, y ninguna mide ventas: `canales_evidencia.csv` (prensa y tesis, una fila por afirmación), `canales_portadas.csv` (portadas de TikTok miradas a ojo), `canales_comentarios.csv` (conteos de comentarios de YouTube, lectura única del 27-12-2026, pista débil), los videos que cada tienda deja fijos (`fijados()`) y los avisos de empleo (`python canales.py empleos`, después de `senales.py empleo`).
 
-**TikTok (`tiktok.py`):** lee sin cuenta las tiendas de `tiktok_cuentas.csv`, que salieron de los enlaces en sus páginas web y del buscador. De cada una, seguidores y los 9 a 13 videos que TikTok deja incrustar (los fijados y los recientes); de cada video, vistas, me gusta, comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. [Leído] El tipo de producto y la marca se buscan en el texto. [Cálculo] "Puede ser publicidad pagada" es 20.000 vistas o más con menos de 10 reacciones por mil; lo normal en estas cuentas es de 17 a 55. [Supuesto] Cada corrida se agrega en `datos/tiktok/`: desde la segunda, el libro muestra cuánto creció cada video y cada cuenta. TikTok responde 429 de a ratos al pedir cuentas: el lector va a una cada 8 segundos, espera 25 si le frenan y se detiene si insiste. Se borran teléfonos, correos y personas etiquetadas. Vistas no son ventas.
+**TikTok (`tiktok.py`):** lee sin cuenta las tiendas de `tiktok_cuentas.csv`, que salieron de los enlaces en sus páginas web y del buscador. De cada una, seguidores y los 9 a 13 videos que TikTok deja incrustar (los fijados y los recientes); de cada video, vistas, me gusta, comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. [Leído] El tipo de producto y la marca se buscan en el texto. [Cálculo] La publicidad pagada la dice TikTok en algunos videos. [Leído] En otros es sospecha: 20.000 vistas o más con menos de 10 reacciones por mil; lo normal en estas cuentas es de 17 a 55. [Supuesto; la regla sola encuentra la mitad de los que TikTok marca] El tipo de producto acertó cerca de 85% en 42 videos revisados; casi la mitad queda sin tipo. Cada corrida se agrega en `datos/tiktok/`: desde la segunda, el libro muestra cuánto creció cada video y cada cuenta. TikTok responde 429 de a ratos al pedir cuentas: el lector va a una cada 8 segundos, espera 25 si le frenan y se detiene si insiste. Se borran teléfonos, correos y personas etiquetadas. Vistas no son ventas.
 
 **Transporte (`transporte.py`):** salidas por ruta y empresa (Tickets Bolivia y Trans Copacabana S.A.), oficinas de carga de las dos Trans Copacabana, índices del INE y pasajeros por terminal de la ATT (2021, lo último hallado). Ninguna empresa publica cuántas encomiendas lleva ni sus tarifas por kilo. El rastreo por número de guía no se recorre: es información de cada cliente. El índice "carga: llegadas" del INE no sigue a las importaciones por carretera (correlación −0,52 en 34 meses, sin combustibles), así que no se usa para estimarlas. [Cálculo] Sus pasajeros tampoco recogen la caída de 30% a 50% que la ATT reportó en septiembre de 2026.
 
@@ -176,12 +179,14 @@ Después se sumaron 14 tiendas de seguridad y tecnología, y se releyeron 12 que
 - Las más grandes: `finilager.bo` (rodamientos y filtros) 58.948, Farmacorp 16.750, `libreriayachaywasi.com` 14.074, Amarket 11.738, Multicenter 10.585.
 - Varias tiendas declaran la moneda equivocada: precios que parecen bolivianos figuran como USD. [Sin depurar]
 
+**Bajas:** un producto se da por retirado si faltó en una lectura completa o si su ficha responde que ya no existe (404 o 410). Si falla una página, una ficha o un sitemap, la lectura es incompleta y no anota bajas. Solo corre una lectura a la vez.
+
 **Frecuencia:** se ajusta sola. Empieza en 24 horas; si hubo cambios de precio o stock, la espera baja a la mitad; si no, sube 1,5 veces. Entre 6 y 72 horas, y nunca menos de 24 en las que se leen página por página. Un número en `cada_horas` de `tiendas.csv` la deja fija. Si una tienda no dio nada tres veces seguidas, espera siete veces más. `python scraper.py` lee solo las que ya cumplieron su plazo.
 
 **Ventas por ranking:** `python ventas.py ranking`. WooCommerce ordena "más vendidos" por ventas acumuladas y, en los empates, por id de mayor a menor. Cada subida de id marca un grupo que vendió menos, así que contar grupos desde el final da un piso de unidades vendidas por producto desde que abrió la tienda. Cuenta los pedidos registrados en el sistema de la tienda, incluso los que esperan pago. [Cálculo; regla verificada en el código de WooCommerce]
-Primera lectura, 26-12-2026: 125 de 218 tiendas con pedidos, 10.043 productos vendidos y un piso de 189.160 unidades, 109.844 de ellas en `libreriairbe.com`. Siete tiendas no ordenan por ventas y tres quedaron incompletas. Los productos más vendidos son los más subestimados, porque el piso cuenta escalones, no unidades. No multiplicar por el precio: `bgamer.pro` lo infla en lo agotado.
+Lectura del 26-12-2026, con las reglas del 27: 104 de 218 tiendas, 8.643 productos vendidos y un piso de 71.960 unidades. [Cálculo] Quedan fuera las que no ordenan por ventas, las que se leyeron incompletas (entre ellas `libreriairbe.com`, que sola sumaba 109.844) y unas 20 cuyo orden no se distingue de uno al azar: si los ids bajan muchas veces seguidas, el desempate está funcionando y el orden es de ventas; si no, no se puede saber. Los productos más vendidos son los más subestimados, porque el piso cuenta escalones, no unidades. No multiplicar por el precio: `bgamer.pro` lo infla en lo agotado.
 
-**De piso a unidades:** `python ventas.py estimar`. Busca la curva de ventas que daría el mismo piso y completa la punta del ranking. Sale en `datos/ventas_por_producto.parquet`. Primera corrida: 28 tiendas con estimado, 41.547 unidades contra un piso de 35.994; 123 con piso. No estima si hay menos de 30 productos vendidos, más de 0,15 escalones por producto, un alto de más de 3 veces el piso o un ranking incompleto: ahí queda solo el piso.
+**De piso a unidades:** `python ventas.py estimar`. Busca la curva de ventas que daría el mismo piso y completa la punta del ranking. Sale en `datos/ventas_por_producto.parquet`. Primera corrida: 28 tiendas con estimado, 41.547 unidades contra un piso de 35.994; 104 con piso. No estima si hay menos de 30 productos vendidos, más de 0,15 escalones por producto, un alto de más de 3 veces el piso o un ranking incompleto: ahí queda solo el piso.
 
 Validación contra `bgamer.pro`, que publica "En total N vendidos" (142 productos, 26-12-2026) [Leído contra cálculo]:
 
@@ -191,9 +196,18 @@ Validación contra `bgamer.pro`, que publica "En total N vendidos" (142 producto
 | 21 a 80 | 8% | 5% | 1,02 |
 | 81 en adelante | 0% | 0% | 1,00 |
 
-La curva se eligió con tiendas simuladas, no con esta. Es una sola tienda real. En 46 simuladas que pasan el freno, el total falló 9% en la mediana y 35% en el percentil 80. El `alto` no es un intervalo de confianza: solo cubrió el valor real en la mitad de los casos.
+La curva se eligió con tiendas simuladas, no con esta. Es una sola tienda real. Cuánto falla depende de cómo se repartan las ventas, y eso no se sabe. `python ventas.py simular` lo mide con 60 tiendas inventadas por forma: [Cálculo]
 
-**Ritmo mensual: descartado.** Dividir lo acumulado entre los meses desde la publicación dio 14 veces lo real. Se comprobó con `python ventas.py historial`, que lee el contador de `bgamer.pro` en copias públicas: 141 productos cruzados, de agosto a diciembre de 2026, con dos lecturas separadas por 60 días o más: 39 unidades vendidas y 120 de 142 productos sin ninguna venta. El ritmo solo sale de comparar dos lecturas. El acumulado estimado sí se confirma: 8% por encima del último contador archivado. [Cálculo]
+| Forma de las ventas | Sesgo del total | Error mediano | El `alto` cubre lo real |
+|---|---|---|---|
+| La que se ajusta (lognormal) | −1% | 3% | 64% |
+| Lognormal con 1% de superventas | −9% | 9% | 32% |
+| Pareto | −11% | 11% | 42% |
+| Zipf | −28% | 28% | 0% |
+
+El `alto` no es un intervalo de confianza.
+
+**Ritmo mensual: descartado.** Dividir lo acumulado entre los meses desde la publicación dio 14 veces lo real. Se comprobó con `python ventas.py historial`, que lee el contador de `bgamer.pro` en copias públicas: 162 productos con dos lecturas separadas por 60 días o más, de agosto a diciembre de 2026: 41 unidades vendidas y 139 productos sin ninguna venta. El ritmo solo sale de comparar dos lecturas. El acumulado estimado sí se confirma: 5,5% por encima del último contador archivado. [Cálculo]
 
 **Mismo producto en varias tiendas:** `python productos.py`. Une por marca y modelo: 311 productos con precio en 2 o más tiendas, 27 tiendas. En la mediana, la tienda más cara cobra 51% más que la más barata. También delata monedas equivocadas: `micronetbolivia.com` declara bolivianos con precios que son 0,11 de los demás. [Cálculo]
 
@@ -247,10 +261,10 @@ China declara la mitad de lo que Bolivia recibe como chino. Una explicación pos
 
 | Producto | Error mediano |
 |---|---|
-| Cemento | 3% |
+| Cemento (comprueba la producción: casi no se importa) | 1,1% sin importación; 2,9% con ella |
 | Diésel / gasolina | 5% / 4% (gasolina quedó 9 a 14% corta desde 2021) |
 | Vehículos / motos, calibrados con años previos | 13% / 16% (vehículos falló 59% en 2017) |
-| Reparto por departamento | 20 a 23% |
+| Reparto por departamento | 20 a 23% en la mediana, pero se pasa mucho en Beni (+122% a +194%), Pando (+80% a +131%) y Potosí (+58% a +77%) |
 
 Celulares y audífonos no se pueden validar: no hay ventas reales publicadas. Celulares inteligentes 2025: 97 mil unidades registradas (kilos / 0,336) contra 1,4 a 3,0 millones según usuarios y años que dura un equipo. [Supuesto]
 
@@ -279,6 +293,7 @@ Piden captcha o no traen el dato: manifiestos de Matarani, Ilo, Callao y Chile.
 | Empresas de comercio registradas, SEPREC, noviembre de 2025 | 137.267 de 398.131 | [Leído] |
 | Negocios de comercio en el país | 510 mil, entre 291 mil y 769 mil | [Cálculo con supuestos] |
 
+- El censo cuenta a la gente donde vive, no donde tiene el negocio: El Alto sale con más negocios que La Paz.
 - El supuesto que más pesa es cuánta gente trabaja en cada negocio: 1,7 en el centro, de 2,5 a 1,3 en los extremos. Solo ese mueve el total de 347 a 668 mil.
 - El rango junta todos los supuestos bajos o todos los altos. No es un margen de error estadístico.
 - Para calibrarlo hace falta contar negocios en la calle: unos 60 manzanos de piloto.
@@ -395,12 +410,12 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 
 ## El buscador
 
-`web/index.html` busca un producto, una marca o una empresa. Cuatro pasos lo arman, en este orden: `precios.py`, `catalogo.py`, `fichas.py`, `buscador.py`. Cada uno tiene `prueba`. Los datos salen en `web/datos/` (unos 65 MB), que no se suben al repo.
+`web/index.html` busca un producto, una marca o una empresa. `sh rehacer.sh` lo arma junto con los libros, en orden y sin red, desde los datos ya bajados. Cada paso tiene `prueba`. Los datos salen en `web/datos/` (unos 65 MB), que no se suben al repo.
 
 | Dato | Producto | Empresa | Tipo |
 |---|---|---|---|
 | Precio por tienda | Sí | Mediana y comparación con las demás | Leído; dólares pasados a Bs al paralelo |
-| Unidades vendidas, mínimo | En 125 tiendas | Sí | Cálculo |
+| Unidades vendidas, mínimo | En 104 tiendas | Sí | Cálculo |
 | Unidades vendidas, estimación | En 28 tiendas | Sí | Supuesto |
 | Existencias | Donde la tienda las muestra | Sí | Leído |
 | Importación | Del rubro, no del producto | No | Leído; el vínculo con el rubro es supuesto |
@@ -409,7 +424,7 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 
 **Limpieza de `catalogo.py`:** quita 20 páginas de muestra o cursos, corrige la moneda de 19 tiendas, junta las sucursales de ardunel y las tallas de un mismo zapato, repara textos mal codificados y descarta códigos de barras con dígito verificador inválido.
 
-**Unión del mismo producto:** 57 de 60 correctas, revisadas a mano el 26-12-2026. [Revisión propia] Los errores eran un pack contra la unidad, un combo contra el producto solo y dos sabores. Después se agregó la regla de los packs y un tope de 3 veces en el precio; los sabores siguen pudiendo fallar. Unas tres de cada cuatro uniones son entre Farmacorp y Amarket, que publican casi el mismo catálogo a casi el mismo precio.
+**Unión del mismo producto:** en 100 grupos al azar revisados a ojo el 27-12-2026, 96 bien, 1 mal y 3 dudosos (`catalogo_muestra.csv`). [Revisión propia] No se une un pack con la unidad, una tinta o repuesto con su equipo, ni dos precios que difieren más de 3 veces, salvo que coincida el código de barras. Los sabores siguen pudiendo fallar. El parecido mínimo de nombres (0,80) es un supuesto: `catalogo.py medir` no alcanza a comprobarlo. Unas tres de cada cuatro uniones son entre Farmacorp y Amarket, que publican casi el mismo catálogo a casi el mismo precio.
 
 **Precio verificado:** en 109 tiendas se abrió la página de un producto al azar y en 105 aparecía el precio guardado. [Leído, 26-12-2026] Es una prueba blanda: busca el número en la página, no su etiqueta.
 
@@ -417,7 +432,7 @@ En las uniones con Hipermaxi, 42 de 45 estaban bien.
 
 **Control de ventas con datos reales:** `python ventas.py contador` lee el contador de `bgamer.pro` y lo compara con lo calculado. El 26-12-2026, en 675 productos: 11.747 unidades reales, 9.986 de mínimo (nunca superó al real) y 12.259 estimadas. En los 20 más vendidos la estimación falla 15% en la mediana, casi siempre hacia arriba; del puesto 101 al 300 el mínimo sumó exactamente lo real. Es una sola tienda.
 
-**Historial e índice de precios:** `precios.py` usa el archivo diario de Mauricio Foronda (github.com/mauforonda/precios, doi 10.5281/zenodo.25583114, CC BY 4.0: hay que citarlo). De agosto de 2024 a noviembre de 2026 los alimentos y bebidas de Hipermaxi subieron 28,5% y el índice de alimentos del INE, 49,8%. [Cálculo contra leído] No son comparables uno a uno: el propio da el mismo peso a cada producto y casi todo es envasado; el INE pesa según el gasto, y las carnes, que subieron 62% en Hipermaxi hasta diciembre, pesan más.
+**Historial e índice de precios:** `precios.py` usa el archivo diario de Mauricio Foronda (github.com/mauforonda/precios, doi 10.5281/zenodo.25583114, CC BY 4.0: hay que citarlo). De agosto de 2024 a noviembre de 2026 los alimentos y bebidas de Hipermaxi subieron 31,2% y el índice de alimentos del INE, 49,8%. [Cálculo contra leído] No son comparables uno a uno: el propio da el mismo peso a cada producto y casi todo es envasado; el INE pesa según el gasto, y las carnes, que subieron 63% en Hipermaxi hasta diciembre, pesan más.
 
 **Diferencia de precio entre tiendas:** mediana de lo que cobra de más la tienda más cara, solo productos disponibles y en bolivianos. Teclados y mouse 82% (52 productos), audífonos 52% (16), leche 6% (55).
 

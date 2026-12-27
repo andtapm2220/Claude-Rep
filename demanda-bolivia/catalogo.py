@@ -19,7 +19,8 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from productos import MARCA, clave
 
 DATOS = Path(__file__).parent / "datos"
-PARECIDO = 0.80        # similitud mínima de nombres; elegida con `medir`
+PARECIDO = 0.80        # SUPUESTO: similitud mínima de nombres. `medir` no alcanza a comprobarla (casi todos sus pares son de Farmacorp y Amarket)
+MAS_CARO = 3           # más de esta diferencia de precio es otro producto, un pack o un error, aunque coincida el modelo
 # Revisadas a mano el 26-12-2026: páginas de muestra, cursos o eventos, no productos a la venta
 NO_TIENDA = set("""acierta.cainco.org.bo bartenders.com.bo belyzz.com brandstudio.com.bo business.com.bo ciscobolivia.com.bo
 comunidadfintech.org.bo contec.com.bo cycling.terra.com.bo facturas.primecinemas.com.bo fss.org.bo gerimexbolivia.com.bo italica-deco.com
@@ -36,6 +37,8 @@ UNIDADES = {"lt": "l", "lts": "l", "litro": "l", "litros": "l", "gr": "g", "grs"
             "mls": "ml", "cc": "ml", "unid": "u", "und": "u", "unidades": "u", "unidad": "u", "uds": "u", "pulgadas": "pulg", "cms": "cm",
             "comprimidos": "comp", "tabletas": "tab", "capsulas": "cap", "capsula": "cap", "tableta": "tab"}
 PACK = re.compile(r"\b(?:\d*x?pack|combo|promo|docena|duo)\b")
+INSUMO = re.compile(r"\b(?:cartuchos?|tintas?|toner|botellas? de|cintas? para|tanque de mantenimiento|bateria para|cabezal(?:es)?|placa base|repuestos?|cargador para|funda|soporte para|inye[ck]tor|injector)\b")      # para una impresora o equipo, no el equipo
+COLORES = {"amarill": "y", "yellow": "y", "cyan": "c", "cian": "c", "magenta": "m", "negr": "k", "black": "k"}
 TALLA = r"(?i)\s*(?:[-–,/]\s*)?\btalla:?\s*[\w./]+\s*$|\s+[-–]\s+\d{1,2}(?:[.,]5)?\s*$"
 VACIAS = set("de del la el los las y e para por en a al un una x marca nuevo caja frasco bolsa".split())
 
@@ -95,7 +98,7 @@ def leer():
     d.loc[(d["precio"] <= 0) | d["tienda"].isin(SIN_PRECIO), ["precio", "precio_lista"]] = np.nan
     relleno = d["precio"].eq(1) & d["precio"].eq(1).where(d["precio"].notna()).astype(float).groupby(d["tienda"]).transform("mean").gt(.5)      # 'a consultar', escrito como 1
     d.loc[relleno, ["precio", "precio_lista"]] = np.nan
-    d.loc[d["tienda"].isin(CENTAVOS), ["precio", "precio_lista"]] /= 100
+    centavos(d)
     d.loc[d["tienda"].eq("bgamer.pro") & d["disponible"].eq(False).fillna(False), ["precio", "precio_lista"]] = np.nan    # infla lo agotado
     d["bs"] = d["precio"].where(d["moneda"] != "USD", d["precio"] * 11)      # aproximado: solo para descartar uniones absurdas
     # Tiendas con una web por ciudad: misma empresa, queda la primera de cada producto
@@ -153,12 +156,19 @@ def parejas(d, usar_ean=True, umbral=PARECIDO):
     ma, mb = marca.loc[p["a"]].to_numpy(), marca.loc[p["b"]].to_numpy()
     ea, eb = d["ean"].loc[p["a"]].to_numpy(), d["ean"].loc[p["b"]].to_numpy()
     choca = (pd.notna(ma) & pd.notna(mb) & (ma != mb))
-    # Por nombre no se une un pack con la unidad suelta, ni dos precios que difieren más de 3 veces
+    # Solo el código de barras une precios muy distintos. Por nombre tampoco se une un pack con la unidad suelta
+    mismo_ean = pd.notna(ea) & (ea == eb)
+    insumo = d["n"].str.contains(INSUMO)
+    choca |= ~mismo_ean & (insumo.loc[p["a"]].to_numpy() != insumo.loc[p["b"]].to_numpy())
+    # La misma tinta en dos colores lleva a veces el mismo código
+    color = d["n"].map(lambda n: "".join(sorted({c for x, c in COLORES.items() if x in n}))).where(insumo, "")
+    ca, cb = color.loc[p["a"]].to_numpy(), color.loc[p["b"]].to_numpy()
+    choca |= ~mismo_ean & (ca != "") & (cb != "") & (ca != cb)
     por_nombre = (p["parecido"] < 2).to_numpy()
     pack = d["nombre"].str.lower().str.contains(PACK)
     choca |= por_nombre & (pack.loc[p["a"]].to_numpy() != pack.loc[p["b"]].to_numpy())
     razon = d["bs"].loc[p["a"]].to_numpy() / d["bs"].loc[p["b"]].to_numpy()
-    choca |= por_nombre & ((razon > 3) | (razon < 1 / 3))
+    choca |= ~mismo_ean & ((razon > MAS_CARO) | (razon < 1 / MAS_CARO))
     if usar_ean:
         choca |= pd.notna(ea) & pd.notna(eb) & (ea != eb)
     return p[~choca]
@@ -167,12 +177,16 @@ def parejas(d, usar_ean=True, umbral=PARECIDO):
 def grupos(d, p):
     """Junta los pares, del más al menos parecido. Un nombre genérico no puede unir dos variantes: todos deben calzar con todos."""
     juego = [frozenset(n.split()) for n in d["n"]]
+    bs, ean = d["bs"].tolist(), d["ean"].tolist()
     grupo = {}
     for a, b, v in p[["a", "b", "parecido"]].itertuples(index=False, name=None):
         ga, gb = grupo.setdefault(a, [a]), grupo.setdefault(b, [b])
         if ga is gb:
             continue
         if v < 2 and not all(juego[x] <= juego[y] or juego[y] <= juego[x] for x in ga for y in gb):
+            continue
+        q = [bs[x] for x in ga + gb if bs[x] == bs[x]]
+        if q and max(q) > MAS_CARO * min(q) and not (ean[a] and ean[a] == ean[b]):        # que tampoco se junten de a poco, pasando por un tercero
             continue
         ga.extend(gb)
         for x in gb:
@@ -195,6 +209,11 @@ def medir():
     print("Pares con códigos distintos:", *mal[:25], sep="\n  ")
 
 
+def centavos(d):
+    """Estas tiendas publican el precio en centavos."""
+    d.loc[d["tienda"].isin(CENTAVOS), ["precio", "precio_lista"]] /= 100
+
+
 def main():
     d = leer()
     d["grupo"] = grupos(d, parejas(d))
@@ -207,15 +226,23 @@ def main():
 def prueba():
     assert normal("Leche PIL Entera 1 Lt.") == normal("leche pil entera 1L") == "leche pil entera 1l"
     assert reparar("sin az\u00c3\u00bacar") == "sin azúcar" and reparar("SÃO") == "SÃO"
+    c = pd.DataFrame(dict(tienda=[min(CENTAVOS), "otra"], precio=[1990.0, 1990], precio_lista=[2500.0, 2500]))
+    centavos(c)
+    assert c["precio"].tolist() == [19.9, 1990] and c["precio_lista"].tolist() == [25, 2500]
     assert barras("4002667011760") and not barras("4002667011761")
     d = pd.DataFrame(dict(empresa=["a", "b", "b", "c"], ean=[None] * 4, nombre=["Biogurt PIL con probióticos durazno 1 Lt", "BIOGURT CON PROBIOTICOS PIL DURAZNO 1L", "Biogurt PIL con probióticos durazno 2 L", "Biogurt PIL con probióticos mango 1L"], bs=[10.0, 11, 20, 10],
                           sku=None, marca=None))
     d["n"] = d["nombre"].map(normal)
     assert parejas(d)[["a", "b"]].values.tolist() == [[0, 1]] and normal("Galaxy S20+") != normal("Galaxy S20")
     assert grupos(d, parejas(d)).tolist() == [0, 0, 2, 3]
-    d = pd.DataFrame(dict(empresa=["a", "b", "c"], ean=None, nombre=["Sirena", "Bocina exterior", "Taza"], bs=[1.0, 9, 1], sku=["W-042", "w042", "W042"], marca=["Dimax", "DIMAX", "Otra"]))
+    d = pd.DataFrame(dict(empresa=["a", "b", "c"], ean=None, nombre=["Sirena", "Bocina exterior", "Taza"], bs=[1.0, 2, 1], sku=["W-042", "w042", "W042"], marca=["Dimax", "DIMAX", "Otra"]))
     d["n"] = d["nombre"].map(normal)
     assert parejas(d)[["a", "b"]].values.tolist() == [[0, 1]]       # el código solo vale con la misma marca
+    assert not len(parejas(d.assign(nombre=["Tinta T544 cyan", "Tinta T544 amarillo", "x"], n=["tinta t544 cyan", "tinta t544 amarillo", "x"])))
+    assert not len(parejas(d.assign(bs=[1.0, 9, 1])))        # ni con el mismo código si uno cuesta 9 veces más
+    d = pd.DataFrame(dict(empresa=["a", "b", "c", "d"], ean=None, nombre=["Impresora Epson L4150", "Tinta para Epson L4150", "Epson L4150", "Epson L4150 wifi"], bs=[1000.0, 900, 2500, 5000], sku=None, marca=None))
+    d["n"] = d["nombre"].map(normal)
+    assert grupos(d, parejas(d)).tolist() in ([0, 1, 0, 3], [0, 1, 2, 2])       # la tinta no es la impresora, y 1000 no llega a 5000 pasando por 2500
     print("prueba: bien")
 
 

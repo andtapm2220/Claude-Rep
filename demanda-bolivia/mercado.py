@@ -276,7 +276,7 @@ def validar():
     filas = []
     def agregar(prod, anio, estimado, real):
         if pd.notna(estimado) and pd.notna(real) and real > 0:
-            filas.append(dict(producto=prod, anio=int(anio), estimado=estimado, real=real, error_pct=100 * (estimado / real - 1)))
+            filas.append(dict(producto=prod, anio=int(anio), estimado=estimado, real=real, error_pct=100 * (estimado / real - 1)))      # cemento: ver abajo, casi no prueba el método
 
     pq, u = parque(), unidades_importadas(c)
     for tipo in ("motos", "vehiculos"):
@@ -311,7 +311,7 @@ def validar():
     res.to_csv(SALIDA / "validacion_resumen.csv")
     print("\n" + res.round(1).to_string())
 
-    # las ventas del INE son de las fábricas: no incluyen lo importado
+    # las ventas del INE son de las fábricas: no incluyen lo importado. Por eso el error del cemento comprueba la producción, no el consumo aparente
     d = aparente(c, "2523").set_index("anio")
     d = d[(d.meses == 12) & (d.index >= 2009)]
     e = ((d.prod_t - d.exp_t) / serie(CEMENTO["ventas"]).query("mes == 0").set_index("anio").valor - 1).dropna()
@@ -335,7 +335,7 @@ def validar():
     e = pd.DataFrame({b: 100 * (ter[b] / ter[b].sum() / (real / real.sum()) - 1) for b in ("poblacion", "hogares", "celular")})
     e.to_csv(SALIDA / "validacion_reparto.csv")
     print(e.round().to_string())
-    print("Error absoluto mediano:", e.abs().median().round(1).to_dict())
+    print("Error absoluto mediano:", e.abs().median().round(1).to_dict(), "peor:", e.abs().max().round().to_dict())
 
     # (c) empresa con ingresos publicados: solo coherencia de precio
     v = serie(CEMENTO["ventas"], 1)      # columna Chuquisaca = planta de Fancesa [supuesto]

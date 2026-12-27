@@ -91,13 +91,16 @@ def medir():
     f = pd.Series([en_nombre(normal(n)) for n in q["nombre"]], index=q.index, dtype=object).map(lambda x: ALIAS.get(x, x), na_action="ignore")
     print(f"marca en el nombre: acierta {(f == q['mk'])[f.notna()].mean():.1%} de {f.notna().sum()} productos con marca declarada")
     print(f"con marca: {d['mk'].notna().mean():.0%} de {len(d)}; con país: {d['pais'].notna().mean():.0%}")
-    r = []
+    r, d["valor"] = [], d["piso"] * d["bs"]
     for _, g in d[d["mk"].notna() & d["rubro"].notna()].groupby(["tienda", "rubro"]):
         if g["mk"].nunique() > 1 and (g["piso"] > 0).sum() >= 4:
-            a, b = g["mk"].value_counts(normalize=True), g.groupby("mk")["piso"].sum() / g["piso"].sum()
-            r.append((g["tienda"].iat[0], len(a), 1 - (a - b).abs().sum() / 2, 1 - (b - 1 / len(b)).abs().sum() / 2))
-    r = pd.DataFrame(r, columns=["tienda", "n", "acierto", "azar"])
-    print(f"presencia contra ventas mínimas: calza {r['acierto'].mean():.0%} del reparto (por igual entre marcas: {r['azar'].mean():.0%}), {len(r)} casos en {r['tienda'].nunique()} tiendas")
+            a = g["mk"].value_counts(normalize=True)
+            for en in ("piso", "valor"):
+                b = g.groupby("mk")[en].sum() / g[en].sum()
+                r.append((g["tienda"].iat[0], en, 1 - (a - b).abs().sum() / 2, 1 - (b - 1 / len(b)).abs().sum() / 2))
+    todo = pd.DataFrame(r, columns=["tienda", "en", "acierto", "azar"]).dropna()
+    for en, r in todo.groupby("en"):
+        print(f"presencia contra ventas mínimas, en {'unidades' if en == 'piso' else 'bolivianos'}: calza {r['acierto'].mean():.0%} del reparto (por igual entre marcas: {r['azar'].mean():.0%}), {len(r)} casos en {r['tienda'].nunique()} tiendas")
 
 
 def prueba():
