@@ -1,6 +1,7 @@
 """Por dónde venden los mayoristas e importadores: qué canales muestra cada uno en la portada de su página y dónde paga anuncios.
 
   python canales.py leer      una visita a la portada de cada sitio; deja datos/canales/paginas.parquet
+  python canales.py empleos   avisos de empleo de Trabajópolis (títulos del índice público)
   python canales.py           resumen
   python canales.py prueba
 
@@ -177,7 +178,7 @@ NO_VENDE = r"billetera|qr|credito\w*|bancari\w+|caja de ahorro|social|salud|segu
 EMPLEOS = [("Redes, chat o página", r"community|marketing digital|redes sociales|social media|online|en linea|e ?commerce|tik ?tok|live|streamer|contenido\w*|creador\w*|whatsapp|chat|trafficker|canales digitales|ventas? digital\w*"),
            ("Teléfono", r"call ?center|contact center|telemarketing|televentas|teleoperador\w*"),
            ("Tienda o mostrador", r"tiendas?|mostrador|showroom|sala de ventas|salon de ventas|cajer[oa]s?|dependiente|retail|vendedor\w* (?:de )?(?:ropa|calzado|mueble\w*|interno|libreria|farmacia)|boutique|promotor\w*|impulsador\w*|mercaderista|reponedor\w*"),
-           ("Visita al cliente", r"preventa\w*|pre ventista|preventista\w*|prevendedor\w*|ruta|autoventa\w*|campo|extern[oa]s?|visitador\w*|canal (?:tradicional|horizontal|mayorista|detallista|moderno|farma|pharma)|mayorista\w*|cobertura|vendedor\w* cobrador|b2b"),
+           ("Visita al cliente", r"preventa\w*|pre ventista|preventista\w*|prevendedor\w*|ruta|autoventa\w*|ventas (?:de )?campo|extern[oa]s?|visitador\w*|canal (?:tradicional|horizontal|mayorista|detallista|moderno|farma|pharma)|mayorista\w*|cobertura|vendedor\w* cobrador|b2b"),
            ("Vendedor o ejecutivo, sin decir dónde", r"vendedor\w*|ventas?|(?:ejecutiv\w+|asesor\w*|representante) comercial\w*")]
 
 
@@ -213,6 +214,8 @@ def prueba():
 if __name__ == "__main__":
     if sys.argv[1:] == ["prueba"]:
         prueba()
+    elif sys.argv[1:] == ["empleos"]:
+        print(empleos(bajar=True)["puesto"].value_counts().to_string())
     else:
         if sys.argv[1:] == ["leer"]:
             leer()

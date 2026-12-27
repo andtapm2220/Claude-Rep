@@ -1117,8 +1117,12 @@ def libro_canales():
     s, fu = pd.read_csv(AQUI / "canales_supuestos.csv"), pd.read_csv(AQUI / "canales_fuentes.csv")
     pag, tk, m = canales.tabla(), canales.tiktok_destino(), canales.mayoristas()
     pm, tm = pag[pag["mayorista"]], tk[tk["mayorista"]]
+    fi, em, po, co = canales.fijados(), canales.empleos(), pd.read_csv(AQUI / "canales_portadas.csv"), pd.read_csv(AQUI / "canales_comentarios.csv")
+    ev = pd.read_csv(AQUI / "canales_evidencia.csv", dtype=str, keep_default_na=False).sort_values("fecha", ascending=False)
+    fijas = fi[fi["fijo"]].groupby("cuenta").agg(mayorista=("mayorista", "first"), ubica=("ubica", "any"), llegar=("llegar", "any"))
     pct = lambda x: f"{x:.0%}"
-    datos = {k: pct(tm[k].mean()) for k in canales.DESTINO} | {"seguidores": f"{tm['seguidores'].median():,.0f}".replace(",", "."), "pagina_whatsapp": pct(pm["whatsapp"].mean())}
+    datos = {k: pct(tm[k].mean()) for k in canales.DESTINO} | {"seguidores": f"{tm['seguidores'].median():,.0f}".replace(",", "."), "pagina_whatsapp": pct(pm["whatsapp"].mean()), "fija": pct(fijas.loc[fijas["mayorista"], "ubica"].mean()),
+        "e_calle": (em["puesto"] == "Visita al cliente").sum(), "e_redes": (em["puesto"] == "Redes, chat o página").sum()}
     tipos, redes, n = list(dict.fromkeys(s["tipo"])), ["TikTok", "Facebook", "Instagram"], len(s) + 1
     # reparto entre las tres redes: cinco formas de mirarlo; la del medio es su promedio
     pres, alc, uso = [float(pm[x.lower()].mean()) for x in redes], [10.2, 7.4, 2.6], [.52, .69, .17]
@@ -1170,7 +1174,20 @@ def libro_canales():
     L.hoja("Qué se ve", "Lo que muestran los mayoristas en su página y en sus videos de TikTok, comparado con las demás tiendas.",
            [("Dónde se miró", 28, "", "L"), ("Qué aparece", 44, "", "L"), ("Mayoristas", 12, "%", "C"), ("Las demás", 12, "%", "C"), ("Mayoristas mirados", 12, "n", "C"), ("Las demás, miradas", 12, "n", "C")],
            [("Portada de su página", t, pm[k].mean(), resto[k].mean(), len(pm), len(resto)) for k, t in nombres.items()]
-           + [("Videos de TikTok", t, tm[k].mean(), tk.loc[~tk["mayorista"], k].mean(), len(tm), len(tk) - len(tm)) for k, t in destino.items()], 2)
+           + [("Videos de TikTok", t, tm[k].mean(), tk.loc[~tk["mayorista"], k].mean(), len(tm), len(tk) - len(tm)) for k, t in destino.items()]
+           + [("Videos que deja fijos arriba", t, a[k].mean(), b[k].mean(), len(a), len(b)) for a, b in [(fijas[fijas["mayorista"]], fijas[~fijas["mayorista"]])] for k, t in (("ubica", "Al menos uno da su dirección"), ("llegar", "Al menos uno explica cómo llegar"))]
+           + [("Portadas de sus videos, vistas una por una", t, (po[k] > 0).mean(), None, len(po), None) for k, t in (("tienda", "Se ve la tienda o el depósito"), ("direccion", "Muestra la ubicación o cómo llegar"), ("precio", "Precio escrito"), ("telefono", "Teléfono o WhatsApp"), ("envio", "Envíos o pedidos embalados"))], 2)
+    pide = dict(pide_precio="Pide precio", pide_direccion="Pide la dirección", pide_numero_whatsapp="Pide número o WhatsApp", pregunta_mayor_minimo="Pregunta por venta al por mayor", ya_compro_o_fue="Ya compró o fue", desconfianza_estafa="Desconfía o cuenta una estafa")
+    co = co.sort_values("comentarios_leidos", ascending=False)
+    L.hoja("Comentarios", "Qué pide la gente en los comentarios de videos de YouTube sobre comprar en Bolivia: cuántos comentarios de cada tipo.",
+           [("Video", 60, "", "L"), ("Qué es", 40, "", "C"), ("Lugar", 20, "", "C"), ("Comentarios leídos", 12, "n", "L"), *[(x, 12, "n", "C") for x in pide.values()], ("Enlace", 10, "", "L")],
+           [(r.titulo, r.grupo[0].upper() + r.grupo[1:], r.zona, r.comentarios_leidos, *[getattr(r, k) for k in pide], enlace(r.url)) for r in co.itertuples()])
+    L.hoja("Empleos", "A quién buscan las empresas para vender, según los avisos de empleo abiertos hoy.",
+           [("Dónde trabaja", 36, "", "C"), ("Avisos", 10, "n", "C"), ("Trabajito", 10, "n", "L"), ("Trabajópolis", 12, "n", "L"), ("Ejemplos", 100, "", "L")],
+           [(x, ("=C{r}+D{r}", len(g)), int((g["fuente"] == "Trabajito").sum()), int((g["fuente"] == "Trabajópolis").sum()), ", ".join(g["cargo"].str.lower().drop_duplicates().head(5))) for x, g in sorted(em.groupby("puesto"), key=lambda y: -len(y[1]))])
+    L.hoja("Prensa y tesis", "Lo que cuentan comerciantes, expertos y encuestas sobre cada canal. Casi todos son minoristas.",
+           [("Fecha", 11, "", "L"), ("Fuente", 26, "", "L"), ("Lugar", 24, "", "L"), ("De quién habla", 26, "", "C"), ("Canal", 22, "", "C"), ("Qué hace el canal", 16, "", "C"), ("Qué dice", 80, "", "L"), ("Cifra", 34, "", "L"), ("Quién lo dice", 36, "", "L"), ("Cuidado", 50, "", "L"), ("Enlace", 10, "", "L")],
+           [(r.fecha, r.fuente, r.lugar, r.de_quien, r.canal, r.papel, r.que_dice, r.cifra, r.quien, r.cuidado, enlace(r.url)) for r in ev.itertuples()])
     si = lambda x: "Sí" if x else None
     m = m.assign(n=m[["local", "whatsapp", "facebook", "instagram", "tiktok", "pagina"]].sum(axis=1)).sort_values(["n", "seguidores", "empresa"], ascending=[False, False, True])
     L.hoja("Mayoristas", "Cada mayorista, importadora o distribuidora que se reconoce, y en qué canales se la vio.",
@@ -1182,12 +1199,16 @@ def libro_canales():
            [("Qué mide", 58, "", "L"), ("Valor", 52, "", "L"), ("Fecha", 24, "", "L"), ("De quiénes", 44, "", "L"), ("Para qué se usó", 30, "", "L"), ("Cuidado", 60, "", "L"), ("Enlace", 12, "", "L")],
            [(r.que, r.valor, r.fecha, r.muestra, r.uso, r.cuidado, enlace(r.url)) for r in fu.itertuples()])
     L.cerrar("Canales de venta de los mayoristas", [
-        "Nadie publica en Bolivia cuánto vende un mayorista por cada canal. Las hojas Estimación y Supuestos son una estimación propia, apoyada en lo que se ve y en datos de afuera. Para afinarla hay que preguntarles a unos 30 mayoristas de cada tipo.",
+        "Nadie publica en Bolivia cuánto vende un mayorista por cada canal. Las hojas Estimación y Supuestos son una estimación propia, apoyada en lo que se ve y en datos de afuera. Se contrastó con prensa, tesis, comentarios, avisos de empleo y las portadas de sus videos; ninguna de esas pistas mide ventas, solo dice hacia dónde ajustar.",
         "Un canal puede traer al cliente y no cerrar la venta: el que ve el video en TikTok suele terminar comprando en el local o por WhatsApp. Por eso hay dos repartos de 100 y no se suman.",
         "Mínimo y máximo no suman 100: son los extremos de cada canal por separado.",
         "En Mayoristas, una celda vacía quiere decir que no se la vio ahí, no que no esté. El mapa del que salen muchas se arma con datos de Facebook, así que Facebook sale más alto de lo real en esa hoja.",
         f"La portada se leyó el {pag['momento'].max():%d-%m-%Y} en {len(pag)} páginas, {len(pm)} de ellas de mayoristas. Muchas son de tecnología, porque los mayoristas de la Uyustus casi no tienen página.",
         "El reparto entre TikTok, Facebook e Instagram es el mismo para los tres tipos y sale de páginas donde pesa la tecnología. En la importadora popular, TikTok debe estar más cerca de su máximo.",
+        "Un video fijo es el que la tienda deja arriba de su perfil; se reconoce porque está primero siendo más viejo que los de abajo. Suma vistas por estar ahí, así que sus vistas no se comparan con las de los demás.",
+        f"Las portadas se miraron a ojo: 9 por cuenta en las {len(po)} cuentas de mayoristas con más seguidores que TikTok dejó leer.",
+        "Los comentarios son de YouTube: los de TikTok y Facebook no se dejan leer sin cuenta. Son una pista débil y no se usaron en la estimación: solo 31 videos son de comercio mayorista boliviano, muchos que comentan son turistas, y al revisar 98 etiquetas a ojo la regla acertó 64%. Se guardan conteos, sin nombres.",
+        "Los avisos de empleo son de todo tipo de empresa formal; la importadora popular casi no contrata por esas páginas.",
         "El código de anuncios dice que la empresa mide o paga publicidad en esa red, no cuánto gasta."])
 
 

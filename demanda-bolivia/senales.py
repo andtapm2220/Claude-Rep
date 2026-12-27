@@ -9,7 +9,7 @@
 Salidas en datos/senales/*.parquet. Reutiliza scraper.Sitio (pausa, se detiene ante bloqueos).
 
 Lo que NO se baja:
-  - Trabajópolis: sus términos prohíben usar robots o scrapers sin permiso escrito.
+  - Trabajópolis: aquí no; canales.py lee solo los títulos de su índice público.
   - Google Trends: robots.txt prohíbe /trends/explore.
 No se guardan correos, teléfonos ni nombres de contacto.
 """
