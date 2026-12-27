@@ -98,7 +98,8 @@ python cruce.py muestra                       # 30 uniones de empresas al azar, 
 python vehiculos.py prueba                     # motos y autos eléctricos: aduana, unidades, placas y censo
 python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los trece libros de Excel, en libros/
+python canales.py leer                         # portada de cada mayorista: qué canales muestra
+python excel.py                                # los catorce libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -108,7 +109,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma trece libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma catorce libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -126,7 +127,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `12_Cruce.xlsx` | Todo junto por producto, marca, empresa y departamento, y si las fuentes coinciden entre sí |
 | `13_Motos_y_autos_electricos.xlsx` | Cuánto entra, Mes a mes, De dónde vienen, Por dónde entran, Motos por departamento y municipio, Motos que entran y con placa, Marcas, Precios, Videos, Qué se sabe |
 
-**Los libros están conectados (desde el 27-12-2026):** `cruce.py` une cada empresa que aparece en tiendas, mapa, Uyustus, Eloy Salmón, registros, TikTok, tecnología y proveedores, y los libros 1, 4, 5, 7, 9, 10, 11, 12 y 13 toman de ahí "También aparece en", seguidores, marcas y proveedores (`cruce.OTRAS`). [Cálculo] El 2 dice dónde está hoy más barato ese producto, el 3 incluye motos y autos por tipo de motor, el 6 dice quién trae la marca y cuánto se la ve en TikTok, el 7 suma las marcas de motos y autos, y el 12 suma autos eléctricos y placas de motos por departamento. El 8 no tiene con qué cruzarse por empresa. El orden importa: 11, 6, 4 y al final 12.
+**Los libros están conectados (desde el 27-12-2026):** `cruce.py` une cada empresa que aparece en tiendas, mapa, Uyustus, Eloy Salmón, registros, TikTok, tecnología y proveedores, y los libros 1, 4, 5, 7, 9, 10, 11, 12 y 13 toman de ahí "También aparece en", seguidores, marcas y proveedores (`cruce.OTRAS`). [Cálculo] El 2 dice dónde está hoy más barato ese producto, el 3 incluye motos y autos por tipo de motor, el 6 dice quién trae la marca y cuánto se la ve en TikTok, el 7 suma las marcas de motos y autos, y el 12 suma autos eléctricos y placas de motos por departamento. El 8 no tiene con qué cruzarse por empresa. El orden importa: 11, 6, 4 y al final 12. El 14 no depende de los otros.
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
@@ -143,6 +144,8 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 **Uyustus y Eloy Salmón (`uyustus.py`):** negocios de la Uyustus, la Calatayud, la Buenos Aires y la Eloy Salmón, de Google Maps, Overture (páginas de Facebook), OpenStreetMap y directorios. [Leído] Se unen por nombre y cercanía; el rubro sale del nombre y la categoría. [Cálculo] Cuántas faltan se estima por la repetición entre dos listas (Chapman), de dos formas: Google contra Facebook se queda corta porque se parecen; Google y Facebook contra directorios puede pasarse porque algunos listan tiendas cerradas. [Supuesto] Los puestos de feria sin ficha no entran. Se descartan las páginas de Facebook cuyo punto cae en la zona pero cuya dirección nombra otro barrio. Otra zona se agrega en `ZONAS`, con sus archivos `<zona>_leido.csv`, `<zona>_precios.csv`, `<zona>_contexto.csv` y `<zona>_rubros.txt`.
 
 **Motos y autos eléctricos (`vehiculos.py`):** importación del INE en valor y kilos, vehículos con placa por municipio (RUAT/INE, hasta 2025) y hogares con moto del censo 2024. [Leído] Las unidades salen de dividir los kilos entre el peso por vehículo que declaran los países vendedores a la ONU. [Supuesto] Control: entre 2024 y junio de 2026 el cálculo da 4.600 a 5.100 eléctricos e híbridos enchufables, y OLACDE sube 4.220 en circulación. `vehiculos_marcas.csv`, `vehiculos_precios.csv` y `vehiculos_hechos.csv` traen cada dato con su frase y enlace; la columna `nota` avisa lo que falta comprobar. El país de la marca está puesto a mano. [Supuesto] La cifra de prensa de 15,4 millones de dólares en eléctricos para 2025 deja fuera la tracción en las cuatro ruedas (partida 87038010); con ella son 25,3.
+
+**Canales de los mayoristas (`canales.py`, libro 14):** visita una vez la portada de cada empresa con página y anota si muestra local, WhatsApp, redes, carrito y código de anuncios. [Leído] Le suma a dónde mandan al cliente los mayoristas en sus videos de TikTok. [Cálculo] El reparto de la venta por canal sale de `canales_supuestos.csv`, con mínimo, medio y máximo, y cada fuente de afuera está en `canales_fuentes.csv`. [Supuesto] En Bolivia nadie publica ese reparto, así que falta contrastarlo con una encuesta a mayoristas.
 
 **TikTok (`tiktok.py`):** lee sin cuenta las tiendas de `tiktok_cuentas.csv`, que salieron de los enlaces en sus páginas web y del buscador. De cada una, seguidores y los 9 a 13 videos que TikTok deja incrustar (los fijados y los recientes); de cada video, vistas, me gusta, comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. [Leído] El tipo de producto y la marca se buscan en el texto. [Cálculo] "Puede ser publicidad pagada" es 20.000 vistas o más con menos de 10 reacciones por mil; lo normal en estas cuentas es de 17 a 55. [Supuesto] Cada corrida se agrega en `datos/tiktok/`: desde la segunda, el libro muestra cuánto creció cada video y cada cuenta. TikTok responde 429 de a ratos al pedir cuentas: el lector va a una cada 8 segundos, espera 25 si le frenan y se detiene si insiste. Se borran teléfonos, correos y personas etiquetadas. Vistas no son ventas.
 

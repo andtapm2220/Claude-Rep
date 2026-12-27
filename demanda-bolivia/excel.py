@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a trece libros de Excel, en `libros/`.
+"""Pasa todo lo leído a catorce libros de Excel, en `libros/`.
 
-    python excel.py             # los trece
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce o vehiculos
+    python excel.py             # los catorce
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos o canales
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -19,6 +19,7 @@ import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name as letra
 
 import buscador
+import canales
 import cruce
 import fichas
 import marcas
@@ -1111,6 +1112,83 @@ def libro_vehiculos():
         "Vistas de TikTok no son ventas."], (dolar, str(dia)[:10]))
 
 
+def libro_canales():
+    """Por dónde les llega el cliente a los mayoristas y por dónde cierran la venta."""
+    s, fu = pd.read_csv(AQUI / "canales_supuestos.csv"), pd.read_csv(AQUI / "canales_fuentes.csv")
+    pag, tk, m = canales.tabla(), canales.tiktok_destino(), canales.mayoristas()
+    pm, tm = pag[pag["mayorista"]], tk[tk["mayorista"]]
+    pct = lambda x: f"{x:.0%}"
+    datos = {k: pct(tm[k].mean()) for k in canales.DESTINO} | {"seguidores": f"{tm['seguidores'].median():,.0f}".replace(",", "."), "pagina_whatsapp": pct(pm["whatsapp"].mean())}
+    tipos, redes, n = list(dict.fromkeys(s["tipo"])), ["TikTok", "Facebook", "Instagram"], len(s) + 1
+    # reparto entre las tres redes: tres formas de mirarlo; la del medio es su promedio
+    pres, alc, uso = [float(pm[x.lower()].mean()) for x in redes], [10.2, 7.4, 2.6], [.52, .69, .17]
+    parte = lambda v: [x / sum(v) for x in v]
+    lentes = list(zip(parte([a * b for a, b in zip(pres, alc)]), parte([a * b for a, b in zip(pres, uso)]), parte(alc)))
+    red = {x: (min(v), sum(v) / 3, max(v)) for x, v in zip(redes, lentes)}
+    val = {(r.papel, r.canal, r.tipo): (r.bajo / 100, r.medio / 100, r.alto / 100) for r in s.itertuples()}
+    L = Libro("14_Canales_de_mayoristas.xlsx")
+    filas = []
+    for papel in ("Trae al cliente", "Cierra la venta"):
+        cs = list(dict.fromkeys(s.loc[s["papel"] == papel, "canal"]))
+        for c in [y for x in cs for y in (redes if x == "Redes sociales" else [x])]:
+            base, i = ("Redes sociales", redes.index(c) + 2) if c in redes else (c, None)
+            por_tipo = [val[papel, base, t][1] * (red[c][1] if i else 1) for t in tipos]
+            col = lambda q: f"SUMPRODUCT((Supuestos!$B$2:$B${n}=A{{r}})*(Supuestos!$C$2:$C${n}=\"{base}\")*Supuestos!${q}$2:${q}${n}*Supuestos!$G$2:$G${n})"
+            por = lambda q: f"*'Entre redes'!{q}{i}" if i else ""
+            filas.append((papel, c, *[("=" + col(q) + por(w), sum(val[papel, base, t][j] for t in tipos) / 3 * (red[c][j] if i else 1)) for j, (q, w) in enumerate((("D", "G"), ("H", "H"), ("F", "I")))],
+                          *[(f"=SUMIFS(Supuestos!$H$2:$H${n},Supuestos!$A$2:$A${n},{x}$1,Supuestos!$B$2:$B${n},$A{{r}},Supuestos!$C$2:$C${n},\"{base}\"){por('H')}", v) for x, v in zip("FGH", por_tipo)]))
+    filas = sorted(filas, key=lambda f: (f[0] != "Trae al cliente", -f[3][1]))
+    L.hoja("Estimación", "De cada 100 ventas de un mayorista, cuántas empiezan y cuántas se cierran en cada canal, con mínimo y máximo.",
+           [("Qué hace el canal", 18, "", "S"), ("Canal", 44, "", "S"), ("Mínimo", 10, "%", "S"), ("Estimado", 10, "%", "S"), ("Máximo", 10, "%", "S"), *[(t, 17, "%", "S") for t in tipos]], filas, 2)
+    h, corte = L.w.get_worksheet_by_name("Estimación"), sum(f[0] == "Trae al cliente" for f in filas)
+    tinta = {"name": "Arial", "size": 10, "color": "#333333"}
+    for titulo, a, b, y in (("Quién trae al cliente", 1, corte, 0), ("Dónde se cierra la venta", corte + 1, len(filas), 330)):
+        g = L.w.add_chart({"type": "bar"})
+        g.add_series({"categories": ["Estimación", a, 1, b, 1], "values": ["Estimación", a, 3, b, 3], "fill": {"color": "#2A78D6"}, "gap": 60, "data_labels": {"value": True, "font": tinta}})
+        g.set_title({"name": titulo, "name_font": {**tinta, "size": 12, "bold": True}, "overlay": False})
+        g.set_legend({"none": True}), g.set_y_axis({"reverse": True, "num_font": tinta, "line": {"color": "#BBBBBB"}, "major_tick_mark": "none"}), g.set_x_axis({"visible": False, "major_gridlines": {"visible": False}})
+        g.set_size({"width": 620, "height": 320})
+        h.insert_chart(1, 9, g, {"y_offset": y})
+    L.hoja("Supuestos", "Los porcentajes de los que sale la estimación. Cambia mínimo, medio o máximo y todo se recalcula.",
+           [("Tipo de mayorista", 32, "", "S"), ("Qué hace el canal", 17, "", "S"), ("Canal", 42, "", "S"), ("Mínimo", 9, "%", "S"), ("Medio", 9, "%", "S"), ("Máximo", 9, "%", "S"), ("Peso del tipo", 9, "%", "S"), ("Medio llevado a 100%", 11, "%", "S"), ("En qué se apoya", 100, "", "S")],
+           [(r.tipo, r.papel, r.canal, r.bajo / 100, r.medio / 100, r.alto / 100, (f"=INDEX(Pesos!$B$2:$B$4,MATCH(A{{r}},Pesos!$A$2:$A$4,0))/SUM(Pesos!$B$2:$B$4)", 1 / 3),
+             (f"=E{{r}}/SUMIFS($E$2:$E${n},$A$2:$A${n},A{{r}},$B$2:$B${n},B{{r}})", r.medio / 100), r.motivo.format(**datos)) for r in s.itertuples()], 3)
+    L.hoja("Pesos", "Cuánto cuenta cada tipo de mayorista en el total. Van iguales porque nadie publica cuánto vende cada uno.",
+           [("Tipo de mayorista", 36, "", "S"), ("Peso", 10, "n", "S"), ("Qué vende", 90, "", "S")],
+           [(t, 1, x) for t, x in zip(tipos, ("Ropa, juguetes, belleza, bazar, hogar y celulares: la Uyustus, la Eloy Salmón, las importadoras de Santa Cruz", "Alimentos, bebidas, limpieza y farmacia para tiendas de barrio y mercados", "Computación, seguridad, repuestos, herramientas y materiales para talleres, instaladores y empresas"))])
+    L.hoja("Entre redes", "Cómo se reparte entre TikTok, Facebook e Instagram lo que traen las redes, visto de tres formas.",
+           [("Red", 12, "", "L"), ("Mayoristas con página que la enlazan", 16, "%", "C"), ("Personas que alcanza en Bolivia (millones)", 16, "d", "L"), ("Gente que dice usarla", 12, "%", "L"),
+            ("Presencia por alcance", 12, "%", "C"), ("Presencia por uso", 12, "%", "C"), ("Mínimo", 9, "%", "S"), ("Estimado", 9, "%", "S"), ("Máximo", 9, "%", "S"), ("Solo alcance", 10, "%", "C")],
+           [(x, pres[i], alc[i], uso[i], ("=B{r}*C{r}/SUMPRODUCT($B$2:$B$4,$C$2:$C$4)", v[0]), ("=B{r}*D{r}/SUMPRODUCT($B$2:$B$4,$D$2:$D$4)", v[1]), ("=MIN(E{r},F{r},J{r})", min(v)), ("=AVERAGE(E{r},F{r},J{r})", sum(v) / 3),
+             ("=MAX(E{r},F{r},J{r})", max(v)), ("=C{r}/SUM($C$2:$C$4)", v[2])) for i, (x, v) in enumerate(zip(redes, lentes))])
+    resto = pag[~pag["mayorista"]]
+    nombres = dict(local="Dirección o sucursal", whatsapp="WhatsApp", facebook="Facebook", instagram="Instagram", tiktok="TikTok", youtube="YouTube", linkedin="LinkedIn", telefono="Teléfono con enlace", carrito="Carrito de compras",
+                   anuncios_meta="Código de anuncios de Facebook e Instagram", anuncios_google="Código de anuncios de Google", anuncios_tiktok="Código de anuncios de TikTok")
+    destino = dict(local="Dirección del local", contacto="Pide que escriban o llamen", whatsapp="Nombra WhatsApp", envios="Ofrece envíos", vivo="Muestra sus en vivo")
+    L.hoja("Qué se ve", "Lo que muestran los mayoristas en su página y en sus videos de TikTok, comparado con las demás tiendas.",
+           [("Dónde se miró", 28, "", "L"), ("Qué aparece", 44, "", "L"), ("Mayoristas", 12, "%", "C"), ("Las demás", 12, "%", "C"), ("Mayoristas mirados", 12, "n", "C"), ("Las demás, miradas", 12, "n", "C")],
+           [("Portada de su página", t, pm[k].mean(), resto[k].mean(), len(pm), len(resto)) for k, t in nombres.items()]
+           + [("Videos de TikTok", t, tm[k].mean(), tk.loc[~tk["mayorista"], k].mean(), len(tm), len(tk) - len(tm)) for k, t in destino.items()], 2)
+    si = lambda x: "Sí" if x else None
+    m = m.assign(n=m[["local", "whatsapp", "facebook", "instagram", "tiktok", "pagina"]].sum(axis=1)).sort_values(["n", "seguidores", "empresa"], ascending=[False, False, True])
+    L.hoja("Mayoristas", "Cada mayorista, importadora o distribuidora que se reconoce, y en qué canales se la vio.",
+           [("Empresa", 42, "", "L"), ("Tipo", 34, "", "C"), ("Ciudad", 20, "", "L"), ("Canales donde se la vio", 11, "n", "C"), ("Local", 8, "", "L"), ("WhatsApp", 10, "", "L"), ("Facebook", 10, "", "L"), ("Instagram", 10, "", "L"), ("TikTok", 8, "", "L"),
+            ("Página", 8, "", "L"), ("Carrito", 8, "", "L"), ("Código de anuncios", 10, "", "L"), ("Seguidores en TikTok", 12, "n", "L"), ("Vistas de su video del medio", 12, "n", "C"), ("Se reconoce por", 30, "", "C"), ("Su página", 30, "", "L"), ("Su TikTok", 26, "", "L")],
+           [(r.empresa, r.tipo, r.ciudad, r.n, *[si(x) for x in (r.local, r.whatsapp, r.facebook, r.instagram, r.tiktok, r.pagina, r.carrito, r.anuncios)], r.seguidores, r.vistas, r.por, enlace(f"https://{r.sitio}") if r.sitio else None,
+             enlace(f"https://www.tiktok.com/@{r.cuenta}") if r.cuenta else None) for r in m.itertuples()])
+    L.hoja("Fuentes", "De dónde sale cada cifra de afuera, con su cuidado.",
+           [("Qué mide", 58, "", "L"), ("Valor", 52, "", "L"), ("Fecha", 24, "", "L"), ("De quiénes", 44, "", "L"), ("Para qué se usó", 30, "", "L"), ("Cuidado", 60, "", "L"), ("Enlace", 12, "", "L")],
+           [(r.que, r.valor, r.fecha, r.muestra, r.uso, r.cuidado, enlace(r.url)) for r in fu.itertuples()])
+    L.cerrar("Canales de venta de los mayoristas", [
+        "Nadie publica en Bolivia cuánto vende un mayorista por cada canal. Las hojas Estimación y Supuestos son una estimación propia, apoyada en lo que se ve y en datos de afuera. Para afinarla hay que preguntarles a unos 30 mayoristas de cada tipo.",
+        "Un canal puede traer al cliente y no cerrar la venta: el que ve el video en TikTok suele terminar comprando en el local o por WhatsApp. Por eso hay dos repartos de 100 y no se suman.",
+        "Mínimo y máximo no suman 100: son los extremos de cada canal por separado.",
+        "En Mayoristas, una celda vacía quiere decir que no se la vio ahí, no que no esté. El mapa del que salen muchas se arma con datos de Facebook, así que Facebook sale más alto de lo real en esa hoja.",
+        f"La portada se leyó el {pag['momento'].max():%d-%m-%Y} en {len(pag)} páginas, {len(pm)} de ellas de mayoristas. Muchas son de tecnología, porque los mayoristas de la Uyustus casi no tienen página.",
+        "El reparto entre TikTok, Facebook e Instagram es el mismo para los tres tipos y sale de páginas donde pesa la tecnología. En la importadora popular, TikTok debe estar más cerca de su máximo.",
+        "El código de anuncios dice que la empresa mide o paga publicidad en esa red, no cuánto gasta."])
+
+
 def load_enlaces(libro, hoja, columna):
     """Las direcciones de una columna de enlaces =HYPERLINK, por número de fila de datos."""
     from openpyxl import load_workbook
@@ -1145,7 +1223,7 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, prueba=prueba)
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, prueba=prueba)
     # el orden importa: 6 lee el 11, y 12 lee el 4, el 6 y el 11
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos"]:
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales"]:
         hacer[x]()
