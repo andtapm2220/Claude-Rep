@@ -1,7 +1,7 @@
-// Recorre Google Maps por punto y rubro sobre la Uyustus, la Calatayud y la Buenos Aires. Guarda nombre, rubro, dirección, nota y ubicación; no guarda teléfonos.
-// Uso: python uyustus.py mapa && node uyustus_google.js [páginas a la vez=4]. Retoma donde quedó. Se detiene si Google pide verificación.
-const {chromium}=require('playwright'),fs=require('fs');const D=__dirname+'/datos/uyustus/';
-const P=JSON.parse(fs.readFileSync(D+'puntos.json')),T=fs.readFileSync(__dirname+'/uyustus_rubros.txt','utf8').trim().split('\n');
+// Recorre Google Maps por punto y rubro sobre las calles de una zona. Guarda nombre, rubro, dirección, nota y ubicación; no guarda teléfonos.
+// Uso: python uyustus.py mapa eloysalmon && node uyustus_google.js eloysalmon [páginas a la vez=4]. Retoma donde quedó. Se detiene si Google pide verificación.
+const {chromium}=require('playwright'),fs=require('fs');const Z=/^[a-z]/.test(process.argv[2]||'')?process.argv.splice(2,1)[0]:'uyustus',D=__dirname+`/datos/${Z}/`;
+const P=JSON.parse(fs.readFileSync(D+'puntos.json')),T=fs.readFileSync(__dirname+`/${Z}_rubros.txt`,'utf8').trim().split('\n');
 const N=+process.argv[2]||4,LIM=+process.argv[3]||1e9,OUT=D+'google.jsonl';
 const lugar=i=>P[i].map(x=>x.toFixed(4)).join();
 const hecho=new Set(fs.existsSync(OUT)?fs.readFileSync(OUT,'utf8').trim().split('\n').filter(Boolean).map(l=>{const r=JSON.parse(l);return r.p+'|'+r.t}):[]);

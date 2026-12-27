@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a nueve libros de Excel, en `libros/`.
+"""Pasa todo lo leído a diez libros de Excel, en `libros/`.
 
-    python excel.py             # los nueve
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte o uyustus
+    python excel.py             # los diez
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus o eloysalmon
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -727,10 +727,11 @@ def transportadoras():
 
 
 
-def zona_uyustus():
-    """Las tiendas de la Uyustus, la Calatayud y la Buenos Aires. uyustus.py las junta y ubica."""
-    L = Libro("9_Uyustus.xlsx")
-    t = pd.read_parquet(DATOS / "uyustus" / "tiendas.parquet")
+def zona(z, libro, titulo, todas, feria, notas):
+    """Las tiendas de una zona comercial. uyustus.py las junta y ubica."""
+    uyustus.usar(z)
+    L = Libro(libro)
+    t = pd.read_parquet(DATOS / z / "tiendas.parquet")
     t = t[~t["cerrado"]]
     cat = pd.read_parquet(DATOS / "catalogo.parquet", columns=["tienda", "id", "precio"]).groupby("tienda").agg(n=("id", "size"), p=("precio", "count"))
     corto = lambda s: re.sub(r"[^a-z0-9]", "", s)
@@ -743,19 +744,22 @@ def zona_uyustus():
     si = lambda x: "Sí" if x else "No"
     L.hoja("Tiendas", "Cada negocio visto, con su rubro, calle, galería y enlaces. Filtra por calle, rubro o galería.",
         [("Negocio", 44, "", "L"), ("Rubro", 30, "", "C"), ("Calle", 14, "", "C"), ("Dónde", 15, "", "C"), ("Galería", 20, "", "L"), ("Dirección que publica", 54, "", "L"), ("¿Dice que importa o vende por mayor?", 13, "", "C"), ("¿Es tienda?", 9, "", "C"),
-         ("¿En Google Maps?", 9, "", "L"), ("¿En Facebook?", 10, "", "L"), ("Nota en Google", 9, "d", "L"), ("Google Maps", 9, "u", "L"), ("Facebook", 9, "u", "L"), ("Otra fuente", 9, "u", "L"), ("Página propia", 9, "u", "L"), ("Productos leídos en su página", 11, "n", "L"), ("Fuentes", 34, "", "L"), ("Latitud", 11, "g", "L"), ("Longitud", 11, "g", "L")],
-        ([r.nombre, r.rubro, r.calle, r.lugar, r.galeria, r.direccion, si(r.importa), si(r.com), si("Google" in r.fuentes), si("Facebook" in r.fuentes), r.nota, enlace(r.google), enlace(r.facebook), enlace(r.otra), enlace(r.web), cat["n"].get(r.sitio), r.fuentes, r.lat, r.lon] for r in t.itertuples()))
+         ("¿En Google Maps?", 9, "", "L"), ("¿En Facebook?", 10, "", "L"), ("Nota en Google", 9, "d", "L"), ("Google Maps", 9, "u", "L"), ("Facebook", 9, "u", "L"), ("Otra fuente", 9, "u", "L"), ("Página propia", 9, "u", "L"), ("Productos leídos en su página", 11, "n", "L"), ("Fuentes", 34, "", "L"), ("Latitud", 11, "g", "L"), ("Longitud", 11, "g", "L"), ("¿En Google o Facebook con ubicación?", 12, "", "L"), ("¿En directorios o redes, leído a mano?", 12, "", "L")],
+        ([r.nombre, r.rubro, r.calle, r.lugar, r.galeria, r.direccion, si(r.importa), si(r.com), si("Google" in r.fuentes), si("Facebook" in r.fuentes), r.nota, enlace(r.google), enlace(r.facebook), enlace(r.otra), enlace(r.web), cat["n"].get(r.sitio), r.fuentes, r.lat, r.lon, si(r.mapas), si(r.mano)] for r in t.itertuples()))
 
     fin = len(t) + 1
     col = lambda c: f"Tiendas!${c}$2:${c}${fin}"
     calles = list(uyustus.CALLES)
     s = t[t["com"]]
-    x = s.pivot_table(index="rubro", columns="calle", values="nombre", aggfunc="count", fill_value=0).reindex(columns=calles, fill_value=0)
+    por, ref = ("calle", "C") if len(calles) > 1 else ("lugar", "D")      # con una sola calle, lo útil es separar lo que está a la vuelta
+    cols = calles if len(calles) > 1 else ["Sobre la calle", "A la vuelta"]
+    T = letra(len(cols) + 1)   # columna del total
+    x = s.pivot_table(index="rubro", columns=por, values="nombre", aggfunc="count", fill_value=0).reindex(columns=cols, fill_value=0)
     x = x.loc[x.sum(axis=1).sort_values(ascending=False).index]
     L.hoja("Por rubro y calle", "Qué se vende en cada calle: cuántas tiendas de cada rubro, contando las de a la vuelta.",
-        [("Rubro", 34, "", "C"), *[(c, 14, "n", "C") for c in calles], ("Total", 10, "n", "C"), ("Dicen que importan o venden por mayor", 14, "n", "C"), ("Parte del total", 10, "%", "C")],
-        ([r, *[(f'=COUNTIFS({col("B")},$A{{r}},{col("C")},{letra(i)}$1,{col("H")},"Sí")', int(x.loc[r, c])) for i, c in enumerate(calles, 1)], ("=SUM(B{r}:D{r})", int(x.loc[r].sum())),
-          (f'=COUNTIFS({col("B")},$A{{r}},{col("G")},"Sí",{col("H")},"Sí")', int((s["rubro"].eq(r) & s["importa"]).sum())), (f"=E{{r}}/SUM(E$2:E${len(x) + 1})", x.loc[r].sum() / len(s))] for r in x.index))
+        [("Rubro", 34, "", "C"), *[(c, 14, "n", "C") for c in cols], ("Total", 10, "n", "C"), ("Dicen que importan o venden por mayor", 14, "n", "C"), ("Parte del total", 10, "%", "C")],
+        ([r, *[(f'=COUNTIFS({col("B")},$A{{r}},{col(ref)},{letra(i)}$1,{col("H")},"Sí")', int(x.loc[r, c])) for i, c in enumerate(cols, 1)], (f"=SUM(B{{r}}:{letra(len(cols))}{{r}})", int(x.loc[r].sum())),
+          (f'=COUNTIFS({col("B")},$A{{r}},{col("G")},"Sí",{col("H")},"Sí")', int((s["rubro"].eq(r) & s["importa"]).sum())), (f"={T}{{r}}/SUM({T}$2:{T}${len(x) + 1})", x.loc[r].sum() / len(s))] for r in x.index))
 
     g = t[t["rubro"].eq(uyustus.GALERIA)]
     G = {}
@@ -776,34 +780,51 @@ def zona_uyustus():
         [("Galería", 40, "", "L"), ("Calle", 14, "", "C"), ("Dirección", 50, "", "L"), ("Tiendas que dicen estar ahí", 12, "n", "C"), ("Rubros", 50, "", "C"), ("Cuáles", 90, "", "L"), ("Enlace", 9, "u", "L")],
         ([q["nombre"], q["calle"], q["dir"], len(q["t"]), ", ".join(pd.Series([b for _, b in q["t"]], dtype=object).value_counts().index[:3]), ", ".join(sorted(a for a, _ in q["t"])), enlace(q["url"])] for q in filas))
 
-    zonas = [(f"{c}, sobre la calle", c, "Sobre la calle") for c in calles] + [("Las tres, sobre la calle", "*", "Sobre la calle"), ("Las tres, con las cuadras de a la vuelta", "*", "*")]
+    zonas = [(f"{c}, sobre la calle", c, "Sobre la calle") for c in calles] + [(f"{todas}, sobre la calle", "*", "Sobre la calle")] * (len(calles) > 1) + [(f"{todas}, con las cuadras de a la vuelta", "*", "*")]
     E = []
-    for n, c, l in zonas:
+    listas = [("Google contra Facebook: se queda corta", "I", "J", lambda y: (y["fuentes"].str.contains("Google"), y["fuentes"].str.contains("Facebook"))),
+              ("Google y Facebook contra directorios: puede pasarse", "T", "U", lambda y: (y["mapas"], y["mano"]))]
+    for (n, c, l), (como, A, B, partir) in ((q, k) for k in listas for q in zonas):
         y = s[(s["calle"].eq(c) | (c == "*")) & (s["lugar"].eq(l) | (l == "*"))]
-        a, b = y["fuentes"].str.contains("Google"), y["fuentes"].str.contains("Facebook")
+        a, b = partir(y)
+        if (a & b).sum() < 7 or A == "T" and l == "*":      # pocas repetidas: no sirve. Y los directorios se buscaron por el nombre de la calle, no por las vecinas
+            continue
         base = f'{col("H")},"Sí",{col("C")},$B{{r}},{col("D")},$C{{r}}'
         e, lo, hi = uyustus.faltan(a.sum(), b.sum(), (a & b).sum())
-        E.append([n, c, l, (f"=COUNTIFS({base})", len(y)), (f'=COUNTIFS({base},{col("I")},"Sí")', int(a.sum())), (f'=COUNTIFS({base},{col("J")},"Sí")', int(b.sum())), (f'=COUNTIFS({base},{col("I")},"Sí",{col("J")},"Sí")', int((a & b).sum())),
-                  ("=(E{r}+1)*(F{r}+1)/(G{r}+1)-1", e), ("=MAX(E{r}+F{r}-G{r},H{r}-1.96*K{r})", lo), ("=H{r}+1.96*K{r}", hi), ("=SQRT((E{r}+1)*(F{r}+1)*(E{r}-G{r})*(F{r}-G{r})/((G{r}+1)^2*(G{r}+2)))", (hi - e) / 1.96), ("=D{r}/H{r}", len(y) / e)])
-    L.hoja("Cuántas faltan", "Estimación de cuántas tiendas hay de verdad, según cuánto se repiten entre Google y Facebook.",
-        [("Zona", 40, "", "L"), ("Calle", 14, "", "L"), ("Dónde", 15, "", "L"), ("Tiendas vistas", 10, "n", "C"), ("En Google Maps", 10, "n", "C"), ("En Facebook", 10, "n", "C"), ("En los dos", 10, "n", "C"), ("Estimadas en total", 11, "n", "S"), ("Desde", 9, "n", "S"), ("Hasta", 9, "n", "S"), ("Error de la estimación", 11, "d", "S"), ("Parte que ya vimos", 10, "%", "S")], E)
+        E.append([n, c, l, como, (f"=COUNTIFS({base})", len(y)), (f'=COUNTIFS({base},{col(A)},"Sí")', int(a.sum())), (f'=COUNTIFS({base},{col(B)},"Sí")', int(b.sum())), (f'=COUNTIFS({base},{col(A)},"Sí",{col(B)},"Sí")', int((a & b).sum())),
+                  ("=(F{r}+1)*(G{r}+1)/(H{r}+1)-1", e), ("=MAX(E{r},I{r}-1.96*L{r})", max(len(y), e - (hi - e))), ("=MAX(E{r},I{r}+1.96*L{r})", max(len(y), hi)), ("=SQRT((F{r}+1)*(G{r}+1)*(F{r}-H{r})*(G{r}-H{r})/((H{r}+1)^2*(H{r}+2)))", (hi - e) / 1.96)])
+    L.hoja("Cuántas faltan", "Dos estimaciones de cuántas tiendas hay de verdad, según cuánto se repiten entre una lista y otra. Lo real debería estar entre las dos.",
+        [("Zona", 40, "", "L"), ("Calle", 14, "", "L"), ("Dónde", 15, "", "L"), ("Qué listas se comparan", 48, "", "L"), ("Tiendas vistas", 10, "n", "C"), ("En la primera lista", 10, "n", "C"), ("En la segunda lista", 10, "n", "C"), ("En las dos", 10, "n", "C"), ("Estimadas en total", 11, "n", "S"), ("Desde", 9, "n", "S"), ("Hasta", 9, "n", "S"), ("Error de la estimación", 11, "d", "S")], E)
 
-    q = pd.read_csv(AQUI / "uyustus_precios.csv", dtype=str).fillna("")
-    L.hoja("Precios en TikTok", "Precios sueltos que las tiendas de la zona anuncian en TikTok. Casi todos sin fecha.",
+    q = pd.read_csv(AQUI / f"{z}_precios.csv", dtype=str).fillna("")
+    L.hoja("Precios en TikTok" if z == "uyustus" else "Precios en redes", "Precios sueltos que las tiendas de la zona anuncian en redes. Casi todos sin fecha.",
         [("Negocio", 30, "", "L"), ("Producto", 44, "", "L"), ("Marca", 14, "", "L"), ("Precio (Bs)", 11, "d", "L"), ("Unidad", 10, "", "L"), ("Lo que dice", 70, "", "L"), ("Página", 9, "u", "L")],
         ([r.negocio, r.producto, r.marca, float(r.precio_bs), r.unidad, r.prueba, enlace(r.url)] for r in q.itertuples()))
-    q = pd.read_csv(AQUI / "uyustus_contexto.csv", dtype=str).fillna("")
-    L.hoja("Tamaño de la feria", "Lo que dicen estudios y prensa: puestos, comerciantes, días de feria, incendios y movimiento.",
+    q = pd.read_csv(AQUI / f"{z}_contexto.csv", dtype=str).fillna("")
+    L.hoja(*feria,
         [("Tema", 24, "", "L"), ("Dato", 74, "", "L"), ("Cifra", 34, "", "L"), ("Lugar al que se refiere", 40, "", "L"), ("Fecha del dato", 16, "", "L"), ("Fuente", 9, "u", "L")],
         ([r.tema.capitalize(), r.dato, r.cifra, r.lugar, r.fecha_dato, enlace(r.url)] for r in q.itertuples()))
-    L.cerrar("Uyustus, Calatayud y Buenos Aires", [
+    L.cerrar(titulo, [
         "Hay {:,} negocios a la vista: {:,} son tiendas".format(len(t), len(s)).replace(",", ".") + " y el resto comida, salud y servicios. Es lo que figura en internet, no un conteo en la calle.",
-        "La Buenos Aires se toma desde la Uyustus hasta la Max Paredes. 'Sobre la calle' es hasta 40 metros o cuando la dirección lo dice; 'A la vuelta', hasta 120 metros.",
-        "'Cuántas faltan' supone que estar en Google y estar en Facebook no van juntos. Suelen ir juntos, así que el número real es más alto que el estimado.",
-        "No entran los puestos de la feria sin página ni ficha: un estudio citado en 'Tamaño de la feria' habla de 700 puestos y unos 6.000 comerciantes en el mercado Huyustus, con datos de 2007.",
+        *notas,
+        "'Cuántas faltan' trae dos cálculos. Google contra Facebook se queda corto, porque ambos ven casi las mismas tiendas y no las del fondo de las galerías. Contra los directorios puede pasarse, porque algunos son viejos y listan tiendas que ya cerraron.",
         "El rubro sale del nombre y de la categoría que puso Google o Facebook. Algunas tiendas pueden haber cerrado o mudado: ninguna fuente dice cuándo se revisó.",
         "Una tienda se cuenta una vez aunque esté en varias fuentes, si el nombre es casi igual y está cerca. Dos sucursales cercanas con el mismo nombre pueden quedar como una.",
         "No se guardaron teléfonos ni correos. Fuentes: Google Maps, Overture (páginas de Facebook), OpenStreetMap, directorios y buscador, diciembre de 2026."])
+
+
+def zona_uyustus():
+    zona("uyustus", "9_Uyustus.xlsx", "Uyustus, Calatayud y Buenos Aires", "Las tres",
+         ("Tamaño de la feria", "Lo que dicen estudios y prensa: puestos, comerciantes, días de feria, incendios y movimiento."), [
+        "La Buenos Aires se toma desde la Uyustus hasta la Max Paredes. 'Sobre la calle' es hasta 40 metros o cuando la dirección lo dice; 'A la vuelta', hasta 120 metros.",
+        "No entran los puestos de la feria sin página ni ficha: un estudio citado en 'Tamaño de la feria' habla de 700 puestos y unos 6.000 comerciantes en el mercado Huyustus, con datos de 2007."])
+
+
+def zona_eloysalmon():
+    zona("eloysalmon", "10_Eloy_Salmon.xlsx", "Calle Eloy Salmón", "Eloy Salmón",
+         ("Qué se sabe de la calle", "Lo que dicen estudios, prensa y marcas sobre la Eloy Salmón."), [
+        "Se toma la calle entera, unos 460 metros. 'Sobre la calle' es hasta 40 metros o cuando la dirección lo dice; 'A la vuelta', hasta 120 metros.",
+        "Para comparar: la asociación de comerciantes tenía fichas de 650 comercios de la calle y sus alrededores en 2015, y un estudio de 2018 habla de 800 comerciantes afiliados. Los enlaces están en 'Qué se sabe de la calle'."])
 
 
 def prueba():
@@ -824,6 +845,6 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus"]:
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, prueba=prueba)
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus", "eloysalmon"]:
         hacer[x]()
