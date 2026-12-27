@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a catorce libros de Excel, en `libros/`.
+"""Pasa todo lo leído a quince libros de Excel, en `libros/`.
 
-    python excel.py             # los catorce
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos o canales
+    python excel.py             # los quince
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos, canales o contrabando
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -1249,6 +1249,176 @@ def libro_canales():
         "El código de anuncios dice que la empresa mide o paga publicidad en esa red, no cuánto gasta."])
 
 
+def libro_contrabando():
+    """Tamaño, pruebas propias, comisos, precios al otro lado y qué cambia en los demás libros. contrabando.py hace las cuentas."""
+    import contrabando as C
+    lee = lambda x: pd.read_csv(AQUI / f"contrabando_{x}.csv", dtype=str, keep_default_na=False)
+    num = lambda s: pd.to_numeric(s, errors="coerce")
+    ac, xc = C.arancel_cero()
+    pl = C.arancel_cero(2025)[0].set_index("grupo")
+    serie_ac = pd.concat([C.arancel_cero(y, 1000)[0].assign(anio=y) for y in range(2019, 2026)] + [ac.assign(anio=2026)]).set_index(["anio", "grupo"])
+    el = serie_ac.xs("electrónica", level="grupo")
+    celu = duckdb.sql(f"select gestion, sum(fro) / 1e6 v from {C.INE} where nandina = '8517130000' and mes <= 10 group by 1").df().set_index("gestion")["v"]
+    A, ex, et, pc, cb = ac.set_index("grupo"), C.exceso(ac), C.espejo_total(), C.placas(), C.combustibles()
+    parecido = {y: C.arancel_contra_brecha(y) for y in (2023, 2024)}
+    fr = C.frontera()
+    co, es, pr, no = lee("comisos"), lee("estimaciones"), lee("productos"), lee("normas")
+    cel = pd.read_csv(DATOS / "mercado" / "celulares_audifonos.csv").query("codigo == 851713 and anio == 2026").set_index("metodo")
+    meses = duckdb.sql(f"select max(mes) from {C.INE} where gestion = 2026").fetchall()[0][0]
+    legal = cel.at["registrado", "valor_cif_miles"] / 1000 * 12 / meses
+    pide = [float(v) - legal for v in cel.at["demanda por usuarios", "millones_usd_cif"].split(" / ")]
+    doce = lambda cod: duckdb.sql(f"select sum(fro) from {C.INE} where nandina like '{cod}%' and strftime(make_date(gestion, mes, 1), '%Y-%m') between '{ADUANA[0]}' and '{ADUANA[1]}'").fetchall()[0][0]
+    cig = doce("2402") / 1e6
+    pct = lambda x, d=0: f"{x:+.{d}%}".replace(".", ",")
+    mil = lambda x: f"{x:,.0f}".replace(",", ".")
+    v = pc.groupby(["que", "anio"])[["hogares", "placas", "falta"]].sum()
+    autos = next(q for q in pc["que"].unique() if q.startswith("Autos"))
+    d10 = cb[cb["mes"] <= 10].groupby("anio")[["diesel", "gasolina"]].sum()
+    anual = co[(co["periodo"].str.startswith("anual")) & (co["producto"] == "todos")]
+    serie = lambda que, uni=None: num(co[co["que_mide"].eq(que) & co["periodo"].str.startswith("anual")].drop_duplicates("anio").set_index("anio")["valor"])
+    comiso, oper = serie("valor mercancia comisada, todas las entidades"), serie("operativos con comiso")
+    comiso["2025"] = 580        # el cierre de la rendición de cuentas; la memoria estimaba 644
+    vq, vb, rec = serie("vehiculos comisados (cantidad)"), serie("vehiculos comisados (valor)"), serie("recaudacion aduanera total")
+    L = Libro("15_Contrabando.xlsx")
+
+    # Nuestra suma: cada rubro con su base; lo que no tiene ninguna cifra queda afuera y se dice
+    crece = (v.at[(autos, 2024), "hogares"] - v.at[(autos, 2012), "hogares"]) / 12
+    suma = [("Alimentos envasados", 262, 524, 551, "Medio: encuesta del IBCE en cuatro ciudades, 2025. Máximo: CAINCO 2021. Mínimo: la mitad del medio, por si encuestar en mercados exagera."),
+            ("Electrónica sin celulares", ex["electrónica"] / 1e6 * 12 / 9, 217, 576 - pide[1], "Mínimo: lo que apareció de más en la aduana al quitar el arancel, llevado a un año. Máximo: línea negra de CAINCO 2021 menos nuestros celulares. Medio: entre los dos."),
+            ("Bebidas alcohólicas", 0, 191, 382, "Máximo: estudio de 2022 citado por la industria, que incluye lo adulterado y es a precio de venta. Medio: la mitad. Mínimo: cero, porque puede estar dentro de alimentos."),
+            ("Celulares", *pide, "Los que harían falta según usuarios y años que dura un equipo, menos los que registra la aduana. A valor de frontera. Sale del libro 3 y de mercado.py."),
+            ("Cosméticos, medicamentos y otros de Agemed", 81, 162, 162, "CAINCO 2021, sin método publicado. Mínimo: la mitad."),
+            ("Autos sin placa", 6, 100, 500, f"Máximo: los 100 mil al año que dice la Cámara Automotor. Medio: 20 mil al año. Todos a USD 5.000. Los hogares con auto crecieron {mil(crece)} al año en total, contando los legales: es difícil que 100 mil sea lo habitual."),
+            ("Limpieza del hogar", 55, 110, 110, "Encuesta del IBCE, 2025. Mínimo: la mitad."),
+            ("Lubricantes", 35, 70, 70, "CAINCO 2021, sin método publicado. Mínimo: la mitad."),
+            ("Cigarrillos", cig * .104 / .896, cig * .381 / .619, cig * .544 / .456, "Estudio con foto de cajetilla (Tobacco Control, 2026): 38,1% ilícito en tres ciudades, de 10,4% en La Paz y El Alto a 54,4% en Santa Cruz. Se aplica a lo que se importa legal, a valor de frontera."),
+            ("Ropa, calzado, llantas, repuestos, juguetes y muebles", None, None, None, "NO HAY NINGUNA CIFRA CON MÉTODO. Queda fuera de la suma, así que el total está corto por este lado.")]
+    n, tot = len(suma) + 1, [sum(x[i] or 0 for x in suma) for i in (1, 2, 3)]
+    noc = duckdb.sql(f"select sum(fro) / 1e6 from {C.INE} where gestion = 2025 and nandina not like '27%'").fetchall()[0][0]
+
+    # Precios al otro lado
+    sup = {"bistek.com.br", "savegnago.com.br", "metro.pe", "farmacity.com"}
+    fr = fr.assign(pais=fr["pais_v"].map({"AR": "Argentina", "PE": "Perú", "BR": "Brasil"}), tipo=fr["empresa_v"].isin(sup).map({True: "Supermercado y farmacia", False: "Electrónica y hogar"}))
+    fr = fr.sort_values("parecido", ascending=False).drop_duplicates(["a", "empresa_v"]).sort_values("razon", ascending=False)
+    rs = fr.groupby(["tipo", "pais"])["razon"].agg(["size", "median", lambda s: (s > 1.3).mean(), lambda s: (s < 1).mean()]).reset_index()
+    rs.columns = ["tipo", "pais", "n", "med", "caro", "barato"]
+    med = lambda t, p: next((r.med for r in rs.itertuples() if (r.tipo, r.pais) == (t, p) and r.n >= 20), None)
+    dice = "; ".join(f"{r.tipo.lower()} contra {r.pais}, {pct(r.med - 1)} ({r.n} productos)" for r in rs.itertuples() if r.n >= 20)
+    e24 = C.espejo(2024)
+    zap = e24.loc["6404"]
+    pob = 11_312_620
+    L.hoja("Conclusiones", "Qué se puede afirmar, con cuánta confianza y qué lo contradice. Empieza por aquí.",
+        [("Tema", 24, "", "C"), ("Conclusión", 78, "", "C"), ("Confianza", 12, "", "S"), ("En qué se apoya", 70, "", "C"), ("Qué la debilita", 70, "", "C")],
+        [("Tamaño", f"Lo que se puede sumar da unos {mil(round(tot[1], -2))} millones de dólares al año, entre {mil(round(tot[0], -2))} y {mil(round(tot[2], -2))}, sin contar ropa, calzado, llantas ni juguetes.", "Baja", "Hoja Nuestra suma: cada rubro con su base, y se puede cambiar.", "Mezcla años (2021 a 2026), precios de venta y de frontera, y varias cifras de gremios sin método publicado."),
+         ("Tamaño", f"Los 3.300 millones que repite la industria no tienen un cálculo público. Vienen de un dato de 2022 y equivaldrían al {3300 / noc:.0%} de toda la importación legal sin combustibles.", "Alta", "Se rastreó cada cifra a su origen: hoja Lo que dicen otros.", "Que no publiquen el cálculo no prueba que la cifra sea falsa."),
+         ("Arancel cero", f"Tras quitar el arancel a la electrónica en enero de 2026, su importación legal subió {A.at['electrónica', 'cambio_usd']:.0%}, contra {A.at['los demás', 'cambio_usd']:.0%} de los demás productos. La medida probablemente ayudó, pero no se le puede atribuir todo.", "Media", f"37 códigos del anexo del DS 5518 contra todos los demás, febrero a octubre. Un año antes, sin la medida, crecieron {pl.at['electrónica', 'cambio_usd']:.0%} y {abs(pl.at['los demás', 'cambio_usd']):.0%}.", f"La electrónica salta sola: en 2019 y 2022 creció más que los demás sin ningún arancel cero. En dólares, 2026 ({el.at[2026, 'ahora'] / 1e6:.0f} millones) apenas recupera lo de 2022 ({el.at[2022, 'ahora'] / 1e6:.0f}). En junio también cambió el régimen del dólar."),
+         ("Arancel cero", f"En plata es poco: unos {ex['electrónica'] / 1e6:.0f} millones de dólares por encima de los demás en nueve meses. En celulares, la aduana sigue registrando mucho menos de los que harían falta.", "Media", "Hojas Arancel cero y Nuestra suma.", "Los celulares que hacen falta son un supuesto. La medida lleva menos de un año: puede tardar más en notarse."),
+         ("Comisos", f"Se comisa muy poco: Bs {mil(comiso['2025'])} millones en 2025, unos {comiso['2025'] / 6.96:.0f} millones de dólares al cambio oficial de entonces. Es el {comiso['2025'] / 6.96 / tot[1]:.0%} de nuestra estimación media.", "Media", "Memorias y rendición de cuentas de la Aduana: hoja Comisos por año.", "El divisor es nuestra propia estimación, que es floja."),
+         ("Comisos", f"De cada diez bolivianos de mercadería comisada, seis son vehículos: Bs {mil(vb['2024'])} de {mil(comiso['2024'])} millones en 2024.", "Alta", "Memoria 2025 de la Aduana, leída de sus gráficos.", "Puede incluir los camiones que llevaban la carga."),
+         ("Comisos", f"Los operativos con comiso cayeron a la mitad: de {mil(oper['2023'])} en 2023 a {mil(oper['2024'])} en 2024. Que se comise menos no quiere decir que haya menos contrabando.", "Alta", "Memorias 2023 y 2024 de la Aduana.", "La Aduana no explica la caída en lo que se leyó."),
+         ("Motos", f"Al menos {mil(v.at[('Motos', 2024), 'falta'])} hogares con moto no alcanzan a tener una con placa en su departamento. Beni, La Paz, Potosí y Pando juntan la mayoría. En 2012 eran {mil(v.at[('Motos', 2012), 'falta'])}.", "Media", "Censo 2012 y 2024 contra registro del RUAT: hoja Sin placa.", "Una moto sin placa no siempre entró de contrabando: mucha se compra legal y nunca se registra, o se registra en otro departamento."),
+         ("Autos chutos", f"El censo hace poco creíble que entren 100 mil autos chutos cada año: los hogares con vehículo crecieron unos {mil(crece)} al año, contando los legales.", "Media", "Censo 2012 y 2024. La cifra es de la Cámara Automotor, sin método.", "El censo cuenta hogares, no autos, y es de marzo de 2024: no ve lo que pasó en 2025."),
+         ("Lo que declaran los vecinos", f"La comparación con otros países no muestra un agujero general: declaran venderle a Bolivia el {et.at[2024, 'razon']:.0%} de lo que Bolivia registra. Lo que entra de contrabando casi no deja rastro ahí, porque el vecino lo anota como venta interna.", "Alta", "Comtrade e INE, 2012 a 2025: hoja Brecha por año.", "Algunos socios no publican sus ventas de combustible. Sin combustibles ni oro, en 2024 es 82%."),
+         ("Zapatillas", f"Es el producto con la brecha más clara, y se repite en 2022, 2023 y 2024: los países declaran habernos vendido {zap['socios'] / 1e6:.0f} millones de dólares en 2024 y Bolivia registra {zap['bolivia'] / 1e6:.0f}. Casi todo lo declara Chile.", "Media", "Partida 6404: hoja Brecha por producto.", "Chile puede anotar como suya mercadería china en tránsito, o Bolivia registrarla con otro código o valor."),
+         ("Diésel", f"Es probable que el diésel barato alimentara la salida: tras subir el precio, se importó {1 - d10.at[2026, 'diesel'] / d10.at[2025, 'diesel']:.0%} menos de enero a octubre de 2026. El Gobierno habló de una caída de 50% en el consumo.", "Media", "Kilos importados según el INE: hoja Combustibles.", "También baja porque está más caro, porque faltaron dólares o porque hubo filas. No separa cuánto era contrabando."),
+         ("Oro", "La diferencia enorme en oro no es contrabando: es sobre todo el Banco Central mandando a refinar y a vender sus reservas.", "Media", "Turquía e India declaran recibir 23,4 toneladas en 2024 y Bolivia exportar 9,4. El BCB convirtió en dólares unas 57 toneladas entre 2023 y 2025, según Jubileo.", "No se pudo separar cuánto es del BCB y cuánto no."),
+         ("Precios afuera", f"Al dólar paralelo, lo mismo cuesta aquí igual o algo más barato que en una tienda del vecino. Precio en Bolivia contra allá, en el producto del medio: {dice}. No se ve una ventaja general que explique el contrabando con precios de tienda.", "Media", "El mismo producto por código de barras, modelo o nombre casi igual: hoja Precios afuera.", "Son precios de góndola con impuestos, no de mayorista, sin flete ni aranceles. Cuando el producto se reconoce por código de barras, Bolivia sale algo más cara que cuando se reconoce por nombre."),
+         ("Arancel y brecha", f"No se puede afirmar que los productos con más arancel tengan más brecha (parecido {parecido[2024][0]:.2f}, probabilidad de azar {parecido[2024][1]:.2f}).".replace("0.", "0,"), "Media", "El método de Fisman y Wei, con 81 a 84 partidas.", "Son pocas partidas y el arancel es de 2022.")], 1)
+
+    L.hoja("Qué cambia en lo nuestro", "Cómo se leen ahora los resultados de los otros libros.",
+        [("Producto", 26, "", "C"), ("Lo que decíamos", 52, "", "C"), ("Cómo leerlo ahora", 80, "", "C"), ("Qué tan firme", 13, "", "S")],
+        [("Celulares", "La importación creció 87% en un año.", f"No es que la demanda creció 87%. Se compara con 2025, un año muy malo: de enero a octubre entraron {celu[2026]:.0f} millones de dólares, menos que en 2022 ({celu[2022]:.0f}) y 2023 ({celu[2023]:.0f}). Además, desde enero no pagan arancel y parte puede ser lo que antes entraba sin declarar.", "Firme"),
+         ("Consolas", "La importación se multiplicó por cinco.", "Partían de medio millón de dólares, muy poco para el país, y casi nunca pasaban de un millón al año. Perdieron el arancel en enero. Es el caso que más parece mercadería que empezó a declararse.", "Probable"),
+         ("Laptops, monitores y televisores", "Suben 119%, 30% y 23%.", "Perdieron el arancel en enero. Los países que nos venden también declaran haber vendido más desde abril, así que el alza por la aduana es real; el motivo no se sabe.", "Firme"),
+         ("Motos", "Suben 56%.", "No están en la lista de arancel cero y ya superan su mejor año anterior (2023): el crecimiento parece real. Las cuentas por placas dejan afuera a muchas en Beni, Pando y Potosí.", "Probable"),
+         ("Autos eléctricos", "Se multiplicaron por casi cuatro.", "No están en la lista de arancel cero de 2026, pero no pagan el impuesto al consumo hasta el 31-12-2026. Parte puede ser compra adelantada.", "Dudoso"),
+         ("Ropa", "Se importan 28 millones de dólares al año.", f"Son unos {doce('61') / pob + doce('62') / pob:.1f} dólares por persona al año. No alcanza para vestir al país: el resto es ropa hecha aquí, usada o sin declarar. La aduana no sirve para medir la demanda de ropa.".replace(".", ",", 1), "Firme"),
+         ("Zapatillas", "La importación de calzado creció 8%.", "Los socios declaran más del doble de lo que Bolivia registra. El tamaño real del mercado es mayor que el de la aduana.", "Probable"),
+         ("Aire acondicionado", "Cayó 36%.", f"En 2024 los socios declararon {e24.at['8415', 'razon']:.1f} veces lo que registró Bolivia. La caída puede ser de lo declarado y no de lo vendido.".replace(".", ",", 1), "Dudoso"),
+         ("Cigarrillos", "La importación legal cayó a la mitad entre 2017 y 2025.", "38% de lo que se fuma en las tres ciudades grandes es ilícito. La caída legal no prueba que se fume menos.", "Probable"),
+         ("Alimentos y limpieza", "Hipermaxi muestra los precios subiendo menos que el INE.", "El INE también mira mercados, donde está parte de lo de contrabando. El precio de supermercado no es el que paga la mayoría.", "Dudoso"),
+         ("Ventas en línea", "Pocas tiendas concentran lo vendido.", "No cambia: esa cuenta sale de las propias tiendas y no usa la aduana.", "Firme"),
+         ("Todo lo que usa la aduana", "Medimos demanda con importaciones.", "Sirve para tendencias en lo que se declara casi todo (repuestos, medicamentos, máquinas). En celulares, ropa, calzado, cigarrillos, cerveza y alimentos envasados mide solo una parte.", "Firme")], 1)
+
+    L.hoja("Nuestra suma", "SUPUESTO NUESTRO, NO UNA MEDICIÓN. Contrabando que entra en un año, por rubro, en millones de dólares. Cambia cualquier número y se recalcula.",
+        [("Rubro", 46, "", "S"), ("Mínimo", 11, "n", "S"), ("Medio", 11, "n", "S"), ("Máximo", 11, "n", "S"), ("Parte del total, medio", 12, "%", "S"), ("De dónde sale", 120, "", "S")],
+        [*[(r[0], *r[1:4], (f"=C{{r}}/C${n + 1}", r[2] / tot[1]) if r[2] is not None else None, r[4]) for r in suma],
+         ("TOTAL DE LO QUE SE PUEDE SUMAR", *[(f"=SUM({c}2:{c}{n})", t) for c, t in zip("BCD", tot)], None, "Suma directa: los máximos no ocurren todos a la vez.")])
+    ordena = {"alta": 0, "media": 1, "baja": 2}
+    L.hoja("Lo que dicen otros", "Cada cifra publicada sobre el tamaño, quién la dijo primero, cómo la calculó y cuánto le creemos.",
+        [("Año del dato", 12, "", "L"), ("Cifra", 34, "", "L"), ("Unidad", 24, "", "L"), ("Entra o sale", 14, "", "L"), ("De qué", 34, "", "L"), ("Quién lo dice", 38, "", "L"), ("Cómo lo calculó", 44, "", "L"), ("Quién lo dijo primero", 38, "", "C"), ("Cuánto le creemos", 11, "", "S"), ("Por qué", 44, "", "S"), ("Cuidado", 44, "", "L"), ("Enlace", 9, "u", "L")],
+        [(r.anio_dato, r.cifra, r.unidad, r.sentido.capitalize(), r.producto_o_total, r.institucion, r.metodo, r.origen_de_la_cifra, r.confiabilidad.capitalize(), r.motivo, r.cuidado, enlace(r.url)) for r in es.assign(o=es["confiabilidad"].map(ordena)).sort_values("o", kind="stable").itertuples()], 2)
+
+    nombres = {"electrónica": "Electrónica (DS 5518)", "maquinaria": "Maquinaria (DS 5516)", "repuestos y llantas": "Repuestos, llantas, aceites y baterías (DS 5516)", "los demás": "Los demás, sin combustibles"}
+    L.hoja("Arancel cero", "¿Entró más por la aduana lo que dejó de pagar arancel? Febrero a octubre de 2026 contra 2025, y la misma cuenta un año antes como control.",
+        [("Grupo", 46, "", "L"), ("Códigos comparados", 12, "n", "C"), ("Feb-oct 2025 (USD)", 15, "n", "L"), ("Feb-oct 2026 (USD)", 15, "n", "L"), ("Cambio", 9, "%", "C"), ("Cambio en kilos", 10, "%", "C"), ("Cambio del código del medio", 12, "%", "C"), ("Probabilidad de verlo por azar", 13, "g", "C"),
+         ("Un año antes: cambio", 11, "%", "C"), ("Un año antes: código del medio", 12, "%", "C"), ("Un año antes: probabilidad de azar", 13, "d", "C"), ("Entró por encima de los demás (USD)", 15, "n", "C")],
+        [(nombres[r.grupo], r.codigos, r.antes, r.ahora, ("=D{r}/C{r}-1", r.cambio_usd), r.cambio_kilos, r.mediana, r.p, pl.at[r.grupo, "cambio_usd"], pl.at[r.grupo, "mediana"], pl.at[r.grupo, "p"], (f"=D{{r}}-C{{r}}*(1+E${len(ac) + 1})", ex[r.grupo]) if r.grupo in ex else None) for r in ac.itertuples()])
+    L.hoja("Arancel cero, serie larga", "La misma cuenta en años sin arancel cero. Si la electrónica salta igual en otros años, el salto de 2026 prueba menos.",
+        [("Febrero a octubre de", 12, "", "L"), ("Electrónica (USD)", 15, "n", "L"), ("Cambio", 9, "%", "C"), ("Los demás: cambio", 10, "%", "C"), ("Electrónica: código del medio", 12, "%", "C"), ("Probabilidad de verlo por azar", 13, "d", "C"), ("Cuidado", 60, "", "S")],
+        [(str(y), r.ahora, r.cambio_usd, serie_ac.at[(y, "los demás"), "cambio_usd"], r.mediana, r.p, "Arancel cero desde enero" if y == 2026 else "En 2022 cambiaron los códigos: parte del salto puede ser eso" if y == 2022 else None) for y, r in zip(el.index, el.itertuples())])
+    x = xc[xc["grupo"] != "los demás"].fillna({"antes": 0, "ahora": 0}).assign(d=lambda d: d["ahora"] - d["antes"]).sort_values("d", ascending=False)
+    L.hoja("Arancel cero por código", "Los códigos que dejaron de pagar arancel y cuánto entró de cada uno.",
+        [("Código", 13, "", "L"), ("Producto", 90, "", "L"), ("Grupo", 22, "", "L"), ("Feb-oct 2025 (USD)", 15, "n", "L"), ("Feb-oct 2026 (USD)", 15, "n", "L"), ("Diferencia (USD)", 15, "n", "C"), ("Cambio", 9, "%", "C")],
+        [(r.nandina, r.nombre, r.grupo.capitalize(), r.antes, r.ahora, ("=E{r}-D{r}", r.d), ("=E{r}/D{r}-1", r.ahora / r.antes - 1) if r.antes else None) for r in x.itertuples()], 2)
+
+    imp = duckdb.sql(f"select gestion::varchar g, sum(fro) / 1e6 v from {C.INE} group by 1").df().set_index("g")["v"]
+    L.hoja("Comisos por año", "Lo que se comisó, los operativos y la recaudación de la Aduana.",
+        [("Año", 8, "", "L"), ("Comisado, todas las entidades (millones de Bs)", 15, "n", "L"), ("Al cambio oficial de 6,96 (millones de USD)", 14, "n", "C"), ("Operativos con comiso", 12, "n", "L"), ("Bs por operativo", 12, "n", "C"), ("Vehículos comisados", 12, "n", "L"), ("Vehículos (millones de Bs)", 12, "n", "L"), ("Parte que son vehículos", 11, "%", "C"),
+         ("Recaudación aduanera (millones de Bs)", 14, "n", "L"), ("Importación legal (millones de USD)", 14, "n", "L"), ("Comisado por cada 100 USD importados legalmente", 15, "d", "C")],
+        [(y, comiso[y], ("=B{r}/6.96", comiso[y] / 6.96), oper.get(y), ("=B{r}*1000000/D{r}", comiso[y] * 1e6 / oper[y]) if y in oper else None, vq.get(y), vb.get(y), ("=G{r}/B{r}", vb[y] / comiso[y]) if y != "2025" else None, rec.get(y), imp[y], ("=C{r}/J{r}*100", comiso[y] / 6.96 / imp[y] * 100)) for y in sorted(comiso.index)])
+    h, g = L.w.get_worksheet_by_name("Comisos por año"), L.w.add_chart({"type": "column"})
+    m, tinta = len(comiso), {"name": "Arial", "size": 10, "color": "#333333"}
+    g.add_series({"categories": ["Comisos por año", 1, 0, m, 0], "values": ["Comisos por año", 1, 1, m, 1], "fill": {"color": "#2A78D6"}, "gap": 60, "data_labels": {"value": True, "num_format": "#,##0", "font": tinta}})
+    g.set_title({"name": "Mercadería comisada cada año, millones de bolivianos", "name_font": {**tinta, "size": 12, "bold": True}, "overlay": False})
+    g.set_legend({"none": True}), g.set_y_axis({"visible": False, "major_gridlines": {"visible": False}}), g.set_x_axis({"num_font": tinta, "line": {"color": "#BBBBBB"}}), g.set_size({"width": 760, "height": 320})
+    h.insert_chart(m + 3, 0, g)
+    q = co[co["que_mide"].eq("valor comisado") & ~co["producto"].eq("todos") & co["periodo"].str.startswith("anual")]
+    q = q.assign(v=num(q["valor"].str.extract(r"([\d.]+)")[0]) / 1e6).pivot_table(index="producto", columns="anio", values="v").sort_values("2024", ascending=False)
+    L.hoja("Comisos por producto", "Millones de bolivianos comisados por tipo de producto. No incluye los vehículos.",
+        [("Producto", 44, "", "L"), *[(y, 9, "d", "L") for y in q.columns], ("Cambio 2015 a 2024", 11, "%", "C")],
+        [(i.capitalize(), *r, ("=K{r}/B{r}-1", r[9] / r[0] - 1)) for i, r in zip(q.index, q.values.tolist())])
+
+    L.hoja("Brecha por año", "Lo que todos los países declaran haber vendido a Bolivia contra lo que Bolivia registra.",
+        [("Año", 8, "", "L"), ("Declaran los países (USD FOB)", 17, "n", "L"), ("Registra Bolivia (USD FOB)", 17, "n", "L"), ("Los países contra Bolivia", 12, "%", "C")],
+        [(str(y), r.socios, r.bolivia, ("=B{r}/C{r}", r.razon)) for y, r in zip(et.index, et.itertuples())])
+    L.hoja("Brecha por producto", "Lo mismo por partida, en los rubros que miramos. Más de 100% quiere decir que afuera declaran vender más de lo que aquí se registra. Eso no es una medida de contrabando.",
+        [("Año", 7, "", "L"), ("Partida", 9, "", "L"), ("Lo que más pesa en la partida", 60, "", "L"), ("Declaran los países (USD FOB)", 15, "n", "L"), ("De eso, Chile", 14, "n", "L"), ("Registra Bolivia (USD FOB)", 15, "n", "L"), ("Diferencia", 15, "n", "C"), ("Los países contra Bolivia", 12, "%", "C"), ("Arancel promedio, 2022 (%)", 11, "d", "L")],
+        [(str(y), i, r.nombre, r.socios, r.chile, r.bolivia, ("=D{r}-F{r}", r.brecha), ("=D{r}/F{r}", r.razon) if r.bolivia else None, r.arancel) for y in (2024, 2023, 2022) for z in [C.espejo(y).dropna(subset=["bolivia"])] for i, r in zip(z.index, z.itertuples())], 3)
+
+    L.hoja("Sin placa", "Hogares que dijeron tener vehículo en el censo contra vehículos con placa. La falta es un mínimo.",
+        [("Vehículo", 46, "", "L"), ("Año", 8, "", "L"), ("Departamento", 16, "", "L"), ("Hogares que tienen", 13, "n", "L"), ("Con placa", 13, "n", "L"), ("Con placa por cada hogar que tiene", 13, "d", "C"), ("Hogares que no alcanzan a tener uno con placa", 16, "n", "C")],
+        [(r.que, str(r.anio), r.departamento, r.hogares, r.placas, ("=E{r}/D{r}", r.placas / r.hogares), ("=MAX(0,D{r}-E{r})", r.falta)) for r in pc.sort_values(["que", "anio", "falta"], ascending=[False, False, False]).itertuples()], 3)
+    L.hoja("Combustibles", "Diésel y gasolina que se importan cada mes. El diésel subió de precio en diciembre de 2025 y en septiembre de 2026.",
+        [("Mes", 10, "", "L"), ("Diésel (kilos)", 15, "n", "L"), ("Gasolina (kilos)", 15, "n", "L"), ("Precio del diésel en origen (USD por kilo)", 14, "d", "C")],
+        [(f"{int(r.anio)}-{int(r.mes):02d}", r.diesel, r.gasolina, r.diesel_usd / r.diesel if r.diesel else None) for r in cb.itertuples()])
+
+    L.hoja("Precios afuera, resumen", "Cuánto cuesta en Bolivia lo mismo que se vende al otro lado, al dólar paralelo.",
+        [("Tipo de tienda", 26, "", "C"), ("País", 14, "", "L"), ("Productos iguales", 11, "n", "C"), ("Precio en Bolivia contra allá, el del medio (1 = igual)", 16, "d", "C"), ("Parte en que Bolivia es más de 30% más cara", 14, "%", "C"), ("Parte en que Bolivia es más barata", 14, "%", "C")],
+        [(r.tipo, r.pais, r.n, r.med, r.caro, r.barato) for r in rs.itertuples()], 2)
+    L.hoja("Precios afuera", "Producto por producto. No dice nada de cómo lo trajo quien lo vende aquí.",
+        [("Producto en Bolivia", 60, "", "L"), ("Precio en Bolivia (Bs)", 12, "d", "L"), ("Producto afuera", 60, "", "L"), ("País", 12, "", "L"), ("Tienda de afuera", 24, "", "L"), ("Precio afuera (Bs al paralelo)", 13, "d", "C"), ("Bolivia contra afuera (1 = igual)", 12, "d", "C"), ("Se reconoció por", 16, "", "C"), ("Ver afuera", 9, "u", "L")],
+        [(r.nombre_bo, r.bs_bo, r.nombre_v, r.pais, r.empresa_v, r.bs_v, ("=B{r}/F{r}", r.razon), "Código de barras" if r.por.startswith("Cód") else "Nombre o modelo", enlace(r.url_v)) for r in fr.itertuples()])
+
+    L.hoja("Por producto", "Qué se sabe de cada producto: si entra o sale, por dónde, con qué prueba.",
+        [("Producto", 34, "", "L"), ("Entra o sale", 10, "", "L"), ("País", 24, "", "L"), ("Qué dice", 60, "", "L"), ("Cifra", 24, "", "L"), ("Unidad", 24, "", "L"), ("Qué tipo de prueba es", 32, "", "C"), ("Quién lo dice", 32, "", "L"), ("Fecha", 11, "", "L"), ("Cuidado", 60, "", "L"), ("Enlace", 9, "u", "L")],
+        [(r.producto[0].upper() + r.producto[1:], r.sentido.capitalize(), r.pais, r.que_dice, r.cifra, r.unidad, r.tipo_de_evidencia, r.quien_lo_dice, r.fecha_dato, r.cuidado, enlace(r.url)) for r in pr.itertuples()])
+    L.hoja("Normas", "Qué leyes y decretos cambian el negocio del contrabando.",
+        [("Fecha", 11, "", "L"), ("Norma", 34, "", "L"), ("Qué cambia", 80, "", "L"), ("Qué se esperaba", 44, "", "L"), ("Cuidado", 60, "", "L"), ("Enlace", 9, "u", "L")],
+        [(r.fecha, r.norma, r.que_cambia, r.efecto_esperado, r.cuidado, enlace(r.url)) for r in no.sort_values("fecha", ascending=False).itertuples()], 2)
+    L.hoja("Comisos, detalle", "Todas las cifras oficiales leídas, con su fuente, incluso las que se contradicen.",
+        [("Año", 8, "", "L"), ("Periodo", 20, "", "L"), ("Qué mide", 42, "", "L"), ("Producto", 30, "", "L"), ("Lugar", 20, "", "L"), ("Valor", 16, "", "L"), ("Unidad", 18, "", "L"), ("Quién lo dice", 32, "", "L"), ("Fuente", 40, "", "L"), ("Cuidado", 60, "", "L"), ("Enlace", 9, "u", "L")],
+        [(r.anio, r.periodo, r.que_mide, r.producto, r.lugar, r.valor, r.unidad, r.quien_lo_dice, r.fuente, r.cuidado, enlace(r.url)) for r in co.itertuples()])
+    L.cerrar("Contrabando: qué se puede medir y qué cambia en lo nuestro", [
+        "Nadie mide el contrabando de Bolivia. Este libro junta lo publicado, dice cuánto creerle, y hace cinco pruebas propias: el arancel cero de 2026, lo que declaran los otros países, placas contra censo, diésel importado y precios al otro lado.",
+        "Una diferencia entre dos fuentes no es contrabando por sí sola: aquí se llama brecha. Los comisos miden cuánto se controla, no cuánto entra.",
+        "Los DS 5516 y 5518 dan arancel cero solo hasta el 31-12-2026. Hasta el 27-12-2026 no encontramos una prórroga publicada: hay que confirmarlo en la Gaceta o con el despachante antes de comprar.",
+        "Ninguna tienda boliviana se nombra en 'Precios afuera'. Vender más barato que afuera no prueba nada: puede ser una oferta, mercadería vieja o un precio de mayorista.",
+        "Los precios de afuera se leyeron el 27-12-2026 en páginas públicas y se pasaron a bolivianos al dólar paralelo. Son siete tiendas; las de Brasil están en el sur y el sudeste, no en la frontera.",
+        "La serie de comisos sale de las memorias de la Aduana; varios valores se leyeron de gráficos. En 2025 se usa el cierre de la rendición de cuentas (580) y no la estimación de la memoria (644). El reparto por producto de 2025 sí es estimado.",
+        "Los autos eléctricos y las motos no están en los anexos de arancel cero que leímos."])
+
+
 def load_enlaces(libro, hoja, columna):
     """Las direcciones de una columna de enlaces =HYPERLINK, por número de fila de datos."""
     from openpyxl import load_workbook
@@ -1295,13 +1465,13 @@ def prueba():
         with zipfile.ZipFile(x) as z:
             assert not any(b"np.float" in z.read(n) for n in z.namelist() if n.endswith(".xml")), x.name
     if shutil.which("soffice"):         # los libros con más fórmulas y pocas filas
-        mal = recalcula([LIBROS / x for x in ("12_Cruce.xlsx", "10_Eloy_Salmon.xlsx", "14_Canales_de_mayoristas.xlsx")])
+        mal = recalcula([LIBROS / x for x in ("12_Cruce.xlsx", "10_Eloy_Salmon.xlsx", "14_Canales_de_mayoristas.xlsx", "15_Contrabando.xlsx")])
         assert not mal, (len(mal), mal[:5])
     print("prueba: bien")
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, prueba=prueba)
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, prueba=prueba)
     # el orden importa: 6 lee el 11, y 12 lee el 4, el 6 y el 11
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales"]:
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando"]:
         hacer[x]()
