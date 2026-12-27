@@ -33,7 +33,7 @@ PRECIO = re.compile(rf"(?i)(?:(?<![a-z])(?:bs|bob)\.?\s*:?\s*({NUMERO})(?![\d%])
 def limpio(s):
     """Sin correos, teléfonos ni gente nombrada (la cuenta o el nombre que sigue a la @). Los precios quedan."""
     s = unicodedata.normalize("NFKC", s or "")       # las letras "de fantasía" pasan a letras normales
-    s = re.sub(r"\S+@\S+\.\w+|@[\w.]+(?: [A-ZÁÉÍÓÚÑ][\w.]*){0,3}", " ", s)
+    s = re.sub(r"\S+@\S+\.\w+|(?<!\w)@[^\s,;:]*(?: [A-ZÁÉÍÓÚÑ][\w.]*){0,3}", " ", s)
     s = re.sub(r"(?:\+?591[ .-]?)?(?<!\d)[67]\d{2}[ .-]?\d{2}[ .-]?\d{3}(?!\d)|(?<!\d)[67]\d{3}[ .-]?\d{4}(?!\d)|(?<!\d)[67](?:[ ._-]{0,3}\d){7}(?!\d)|(?<!\d)\d(?:[ ._-]{1,3}\d){6,}(?!\d)|\d{8,}|\+\d[\d .-]{7,}\d|(?<!\d)[234][ -]?\d{6}(?!\d)", " ", s)
     s = re.sub(r"(?:https?://)?wa\.me/\S*", " ", s)
     return re.sub(r"[ \t]+", " ", s).strip()
@@ -249,7 +249,7 @@ def main(solo):
 
 def prueba():
     assert limpio("Pide al 63121621 o @ana.r, tel 2-245678: 140 Bs") == "Pide al o , tel : 140 Bs"
-    assert limpio("precio 💻 72.59..01.50 72..59.0.1-50 7_5_2_1_6_0_3 / 𝟳𝟮𝟱𝟵𝟬𝟭𝟱𝟬 Respuesta a @Ana Rojas hola") == "precio 💻 / Respuesta a hola"
+    assert limpio("precio 💻 72.59..01.50 72..59.0.1-50 7_5_2_1_6_0_3 / 𝟳𝟮𝟱𝟵𝟬𝟭𝟱𝟬 Respuesta a @Ana Rojas hola") == limpio("precio 💻 / Respuesta a @☆ANA☆ hola") == "precio 💻 / Respuesta a hola"
     assert sin_gente({"desc": "🎄 @Ana Rojas mira", "textExtra": [{"start": 3, "end": 13, "userId": "1"}]}) == "🎄 mira"
     assert precios("SINTONIZADOR / 140 Bs / Entregas") == [140] and precios("A solo 3490 bs") == [3490] and precios("Bs. 1.299,50 antes Bs1,500") == [1299.5, 1500] and precios("50% de descuento, 2x1") == []
     assert precios("Precio: 89.90 bs") == [89.9] and precios("5000 mAh, 12 GB") == [] and precios("vales de hasta Bs 1.600, 1 punto = 1 Bs, ahorra 50 Bs, a 90 Bs") == [90]
