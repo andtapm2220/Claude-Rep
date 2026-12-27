@@ -9,6 +9,7 @@ El color del encabezado dice qué es cada columna: azul leído, verde cálculo, 
 """
 import json
 import re
+import zipfile
 import sys
 from pathlib import Path
 
@@ -1018,7 +1019,7 @@ def libro_vehiculos():
         [("Departamento", 18, "", "L"), ("Motos con placa, 2015", 12, "n", "L"), ("2020", 12, "n", "L"), ("2024", 12, "n", "L"), ("2025", 12, "n", "L"), ("Aumento en 2025", 11, "n", "C"), ("Cambio desde 2020", 10, "%", "C"), ("Hogares, censo 2024", 12, "n", "L"), ("Hogares con moto", 12, "n", "L"), ("Parte de los hogares con moto", 11, "%", "C"), ("Motos con placa por hogar con moto, 2024", 13, "d", "C"), ("Hogares con moto que no alcanzan a tener una con placa del departamento", 17, "n", "S")],
         ([i, x[2015], x[2020], x[2024], x[2025], ("=E{r}-D{r}", x[2025] - x[2024]), ("=E{r}/C{r}-1", x[2025] / x[2020] - 1), x["hogares"], x["con_moto"], ("=I{r}/H{r}", x["con_moto"] / x["hogares"]), ("=D{r}/I{r}", x[2024] / x["con_moto"]), ("=MAX(0,I{r}-D{r})", max(0, x["con_moto"] - x[2024]))] for i, x in zip(dep.index, dep.to_dict("records"))))
     total, e = r[r["clase"] == "moto"].groupby("anio")["n"].sum(), a[a["grupo"] == "Motos a combustión"].groupby("gestion")["kilos"].sum()
-    kg = k.at["Motos a combustión", "last"]
+    kg = float(k.at["Motos a combustión", "last"])
     L.hoja("Motos, entran y con placa", "Motos importadas cada año contra las que se sumaron al registro.",
         [("Año", 8, "", "L"), ("Kilos importados", 14, "n", "L"), ("Motos importadas", 12, "n", "S"), ("Motos con placa al cierre del año", 14, "n", "L"), ("Motos que se sumaron al registro", 14, "n", "C"), ("Sumadas al registro por cada 100 importadas", 14, "n", "S")],
         ([str(y), e[y], (f"=B{{r}}/{kg!r}", e[y] / kg), total[y], total[y] - total[y - 1], ("=E{r}/C{r}*100", (total[y] - total[y - 1]) / (e[y] / kg) * 100)] for y in range(2015, 2026)))
@@ -1038,8 +1039,9 @@ def libro_vehiculos():
         ([x.que, x.marca, x.modelo, x.tipo, x.cilindrada_cc, x.autonomia_km, x.condicion, x.precio, x.moneda, ('=IF(I{r}="USD",H{r}*dolar,H{r})', x.precio * (dolar if x.moneda == "USD" else 1)), x.vendedor, x.ciudad, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, x.nota, enlace(x.url)] for x in pr.itertuples()), 3)
     v = pd.read_excel(LIBROS / "11_TikTok.xlsx", sheet_name="Videos")
     ru = pd.read_csv(AQUI / "tiktok_cuentas.csv").set_index("cuenta")["rubro"]
-    v = v[(v["Tipo de producto"] == "Motos y vehículos eléctricos") | v["Cuenta"].str.lstrip("@").map(ru).fillna("").str.contains("moto|auto electrico")]
-    v = v[~v["Lo que dice"].fillna("").str.contains(r"(?i)a bater[ií]a|para ni[ñn]|juguet|montable|bebekid|wonder ?kids")]
+    v = v[v["Cuenta"].str.lstrip("@").map(ru).fillna("").str.contains("moto|autos electricos")]
+    # menos de 5.000 Bs no es el precio de una moto: es un descuento, una cuota o el modelo
+    v["Precio que dice (Bs)"] = v["Precio que dice (Bs)"].where(v["Precio que dice (Bs)"] >= 5000)
     ids = load_enlaces(LIBROS / "11_TikTok.xlsx", "Videos", "Ver")
     L.hoja("Videos de TikTok", "Lo que muestran las tiendas de motos y autos, del más visto al menos visto.",
         [("Tienda", 28, "", "L"), ("Lo que dice", 80, "", "L"), ("Ciudad", 16, "", "L"), ("Publicado", 11, "f", "L"), ("Vistas", 11, "n", "L"), ("Contra lo normal de la tienda (1 = igual)", 13, "d", "C"), ("Guardados", 10, "n", "L"), ("Precio que dice (Bs)", 11, "d", "L"), ("¿Publicidad pagada?", 12, "", "S"), ("Ver", 8, "u", "L")],
@@ -1083,6 +1085,9 @@ def prueba():
     total = sum(f[0] or 0 for f in w["Por producto y mes"].iter_rows(min_row=2, min_col=3, max_col=3, values_only=True))
     ine = duckdb.sql(f"select sum(fro) from '{DATOS}/importaciones/ine_*.parquet' where gestion * 100 + mes between 202511 and 202610").fetchall()[0][0]
     assert abs(total / ine - 1) < 1e-6, (total, ine)
+    for x in LIBROS.glob("*.xlsx"):  # un número de numpy dentro de una fórmula rompe la celda en Excel
+        with zipfile.ZipFile(x) as z:
+            assert not any(b"np.float" in z.read(n) for n in z.namelist() if n.endswith(".xml")), x.name
     print("prueba: bien")
 
 

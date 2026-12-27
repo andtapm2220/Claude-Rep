@@ -95,9 +95,10 @@ node uyustus_google.js [eloysalmon]             # Google Maps en la Uyustus, Cal
 python uyustus.py [eloysalmon]                 # une Google, Facebook, OpenStreetMap y directorios; estima cuántas tiendas faltan
 python tiktok.py                               # seguidores, videos y vistas de las tiendas en TikTok; retoma si se corta. Después: python excel.py tiktok
 python cruce.py muestra                       # 30 uniones de empresas al azar, para revisar a mano
+python vehiculos.py prueba                     # motos y autos eléctricos: aduana, unidades, placas y censo
 python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los doce libros de Excel, en libros/
+python excel.py                                # los trece libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -107,7 +108,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma doce libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma trece libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -123,6 +124,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `10_Eloy_Salmon.xlsx` | Tiendas, Por rubro y calle, Galerías, Cuántas faltan, Precios en redes, Qué se sabe de la calle |
 | `11_TikTok.xlsx` | Qué se mira, Videos, Precios, Marcas, Tiendas |
 | `12_Cruce.xlsx` | Todo junto por producto, marca, empresa y departamento, y si las fuentes coinciden entre sí |
+| `13_Motos_y_autos_electricos.xlsx` | Cuánto entra, Mes a mes, De dónde vienen, Por dónde entran, Motos por departamento y municipio, Motos que entran y con placa, Marcas, Precios, Videos, Qué se sabe |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
@@ -137,6 +139,8 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 **Empresas parecidas a Digicorp:** `competidores.csv` trae 263, con áreas, ciudades, marcas, lo que dice la fuente y su enlace. [Leído] El tipo (mayorista, importador, tienda, integrador) es criterio propio. [Cálculo] 122 salen solo de un buscador o directorio. [Sin verificar] `competidores_fichas.csv` tiene los datos de los grandes y `mayoristas_exterior.csv`, 14 empresas similares de otros países.
 
 **Uyustus y Eloy Salmón (`uyustus.py`):** negocios de la Uyustus, la Calatayud, la Buenos Aires y la Eloy Salmón, de Google Maps, Overture (páginas de Facebook), OpenStreetMap y directorios. [Leído] Se unen por nombre y cercanía; el rubro sale del nombre y la categoría. [Cálculo] Cuántas faltan se estima por la repetición entre dos listas (Chapman), de dos formas: Google contra Facebook se queda corta porque se parecen; Google y Facebook contra directorios puede pasarse porque algunos listan tiendas cerradas. [Supuesto] Los puestos de feria sin ficha no entran. Se descartan las páginas de Facebook cuyo punto cae en la zona pero cuya dirección nombra otro barrio. Otra zona se agrega en `ZONAS`, con sus archivos `<zona>_leido.csv`, `<zona>_precios.csv`, `<zona>_contexto.csv` y `<zona>_rubros.txt`.
+
+**Motos y autos eléctricos (`vehiculos.py`):** importación del INE en valor y kilos, vehículos con placa por municipio (RUAT/INE, hasta 2025) y hogares con moto del censo 2024. [Leído] Las unidades salen de dividir los kilos entre el peso por vehículo que declaran los países vendedores a la ONU. [Supuesto] Control: entre 2024 y junio de 2026 el cálculo da 4.600 a 5.100 eléctricos e híbridos enchufables, y OLACDE sube 4.220 en circulación. `vehiculos_marcas.csv`, `vehiculos_precios.csv` y `vehiculos_hechos.csv` traen cada dato con su frase y enlace; la columna `nota` avisa lo que falta comprobar. El país de la marca está puesto a mano. [Supuesto] La cifra de prensa de 15,4 millones de dólares en eléctricos para 2025 deja fuera la tracción en las cuatro ruedas (partida 87038010); con ella son 25,3.
 
 **TikTok (`tiktok.py`):** lee sin cuenta las tiendas de `tiktok_cuentas.csv`, que salieron de los enlaces en sus páginas web y del buscador. De cada una, seguidores y los 9 a 13 videos que TikTok deja incrustar (los fijados y los recientes); de cada video, vistas, me gusta, comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. [Leído] El tipo de producto y la marca se buscan en el texto. [Cálculo] "Puede ser publicidad pagada" es 20.000 vistas o más con menos de 10 reacciones por mil; lo normal en estas cuentas es de 17 a 55. [Supuesto] Cada corrida se agrega en `datos/tiktok/`: desde la segunda, el libro muestra cuánto creció cada video y cada cuenta. TikTok responde 429 de a ratos al pedir cuentas: el lector va a una cada 8 segundos, espera 25 si le frenan y se detiene si insiste. Se borran teléfonos, correos y personas etiquetadas. Vistas no son ventas.
 
