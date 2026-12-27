@@ -93,9 +93,10 @@ python catalogo.py                             # catálogo limpio y mismo produc
 python transporte.py                           # transportadoras: salidas por ruta y oficinas de carga
 node uyustus_google.js [eloysalmon]             # Google Maps en la Uyustus, Calatayud y Buenos Aires, o en la Eloy Salmón (antes: python uyustus.py mapa [eloysalmon])
 python uyustus.py [eloysalmon]                 # une Google, Facebook, OpenStreetMap y directorios; estima cuántas tiendas faltan
+python tiktok.py                               # seguidores, videos y vistas de las tiendas en TikTok; retoma si se corta. Después: python excel.py tiktok
 python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los diez libros de Excel, en libros/
+python excel.py                                # los once libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -105,7 +106,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma diez libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma once libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -119,6 +120,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `8_Transporte.xlsx` | Por ruta, Por empresa, Horarios, Oficinas de carga, Carretera por mes, Avión por mes, Terminales, Vehículos |
 | `9_Uyustus.xlsx` | Tiendas, Por rubro y calle, Galerías, Cuántas faltan, Precios en TikTok, Tamaño de la feria |
 | `10_Eloy_Salmon.xlsx` | Tiendas, Por rubro y calle, Galerías, Cuántas faltan, Precios en redes, Qué se sabe de la calle |
+| `11_TikTok.xlsx` | Qué se mira, Videos, Precios, Marcas, Tiendas |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
@@ -133,6 +135,8 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 **Empresas parecidas a Digicorp:** `competidores.csv` trae 263, con áreas, ciudades, marcas, lo que dice la fuente y su enlace. [Leído] El tipo (mayorista, importador, tienda, integrador) es criterio propio. [Cálculo] 122 salen solo de un buscador o directorio. [Sin verificar] `competidores_fichas.csv` tiene los datos de los grandes y `mayoristas_exterior.csv`, 14 empresas similares de otros países.
 
 **Uyustus y Eloy Salmón (`uyustus.py`):** negocios de la Uyustus, la Calatayud, la Buenos Aires y la Eloy Salmón, de Google Maps, Overture (páginas de Facebook), OpenStreetMap y directorios. [Leído] Se unen por nombre y cercanía; el rubro sale del nombre y la categoría. [Cálculo] Cuántas faltan se estima por la repetición entre dos listas (Chapman), de dos formas: Google contra Facebook se queda corta porque se parecen; Google y Facebook contra directorios puede pasarse porque algunos listan tiendas cerradas. [Supuesto] Los puestos de feria sin ficha no entran. Se descartan las páginas de Facebook cuyo punto cae en la zona pero cuya dirección nombra otro barrio. Otra zona se agrega en `ZONAS`, con sus archivos `<zona>_leido.csv`, `<zona>_precios.csv`, `<zona>_contexto.csv` y `<zona>_rubros.txt`.
+
+**TikTok (`tiktok.py`):** lee sin cuenta las tiendas de `tiktok_cuentas.csv`, que salieron de los enlaces en sus páginas web y del buscador. De cada una, seguidores y los 9 a 13 videos que TikTok deja incrustar (los fijados y los recientes); de cada video, vistas, me gusta, comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. [Leído] El tipo de producto y la marca se buscan en el texto. [Cálculo] "Puede ser publicidad pagada" es 20.000 vistas o más con menos de 3 reacciones por mil. [Supuesto] Cada corrida se agrega en `datos/tiktok/`: desde la segunda, el libro muestra cuánto creció cada video y cada cuenta. TikTok responde 429 si se piden cuentas más rápido que una cada 10 segundos. Se borran teléfonos, correos y personas etiquetadas. Vistas no son ventas.
 
 **Transporte (`transporte.py`):** salidas por ruta y empresa (Tickets Bolivia y Trans Copacabana S.A.), oficinas de carga de las dos Trans Copacabana, índices del INE y pasajeros por terminal de la ATT (2021, lo último hallado). Ninguna empresa publica cuántas encomiendas lleva ni sus tarifas por kilo. El rastreo por número de guía no se recorre: es información de cada cliente. El índice "carga: llegadas" del INE no sigue a las importaciones por carretera (correlación −0,52 en 34 meses, sin combustibles), así que no se usa para estimarlas. [Cálculo] Sus pasajeros tampoco recogen la caída de 30% a 50% que la ATT reportó en septiembre de 2026.
 

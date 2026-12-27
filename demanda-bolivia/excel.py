@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a diez libros de Excel, en `libros/`.
+"""Pasa todo lo leído a once libros de Excel, en `libros/`.
 
-    python excel.py             # los diez
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus o eloysalmon
+    python excel.py             # los once
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon o tiktok
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -20,6 +20,7 @@ from xlsxwriter.utility import xl_col_to_name as letra
 import buscador
 import fichas
 import marcas
+import tiktok
 import transporte
 import uyustus
 from catalogo import NO_TIENDA
@@ -827,6 +828,69 @@ def zona_eloysalmon():
         "Para comparar: la asociación de comerciantes tenía fichas de 650 comercios de la calle y sus alrededores en 2015, y un estudio de 2018 habla de 800 comerciantes afiliados. Los enlaces están en 'Qué se sabe de la calle'."])
 
 
+def libro_tiktok():
+    """Qué muestran las tiendas en TikTok y qué se mira más. tiktok.py lee las cuentas."""
+    L = Libro("11_TikTok.xlsx")
+    c = pd.DataFrame(tiktok.leer("cuentas.jsonl")).sort_values("momento", kind="stable")
+    primero = c.dropna(subset=["seguidores"]).groupby("cuenta").agg(antes=("seguidores", "first"), veces=("momento", lambda m: m.str[:10].nunique()))
+    c = c.drop_duplicates("cuenta", keep="last").merge(pd.read_csv(AQUI / "tiktok_cuentas.csv", keep_default_na=False), on="cuenta").join(primero, on="cuenta")
+    c = c[c["seguidores"].notna()]
+    d = tiktok.tabla()
+    d = d[d["cuenta"].isin(c["cuenta"])].merge(c[["cuenta", "empresa", "ciudad", "rubro"]], on="cuenta").sort_values("vistas", ascending=False)
+    d["marca"] = [marcas.ALIAS.get(m, m) for m in (marcas.en_nombre(tiktok.normal(t + " " + e)) for t, e in zip(d["texto"], d["encima"]))]
+    d["mes"] = d["fecha"].dt.strftime("%Y-%m")
+    d["reac"] = d[["megusta", "comentarios", "compartidos", "guardados"]].sum(axis=1, min_count=4)
+    # muchas vistas y casi ninguna reacción es lo que deja la publicidad pagada
+    d["pagado"] = (d["vistas_f"] >= 20000) & (d["reac"] / d["vistas_f"] < .003)
+    una = lambda s: re.sub(r"\s+", " ", str(s)).strip()
+    fin = len(d) + 1
+    col = lambda x: f"Videos!${x}$2:${x}${fin}"
+    crece = lambda r: r.vistas - r.primera if r.lecturas > 1 and r.momento[:10] != r.desde[:10] else None
+
+    tipos = d[d["producto"].notna()].groupby("producto").agg(n=("id", "size"), t=("cuenta", "nunique"), v=("vistas", "sum"), med=("vistas", "median"), contra=("contra", "median"),
+        gv=("guardados", "sum"), cv=("compartidos", "sum"), pag=("pagado", "sum")).join(d[d["guardados"].notna()].groupby("producto")["vistas_f"].sum().rename("vf"))
+    mejor = d[~d["pagado"]].drop_duplicates("producto").set_index("producto")
+    tipos = tipos.sort_values("v", ascending=False)
+    L.hoja("Qué se mira", "Por tipo de producto: cuántos videos, cuántas tiendas, vistas, y cuánta gente guarda o comparte el video. Empieza por aquí.",
+        [("Tipo de producto", 34, "", "C"), ("Videos", 9, "n", "C"), ("Tiendas que lo muestran", 11, "n", "C"), ("Vistas sumadas", 14, "n", "C"), ("Vistas del video del medio", 12, "n", "C"), ("Contra lo normal de cada tienda (1 = igual)", 14, "d", "C"),
+         ("Guardados por mil vistas", 11, "d", "C"), ("Compartidos por mil vistas", 11, "d", "C"), ("Videos que parecen publicidad pagada", 12, "n", "S"), ("El más visto, sin publicidad", 70, "", "L"), ("De", 26, "", "L"), ("Vistas", 11, "n", "L"), ("Ver", 8, "u", "L")],
+        ([k, (f'=COUNTIFS({col("A")},$A{{r}})', r.n), r.t, (f'=SUMIFS({col("G")},{col("A")},$A{{r}})', r.v), r.med, r.contra, 1000 * r.gv / r.vf if r.vf else None, 1000 * r.cv / r.vf if r.vf else None,
+          (f'=COUNTIFS({col("A")},$A{{r}},{col("Q")},"Puede ser")', int(r.pag)), *([una(m.texto)[:300], m.empresa, m.vistas, enlace(f"https://www.tiktok.com/@{m.cuenta}/video/{m.id}")] if (m := mejor.loc[k] if k in mejor.index else None) is not None else [])]
+         for k, r in zip(tipos.index, tipos.itertuples())))
+
+    L.hoja("Videos", "Cada video leído, del más visto al menos visto. Filtra por tipo, tienda, ciudad, marca o mes.",
+        [("Tipo de producto", 30, "", "C"), ("Lo que dice", 70, "", "L"), ("Marca", 14, "", "C"), ("Tienda", 28, "", "L"), ("Ciudad", 16, "", "L"), ("Publicado", 11, "f", "L"), ("Vistas", 11, "n", "L"), ("Contra lo normal de la tienda (1 = igual)", 13, "d", "C"), ("Vistas ganadas desde la primera lectura", 13, "n", "C"),
+         ("Me gusta", 10, "n", "L"), ("Comentarios", 11, "n", "L"), ("Compartidos", 11, "n", "L"), ("Guardados", 10, "n", "L"), ("Precio que dice (Bs)", 11, "d", "L"), ("Otros precios que dice", 20, "", "L"), ("Escrito sobre el video", 50, "", "L"), ("¿Publicidad pagada?", 12, "", "S"), ("Mes", 9, "", "L"), ("Cuenta", 24, "", "L"), ("Ver", 8, "u", "L")],
+        ([r.producto or "Sin producto claro", una(r.texto), r.marca.upper() if isinstance(r.marca, str) else None, r.empresa, r.ciudad, r.fecha.normalize(), r.vistas, r.contra, crece(r), r.megusta, r.comentarios, r.compartidos, r.guardados,
+          r.precios[0] if r.precios else None, ", ".join(f"{p:g}" for p in r.precios[1:8]), una(r.encima), "Puede ser" if r.pagado else None, r.mes, "@" + r.cuenta, enlace(f"https://www.tiktok.com/@{r.cuenta}/video/{r.id}")] for r in d.itertuples()), fijas=2)
+
+    q = d[d["precios"].map(len) > 0].sort_values(["producto", "vistas"], ascending=[True, False])
+    L.hoja("Precios", "Los videos que dicen el precio, en el texto o escrito encima. Muchas de estas tiendas no publican precios en ningún otro lado.",
+        [("Tipo de producto", 30, "", "C"), ("Lo que dice", 70, "", "L"), ("Escrito sobre el video", 60, "", "L"), ("Precio (Bs)", 11, "d", "L"), ("Otros precios que dice", 20, "", "L"), ("Marca", 14, "", "C"), ("Tienda", 28, "", "L"), ("Ciudad", 16, "", "L"), ("Publicado", 11, "f", "L"), ("Vistas", 11, "n", "L"), ("Ver", 8, "u", "L")],
+        ([r.producto or "Sin producto claro", una(r.texto), una(r.encima), r.precios[0], ", ".join(f"{p:g}" for p in r.precios[1:8]), r.marca.upper() if isinstance(r.marca, str) else None, r.empresa, r.ciudad, r.fecha.normalize(), r.vistas, enlace(f"https://www.tiktok.com/@{r.cuenta}/video/{r.id}")] for r in q.itertuples()))
+
+    m = d[d["marca"].notna()].groupby("marca").agg(n=("id", "size"), t=("cuenta", "nunique"), v=("vistas", "sum"), med=("vistas", "median"), p=("producto", lambda x: ", ".join(x.dropna().value_counts().index[:3])), e=("empresa", lambda x: ", ".join(x.value_counts().index[:5]))).sort_values(["t", "v"], ascending=False)
+    L.hoja("Marcas", "Qué marcas muestran las tiendas, y cuántas vistas juntan. La marca se busca en el texto.",
+        [("Marca", 22, "", "C"), ("País de la marca", 16, "", "S"), ("Videos", 9, "n", "C"), ("Tiendas que la muestran", 11, "n", "C"), ("Vistas sumadas", 14, "n", "C"), ("Vistas del video del medio", 12, "n", "C"), ("Tipos de producto", 60, "", "C"), ("Tiendas", 70, "", "L")],
+        ([k.upper(), marcas.ORIGEN.get(k), (f'=COUNTIFS({col("C")},$A{{r}})', r.n), r.t, (f'=SUMIFS({col("G")},{col("C")},$A{{r}})', r.v), r.med, r.p, r.e] for k, r in zip(m.index, m.itertuples())))
+
+    x = d.groupby("cuenta").agg(n=("id", "size"), med=("vistas", "median"), tot=("vistas", "sum"), ult=("fecha", "max"), tipo=("producto", lambda x: ", ".join(x.dropna().value_counts().index[:3])), total=("videos_cuenta", "max"))
+    c = c.join(x, on="cuenta").sort_values("seguidores", ascending=False)
+    L.hoja("Tiendas", "Las cuentas leídas: seguidores, vistas y cuándo publicaron por última vez.",
+        [("Tienda", 34, "", "L"), ("Cuenta", 26, "", "L"), ("Ciudad", 26, "", "L"), ("Seguidores", 12, "n", "L"), ("Seguidores ganados desde la primera lectura", 14, "n", "C"), ("Me gusta en total", 12, "n", "L"), ("Videos publicados", 11, "n", "L"), ("Videos leídos", 9, "n", "C"), ("Vistas del video del medio", 12, "n", "C"),
+         ("Último video", 11, "f", "L"), ("Qué muestra más", 60, "", "C"), ("De dónde salió la cuenta", 34, "", "L"), ("Ver", 8, "u", "L")],
+        ([r.empresa, "@" + r.cuenta, r.ciudad, r.seguidores, r.seguidores - r.antes if r.veces > 1 else None, r.megusta, r.total, r.n, r.med, r.ult.normalize() if pd.notna(r.ult) else None, r.tipo, r.de_donde, enlace(f"https://www.tiktok.com/@{r.cuenta}")] for r in c.itertuples()))
+    dia = pd.to_datetime(c["momento"]).max().strftime("%d/%m/%Y")
+    L.cerrar("TikTok: qué muestran las tiendas y qué se mira", [
+        f"Son {len(c)} cuentas y {len(d):,} videos, leídos el {dia}. TikTok entrega entre 9 y 13 videos por cuenta: los que la tienda fijó arriba y los más recientes, no todos.".replace(",", ".", 1) if len(d) > 999 else f"Son {len(c)} cuentas y {len(d)} videos, leídos el {dia}. TikTok entrega entre 9 y 13 videos por cuenta: los que la tienda fijó arriba y los más recientes, no todos.",
+        "Vistas no son ventas. Muestran qué llama la atención, y pueden venir de otros países o de publicidad pagada.",
+        "'Contra lo normal de la tienda' compara el video con el del medio de esa misma tienda: 3 quiere decir tres veces más vistas que lo habitual ahí. Sirve para comparar tiendas grandes con chicas.",
+        "'Publicidad pagada' es una sospecha: 20.000 vistas o más, y menos de 3 reacciones por cada mil. TikTok no lo dice.",
+        "El tipo de producto y la marca se buscan en el texto. Donde el texto no nombra el producto, queda 'Sin producto claro': suelen ser ubicaciones, saludos y sorteos.",
+        "Diciembre pesa mucho por ser lo más reciente: hay juguetes y Navidad de más. Para ver qué sube y qué baja hay que repetir la lectura; las columnas 'ganados' se llenan desde la segunda.",
+        "No se guardaron teléfonos, comentarios ni nombres de personas etiquetadas."])
+
+
 def prueba():
     from openpyxl import load_workbook
     assert monto("Bs 254,5 millones") == 254.5e6 and monto("USD 1.234") == 1234 and monto("Bs -3,2 millones") == -3.2e6 and monto(None) is None
@@ -845,6 +909,6 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus", "eloysalmon"]:
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, prueba=prueba)
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus", "eloysalmon", "tiktok"]:
         hacer[x]()
