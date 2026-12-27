@@ -103,7 +103,9 @@ python canales.py empleos                      # avisos de empleo de Trabajópol
 python contrabando.py bajar                    # lo que los socios declaran venderle a Bolivia y aranceles; Comtrade tiene cupo diario
 python contrabando.py vecinos                  # precios de tiendas de Argentina, Perú y Brasil
 python contrabando.py                          # las cuentas; con "prueba", la prueba
-python excel.py                                # los quince libros de Excel, en libros/
+python cadena.py bajar                         # precio por kilo de lo chino en Bolivia, Perú, Brasil y Argentina (Comtrade)
+python cadena.py                               # de China a la tienda: las cuentas; con "prueba", la prueba
+python excel.py                                # los dieciséis libros de Excel, en libros/
 sh rehacer.sh                                  # ventas, precios, catálogo, fichas, libros y buscador, en orden y sin red
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
@@ -116,7 +118,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma quince libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma dieciséis libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -155,6 +157,8 @@ El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naran
 **Canales de los mayoristas (`canales.py`, libro 14):** visita una vez la portada de cada empresa con página y anota si muestra local, WhatsApp, redes, carrito y código de anuncios. [Leído] Le suma a dónde mandan al cliente los mayoristas en sus videos de TikTok. [Cálculo] La comparación con las demás tiendas es solo entre tiendas en línea, y dice si la diferencia puede ser casualidad (Fisher, 19 comparaciones). El reparto de la venta por canal sale de `canales_supuestos.csv`, con mínimo, medio y máximo, y cada fuente de afuera está en `canales_fuentes.csv`. [Supuesto] En Bolivia nadie publica ese reparto. Se contrastó con pistas públicas, y ninguna mide ventas: `canales_evidencia.csv` (prensa y tesis, una fila por afirmación), `canales_portadas.csv` (portadas de TikTok miradas a ojo), `canales_comentarios.csv` (conteos de comentarios de YouTube, lectura única del 27-12-2026, pista débil), los videos que cada tienda deja fijos (`fijados()`) y los avisos de empleo (`python canales.py empleos`, después de `senales.py empleo`).
 
 **Contrabando (`contrabando.py`, libro 15):** cinco pruebas propias y lo publicado, cada cosa con su confianza. [Leído] Comisos de las memorias de la Aduana, estimaciones ajenas, productos y normas en `contrabando_*.csv`; anexos de los DS 5516 y 5518 en `arancel_cero.csv`; ventas a Bolivia declaradas por los socios (Comtrade), aranceles 2022 (WITS), siete tiendas de países vecinos. [Cálculo] Importación con y sin arancel cero (2019 a 2026), socios contra Bolivia, hogares con moto o auto contra placas, kilos de diésel, precio aquí contra allá. [Supuesto] La hoja "Nuestra suma" (unos 1.600 millones de dólares al año, entre 600 y 2.400) mezcla años y cifras de gremios; no incluye ropa, calzado, llantas ni juguetes. Una brecha entre fuentes no es contrabando por sí sola. Pendiente: confirmar si se prorroga el arancel cero que vence el 31-12-2026.
+
+**De China a la tienda (`cadena.py`, libro 16):** qué hacen en cada etapa, en qué se diferencia la vía irregular y en qué punto la ven los datos. [Leído] `cadena_etapas.csv` (estudios y prensa), `cadena_casos.csv` (casos de autoridades), `cadena_redes.csv`; valor y peso de lo chino en 400 códigos (Comtrade, 2019 y 2024). [Cálculo] Dólares por kilo que declara Bolivia contra Perú y contra lo que China dice que cobró, con químicos, acero y máquinas como control; relación con el arancel; meses de entrada; qué dicen los videos de TikTok. [Supuesto] El valor que faltaría declarar (entre 96 y 378 millones de dólares al año). Describe el mercado: no señala tiendas ni dice rutas.
 
 **TikTok (`tiktok.py`):** lee sin cuenta las tiendas de `tiktok_cuentas.csv`, que salieron de los enlaces en sus páginas web y del buscador. De cada una, seguidores y los 9 a 13 videos que TikTok deja incrustar (los fijados y los recientes); de cada video, vistas, me gusta, comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. [Leído] El tipo de producto y la marca se buscan en el texto. [Cálculo] La publicidad pagada la dice TikTok en algunos videos. [Leído] En otros es sospecha: 20.000 vistas o más con menos de 10 reacciones por mil; lo normal en estas cuentas es de 17 a 55. [Supuesto; la regla sola encuentra la mitad de los que TikTok marca] El tipo de producto acertó cerca de 85% en 42 videos revisados; casi la mitad queda sin tipo. Cada corrida se agrega en `datos/tiktok/`: desde la segunda, el libro muestra cuánto creció cada video y cada cuenta. TikTok responde 429 de a ratos al pedir cuentas: el lector va a una cada 8 segundos, espera 25 si le frenan y se detiene si insiste. Se borran teléfonos, correos y personas etiquetadas. Vistas no son ventas.
 

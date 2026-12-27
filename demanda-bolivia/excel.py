@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a quince libros de Excel, en `libros/`.
+"""Pasa todo lo leído a dieciséis libros de Excel, en `libros/`.
 
-    python excel.py             # los quince
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos, canales o contrabando
+    python excel.py             # los dieciséis
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos, canales, contrabando o cadena
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -1419,6 +1419,121 @@ def libro_contrabando():
         "Los autos eléctricos y las motos no están en los anexos de arancel cero que leímos."])
 
 
+def libro_cadena():
+    """De China a la tienda: qué hacen en cada etapa, qué señal deja y en qué punto la ven nuestros datos. cadena.py hace las cuentas."""
+    import cadena as K
+    lee = lambda x: pd.read_csv(AQUI / f"cadena_{x}.csv", dtype=str, keep_default_na=False)
+    et, ca, re_ = lee("etapas"), lee("casos"), lee("redes")
+    r, inc, ad, cal, co = K.por_kilo(), K.incentivo(), K.por_aduana(), K.calendario(), K.courier().set_index("anio")
+    R19, g = K.por_kilo(2019).groupby("grupo")[["contra_peru", "contra_china"]].median(), r.groupby("grupo")
+    m, usd, falta, cor = g[["contra_peru", "contra_china", "china_cobra", "peru_china"]].median(), g["usd"].sum(), K.falta_valor(r), K.con_arancel(r)
+    feria, hogar, control = K.GRUPOS
+    s, videos, cuentas, normal = K.redes()
+    S = s.set_index("senal")
+    v = lambda x: next(q for q in S.itertuples() if q.Index.startswith(x))
+    imp, con = K.rastro()
+    pct = lambda x, d=0: f"{x:.{d}%}".replace(".", ",")
+    mil = lambda x: f"{x:,.0f}".replace(",", ".")
+    may = lambda x: x[:1].upper() + x[1:]
+    fm = [falta[k].sum() / 1e6 for k in ("contra_peru", "contra_china")]
+    pisiga = duckdb.sql(f"select sum(fro) / 1e6 from {K.INE} where gestion = 2025 and desadu ilike '%pisiga%'").fetchall()[0][0]
+    jug, moch = cal.loc["Juguetes"], cal.loc["Mochilas y bolsos"]
+    punto, sin_papel = ca["punto_de_la_cadena"].value_counts(), ca["irregularidad"].str.contains("(?i)sin [^;]*(?:document|declaracion|factura|registro de imp|permisos)|no declarad").sum()
+    camino = punto.reindex(["carretera", "frontera", "encomienda/bus", "aeropuerto"]).fillna(0).sum()
+    L = Libro("16_De_China_a_la_tienda.xlsx")
+    L.hoja("Conclusiones", "Lo que se puede afirmar, con cuánta confianza y qué lo contradice. Empieza por aquí.",
+        [("Tema", 22, "", "C"), ("Conclusión", 80, "", "C"), ("Confianza", 12, "", "S"), ("En qué se apoya", 70, "", "C"), ("Qué la debilita", 70, "", "C")],
+        [("Cómo funciona", "El pedido, el pago, el flete y la tienda son los mismos para el que declara y para el que no. La diferencia aparece en un solo punto: qué se dice en la aduana.", "Media", "Estudios de campo en La Paz, El Alto, China e Iquique: hoja Fuentes de la cadena.", "Casi todos los estudios son de 2012 a 2018, antes de la falta de dólares."),
+         ("Cómo funciona", "No es una red única: son familias y socios que juntan capital, comparten contenedor y negocian cada uno con su fábrica. Iquique hace de almacén y de banco: da crédito de 120 a 150 días a los grandes.", "Media", "Tassi y otros (2012, 2013 y 2025) y Müller (2014 a 2018).", "El crédito es un dato de 2014. No encontramos uno actual."),
+         ("Valor declarado", f"Lo que más se vende en ferias (juguetes, ropa, calzado, bolsos, adornos) entra declarado a {pct(m.at[feria, 'contra_peru'])} de lo que registra Perú por kilo del mismo código chino. En acero, químicos y máquinas es {pct(m.at[control, 'contra_peru'])}.", "Alta", f"{len(r)} códigos de 2024, hoja Valor por kilo. China dice que cobra casi lo mismo a los dos países.", "Es un hecho sobre lo declarado, no sobre la causa: el INE pesa con empaque, y Bolivia puede comprar más barato dentro del mismo código."),
+         ("Valor declarado", f"Mientras más arancel tiene un producto, más bajo se declara frente a lo que China dice que cobró (parecido {cor['parecido'][1]:.2f}). Es lo que se vería si se declarara de menos para pagar menos.".replace("0.", "0,"), "Media", "Hoja Con el arancel. China no cobra distinto a Bolivia que a Perú según ese arancel, que es el control principal.", f"En Perú también pasa, con menos fuerza ({cor['parecido'][3]:.2f}). Una parte no es de Bolivia.".replace("0.", "0,")),
+         ("Valor declarado", f"Si esa diferencia fuera toda valor sin declarar, faltarían entre {fm[0]:.0f} y {fm[1]:.0f} millones de dólares al año. No está en la suma del libro 15.", "Baja", "Hoja Valor por kilo, resumen: compara con los productos de control.", "Es un supuesto nuestro. Parte será mercadería más barata o empaque más pesado."),
+         ("Por qué conviene", f"Declarar una polera cuesta {pct(K.impuesto(.35))} de su valor en impuestos; un celular, {pct(K.impuesto(0))} desde enero de 2026. En 2016 un comerciante contaba que el transporte informal cobraba cerca de 25%.", "Media", "Hoja Cuánto cuesta declarar.", "El 25% es un testimonio de hace diez años, incluye el flete y hoy puede ser otro."),
+         ("Por qué conviene", "Eso ayuda a entender lo que vimos en el libro 15: con arancel cero, traer celulares y consolas por la vía legal pasó a costar menos que ese 25%, y justo ahí la importación legal saltó. En ropa y calzado el incentivo a no declarar sigue alto.", "Media", "Cruce de la hoja Cuánto cuesta declarar con el salto de 82% en electrónica del libro 15.", "La electrónica ya había saltado en 2019 y 2022 sin rebaja. Si el arancel cero no se prorroga después del 31-12-2026, la cuenta vuelve a cambiar."),
+         ("Iquique", f"La zona franca de Iquique dice que vendió 655 millones de dólares a Bolivia en 2025, y por la aduana de Pisiga se registraron {mil(pisiga)}. A nivel de total no se ve un agujero grande.", "Media", "Prensa chilena e INE.", "Pisiga recibe también carga que no es de la zona franca, y no toda la de la zona franca pasa por ahí. Que calce el total no dice que calce cada producto."),
+         ("Controles", f"De {len(ca)} casos publicados con productos de este tipo, {camino:.0f} se detectaron en el camino (frontera, carretera o bus), {punto['almacen en ciudad']} en depósitos y {punto.get('tienda', 0)} en una tienda. En {sin_papel} faltaban papeles o la carga no estaba declarada.", "Media", "Notas de la Aduana, la Armada, el Viceministerio y la Aduana de Chile, 2022 a 2026: hoja Casos oficiales.", "Son los casos que se publican y que encontramos, no todos. Muestran dónde se controla, no dónde pasa más."),
+         ("Controles", "Declarar de menos casi no aparece en las noticias, y es lo que mejor se ve en nuestros números: solo un caso publicado habla de mercadería subvaluada.", "Media", "Cruce de Casos oficiales con Valor por kilo.", "Esos casos se resuelven en el despacho, con una multa o un ajuste, y no suelen ser noticia."),
+         ("Calendario", f"Los juguetes entran sobre todo de octubre a diciembre ({jug[11]:.1f} veces el mes normal en noviembre) y las mochilas en noviembre y diciembre ({moch[12]:.1f} veces). Con 45 a 60 días de barco, el pedido de Navidad se hace entre julio y septiembre.".replace(".", ",", 2), "Media", "Kilos de 2016 a 2025 según el INE: hoja Calendario. El plazo es de prensa de 2026.", "La fecha del pedido es una resta nuestra: nadie la publica. Solo ve lo que se declara."),
+         ("Redes", f"En TikTok casi nadie cuenta de dónde viene la mercadería ni si da factura: de {mil(videos)} videos de {cuentas} tiendas, {v('Dice que lo trae').videos} mencionan China y {v('Dice que da factura').videos} ofrece factura.", "Alta", "Lectura de los textos de cada video: hoja Redes, lo que dicen.", "Son tiendas que elegimos nosotros y sus videos recientes. No decirlo en un video no significa que no la den."),
+         ("Redes", f"Las redes son la vitrina y el cierre va por otro lado: {v('Manda a WhatsApp').cuentas} de {cuentas} tiendas mandan a WhatsApp o a escribir y {v('Envía').cuentas} envían a otras ciudades.", "Media", "Hoja Redes, lo que dicen, y libro 14.", "Lo que pasa dentro de WhatsApp no se puede ver."),
+         ("Redes", "Las redes también muestran lo irregular a la vista: autos sin papeles en grupos de Facebook, zapatillas falsas y falsos importadores que cobran por QR y no entregan.", "Media", "Reportajes de El Deber, Los Tiempos, Unitel y Opinión, y Bolivia Verifica: hoja Redes, lo publicado.", "Son reportajes: dicen que pasa, no cuánto."),
+         ("Redes", f"Anunciarse como importador no prueba nada: de {imp} negocios que se llaman importadora en nuestras fuentes, {con} dejan un rastro público de lo que traen (proveedor, marca o registro).", "Media", "Cruce de los libros 4, 7, 9, 10, 11 y 12.", "No tener rastro público tampoco es una falta: la mayoría de los registros de aduana no se publica."),
+         ("Lo que no se ve", "Ninguna fuente dice cuánto pesa cada mecanismo: declarar de menos, declarar otra cosa, no declarar o traer de a poco. No encontramos ningún reparto publicado con método.", "Alta", "Búsqueda en estudios, prensa, Aduana, ZOFRI y OMC.", "Puede existir un estudio interno de la Aduana que no es público.")], 1)
+
+    L.hoja("La cadena", "Etapa por etapa: qué hacen, en qué se diferencia la vía irregular, qué se ve en redes y en qué punto lo ven nuestros datos.",
+        [("Etapa", 22, "", "C"), ("Qué hacen", 62, "", "C"), ("Vía legal", 46, "", "C"), ("Vía irregular, según autoridades y estudios", 52, "", "C"), ("Grande contra chico", 46, "", "C"), ("Qué se ve en redes", 46, "", "C"), ("Qué ven nuestros datos", 60, "", "C"), ("Dónde", 28, "", "C"), ("Qué tan bien lo vemos", 12, "", "S")],
+        [("1. Elegir el producto", "Van a ferias en Guangzhou y Yiwu, preguntan en Iquique, o buscan en Alibaba y WhatsApp. Copian lo que ya se vende.", "Igual", "Igual", "El grande va a la fábrica; el chico compra lo que hay en Iquique.", f"{v('Dice que lo trae').cuentas} de {cuentas} tiendas muestran China o una feria china.", "Qué productos llaman la atención cada semana y qué tiendas ya los tienen.", "Libros 11 y 12", "A medias"),
+         ("2. Pedir", "Talleres chinos aceptan pedidos chicos y permiten marca propia. Las marcas grandes piden mínimos.", "Marca registrada o permiso de quien la representa", "Imitaciones de marcas sin representante aquí", "Mínimo de 500 a 2.000 dólares por compra en Iquique (2016).", "Marcas que solo existen aquí.", "Marcas nuevas registradas y quién representa cuál.", "Libros 4, 6 y 7", "Bien"),
+         ("3. Pagar", "Ahorro en grupo, pasanaku, crédito del proveedor y anticipos. Con la falta de dólares se sumaron el dólar paralelo y el USDT.", "Banco, o plataforma de pagos con factura", "Pagar fuera del banco no es contrabando, pero deja sin respaldo el valor declarado", "El grande recibe 120 a 150 días de crédito; el chico paga adelantado.", "Casi nada: una tienda acepta USDT.", "Solo el dólar paralelo que usamos para convertir precios.", "Libros 1 y 2", "Nada"),
+         ("4. Juntar la carga", "Un agente en China acopia y junta pedidos de varios hasta llenar un contenedor.", "Cada dueño con su parte en los papeles", "Que los papeles no digan todo lo que va dentro", "El grande llena contenedor; el chico paga por metro cúbico.", f"{v('Ofrece traer').cuentas} cuentas ofrecen traer a pedido.", "Proveedores que se ofrecen a Bolivia. No vemos qué va en cada contenedor.", "Libro 7", "Nada"),
+         ("5. Barco y puerto", "De 35 a 60 días hasta Arica o Iquique. Parte sigue directo y parte se queda en la zona franca, donde se vende y se da crédito.", "Tránsito a Bolivia con papeles", "Mercadería que queda registrada como venta en Chile y aquí no aparece", "El grande embarca directo; el chico compra ya desembarcado.", "Casi no se menciona Iquique.", f"Lo que Chile y la zona franca dicen vender y lo que se registra en Pisiga ({mil(pisiga)} millones de dólares en 2025).", "Libros 3 y 15", "A medias"),
+         ("6. Aduana", "Aquí se separan los caminos. Se declara todo, se declara de menos, se declara otra cosa, o no se declara.", f"Arancel más 14,94% de IVA: de {pct(K.impuesto(0))} a {pct(K.impuesto(.35))} del valor", "La Aduana nombra: valor bajo, mercadería distinta a la declarada, carga sin declarar en buses y camiones, y entrada de a poco", "Con más control sube el costo del transporte informal, y eso le pega más al chico.", "Nada.", "Valor por kilo contra Perú, brecha con otros países, comisos y placas.", "Libro 15 y este", "A medias"),
+         ("7. Almacén y reparto", "Depósitos en las calles de al lado. De ahí sale por bus y camión a otras ciudades.", "Con factura de compra", "Sin factura, no hay cómo mostrar de dónde salió", "El grande vende por caja; el chico, por unidad.", f"{v('Envía').cuentas} tiendas ofrecen envío a otras ciudades.", "Rutas de bus, oficinas de carga y carga por mes. No vemos qué hay en cada bulto.", "Libro 8", "A medias"),
+         ("8. Tienda", "La Uyustus vende sobre todo por mayor y la Eloy Salmón al detalle. Lo legal y lo irregular comparten vitrina.", "Con factura", "Sin factura. Muchas tiendas tienen licencia municipal y gremio, pero no tributan", "Los importadores abren tienda propia y las marcas ponen sala de ventas.", f"{v('Anuncia que llegó').cuentas} tiendas anuncian mercadería que llegó.", "Más de mil negocios ubicados en las dos zonas, con rubro, y precios de más de 300 mil productos en línea.", "Libros 1, 9 y 10", "Bien"),
+         ("9. Vender por redes", "Video, WhatsApp, pago por QR y envío. En ropa, venta en vivo.", "Con factura y número tributario", "Sin factura y sin decir el origen", "El chico vende por redes sin local; el grande las usa para llevar gente a la tienda.", f"{v('Manda a WhatsApp').cuentas} tiendas mandan a escribir; {v('Vende en vivo').cuentas} venden en vivo; {v('Muestra el precio').cuentas} muestran precio.", "Vistas, precios y productos por tienda. No vemos el cierre ni cuánto se vende.", "Libros 11 y 14", "A medias")], 1)
+
+    L.hoja("Los seis caminos", "Las formas de traer lo mismo. Los tres primeros son legales; los otros son categorías que nombran la Aduana y los estudios.",
+        [("Camino", 34, "", "C"), ("¿Legal?", 12, "", "C"), ("Quién lo usa", 40, "", "C"), ("Cuánto demora y cuesta, según lo publicado", 60, "", "C"), ("Qué rastro deja", 60, "", "C"), ("Cuánto se puede medir", 60, "", "C")],
+        [("Contenedor propio o compartido, declarado", "Sí", "Importador grande y socios que juntan carga", "45 a 60 días. De 6.000 a 10.000 dólares por contenedor según El Deber (2026); un agente ofrece de 1.300 a 3.500 solo el tramo de mar.", "Declaración en el INE, por producto, aduana y mes", f"Todo: {mil(usd.sum() / 1e6)} millones de dólares de China en los {len(r)} códigos que comparamos (2024)."),
+         ("Compra en la zona franca de Iquique, declarada", "Sí", "Mayoristas y chicos que no van a China", "Días. Mínimos de 500 a 2.000 dólares (2016).", "Venta en Chile y entrada por Pisiga", f"655 millones de dólares dice Iquique; {mil(pisiga)} registra Pisiga (2025)."),
+         ("Avión o courier", "Sí", "Compras chicas, repuestos y tecnología liviana", "7 a 15 días. Tope por envío de 1.000 dólares y 40 kilos.", "El INE lo separa por medio de transporte", f"{co.at[2026, 'courier_10'] / 1e6:.1f} millones de dólares por courier de enero a octubre de 2026, {pct(co.at[2026, 'courier_10'] / co.at[2025, 'courier_10'] - 1)} más que un año antes. Es muy poco para el país.".replace(".", ",", 1)),
+         ("Declarar de menos u otra cosa", "No", "No se puede saber por producto", "Paga parte del impuesto.", "Valor por kilo más bajo que el del vecino", f"Entre {fm[0]:.0f} y {fm[1]:.0f} millones de dólares, si toda la diferencia fuera eso. Supuesto."),
+         ("No declarar", "No", "Transporte informal contratado, según Müller", "Cerca de 25% del valor de la compra (testimonio de 2016).", "Casi ninguno: solo comisos y faltantes de placas", "Libro 15: suma de 600 a 2.400 millones de dólares, de todos los orígenes."),
+         ("De a poco, en persona", "Depende del monto", "Pequeños comerciantes de frontera", "Hay una vía legal para montos bajos, que la Aduana llama menor cuantía.", "La parte legal se registra; la otra no", "La Aduana dice que la menor cuantía creció 106% entre enero y septiembre de 2025.")], 1)
+
+    L.hoja("Cuánto cuesta declarar", "Impuestos en frontera como parte del valor: mientras más altos, más incentivo a no declarar. No cuenta la mercadería perdida, las multas ni el crédito fiscal que se pierde.",
+        [("Producto", 28, "", "L"), ("Arancel en 2025", 10, "%", "L"), ("Arancel ahora", 11, "%", "C"), ("Impuestos en 2025", 10, "%", "C"), ("Impuestos ahora", 10, "%", "C"), ("Baja de 2025 a ahora", 10, "%", "C"), ("Incentivo a no declarar", 14, "", "S")],
+        [(x.producto, x.antes, x.ahora, ("=(1+B{r})/0.87-1", K.impuesto(x.antes)), ("=(1+C{r})/0.87-1", K.impuesto(x.ahora)), ("=E{r}-D{r}", K.impuesto(x.ahora) - K.impuesto(x.antes)),
+          ('=IF(E{r}>0.4,"Alto",IF(E{r}>0.2,"Medio","Bajo"))', "Alto" if K.impuesto(x.ahora) > .4 else "Medio" if K.impuesto(x.ahora) > .2 else "Bajo")) for x in inc.itertuples()])
+
+    orden = [feria, hogar, "Otros", control]
+    fila = {q: i for i, q in enumerate(orden, 2)}[control]
+    L.hoja("Valor por kilo, resumen", "Dólares por kilo de lo chino que declara Bolivia, contra lo que registra Perú y lo que China dice que cobró. 100% es igual. Año 2024.",
+        [("Grupo", 56, "", "C"), ("Códigos", 9, "n", "C"), ("Importado de China (USD)", 15, "n", "L"), ("Bolivia contra Perú", 11, "%", "C"), ("Bolivia contra lo que cobró China", 12, "%", "C"), ("Lo mismo contra Perú en 2019", 12, "%", "C"), ("Lo mismo contra China en 2019", 12, "%", "C"), ("Control: lo que China cobra a Bolivia contra Perú", 14, "%", "C"), ("Control: Perú contra lo que cobró China", 14, "%", "C"),
+         ("Valor que faltaría, contra Perú (USD)", 15, "n", "S"), ("Valor que faltaría, contra China (USD)", 15, "n", "S")],
+        [(q, int(g.size()[q]), usd[q], m.at[q, "contra_peru"], m.at[q, "contra_china"], R19.at[q, "contra_peru"], R19.at[q, "contra_china"], m.at[q, "china_cobra"], m.at[q, "peru_china"],
+          *([None, None] if q == control else [(f"=MAX(0,C{{r}}*({c}${fila}/{c}{{r}}-1))", falta.at[q, k]) for c, k in (("D", "contra_peru"), ("E", "contra_china"))])) for q in orden])
+    L.hoja("Valor por kilo", "Lo mismo, código por código. Un código junta calidades distintas: mira el grupo antes que un producto suelto.",
+        [("Código", 9, "", "L"), ("Producto que más pesa", 62, "", "L"), ("Grupo", 40, "", "C"), ("Importado de China (USD)", 14, "n", "L"), ("Bolivia (USD por kilo)", 11, "d", "C"), ("Perú (USD por kilo)", 11, "d", "C"), ("China a Bolivia (USD por kilo)", 11, "d", "C"), ("China a Perú (USD por kilo)", 11, "d", "C"), ("Bolivia contra Perú", 10, "%", "C"), ("Bolivia sin flete contra China", 11, "%", "C"), ("Arancel 2022 (%)", 9, "d", "L")],
+        [(x.Index, x.nombre, x.grupo, x.usd, x.bolivia, x.peru, x.china_a_bolivia, x.china_a_peru, ("=E{r}/F{r}", x.contra_peru) if x.peru == x.peru else None, x.contra_china, x.arancel) for x in r.sort_values("usd", ascending=False).itertuples()], 2)
+    L.hoja("Con el arancel", "¿Se declara más bajo lo que paga más arancel? Va de -1 a 1: negativo quiere decir que sí.",
+        [("Comparación", 66, "", "C"), ("Parecido con el arancel", 12, "d", "C"), ("Probabilidad de verlo por azar", 13, "g", "C"), ("Códigos", 9, "n", "C")], [(x.que, x.parecido, x.azar, x.casos) for x in cor.itertuples()])
+    L.hoja("Por aduana", "Lo que entra de China por cada aduana desde 2025, y si el mismo código se declara más barato o más caro que en las demás. No señala a nadie: cada aduana recibe calidades distintas.",
+        [("Aduana", 28, "", "L"), ("De China (USD)", 15, "n", "L"), ("Kilos", 14, "n", "L"), ("USD por kilo", 10, "d", "C"), ("Códigos comparados", 11, "n", "C"), ("Contra las demás aduanas (1 = igual)", 14, "d", "C")],
+        [(x.aduana, x.usd, x.kilos, ("=B{r}/C{r}", x.usd / x.kilos), x.codigos, x.razon) for x in ad.itertuples()])
+    L.hoja("Calendario", "Kilos que entran cada mes contra el mes promedio (1 = igual), en el año del medio de 2016 a 2025. Dice cuándo hay que tener el pedido hecho.",
+        [("Producto", 24, "", "L"), *[(x, 7, "d", "C") for x in "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()]], [(i, *x) for i, x in zip(cal.index, cal.values.tolist())])
+    h, tinta = L.w.get_worksheet_by_name("Calendario"), {"name": "Arial", "size": 10, "color": "#333333"}
+    c = L.w.add_chart({"type": "line"})
+    for i, color in ((cal.index.get_loc("Juguetes") + 1, "#2A78D6"), (cal.index.get_loc("Mochilas y bolsos") + 1, "#EB6834")):
+        c.add_series({"name": ["Calendario", i, 0], "categories": ["Calendario", 0, 1, 0, 12], "values": ["Calendario", i, 1, i, 12], "line": {"color": color, "width": 2}})
+    c.set_title({"name": "Cuándo entran juguetes y mochilas (1 = mes promedio)", "name_font": {**tinta, "size": 12, "bold": True}, "overlay": False})
+    c.set_legend({"position": "top", "font": tinta}), c.set_y_axis({"num_font": tinta, "num_format": "0.0", "major_gridlines": {"visible": True, "line": {"color": "#E5E5E5"}}, "line": {"none": True}}), c.set_x_axis({"num_font": tinta}), c.set_size({"width": 760, "height": 320})
+    h.insert_chart(len(cal) + 3, 0, c)
+    L.hoja("Courier y correo", "Lo que entra en paquetes. En 2026 van 10 meses.",
+        [("Año", 8, "", "L"), ("Courier (USD)", 14, "n", "L"), ("Courier (kilos)", 13, "n", "L"), ("Correo (USD)", 13, "n", "L"), ("Courier, enero a octubre (USD)", 15, "n", "L")], [(str(int(i)), x.courier, x.kilos, x.postal, x.courier_10) for i, x in zip(co.index, co.itertuples())])
+
+    L.hoja("Redes, lo que dicen", f"Qué dicen {mil(videos)} videos de TikTok de {cuentas} tiendas bolivianas. Solo totales: no dice qué tienda.",
+        [("Etapa", 12, "", "C"), ("Señal", 58, "", "C"), ("Videos", 9, "n", "C"), ("Tiendas", 9, "n", "C"), ("Parte de las tiendas", 10, "%", "C"), ("Vistas del video del medio", 12, "n", "C"), ("Contra un video cualquiera (1 = igual)", 13, "d", "C")],
+        [(x.etapa, x.senal, x.videos, x.cuentas, (f"=D{{r}}/{cuentas}", x.cuentas / cuentas), x.vistas, (f"=F{{r}}/{normal:.0f}", x.vistas / normal) if x.cuentas >= 10 else None) for x in s.itertuples()], 2)
+    L.hoja("Redes, lo publicado", "Qué dicen la prensa, las autoridades y los estudios sobre vender lo importado por redes.",
+        [("Tema", 26, "", "L"), ("Red", 18, "", "L"), ("Qué pasa", 70, "", "L"), ("Cifra", 14, "", "L"), ("Unidad", 24, "", "L"), ("Fecha", 11, "", "L"), ("Tipo de prueba", 18, "", "L"), ("Quién lo dice", 28, "", "L"), ("Leído en", 16, "", "L"), ("Cuidado", 50, "", "L"), ("Enlace", 9, "u", "L")],
+        [(may(x.tema), x.red, may(x.que_pasa), x.cifra, x.unidad, x.fecha, x.tipo_de_prueba, x.quien_lo_dice, x.leido, x.cuidado, enlace(x.url)) for x in re_.itertuples()], 3)
+    L.hoja("Casos oficiales", "Casos publicados por las autoridades: qué era, en qué punto de la cadena se detectó y qué irregularidad nombran.",
+        [("Fecha", 11, "", "L"), ("Producto", 34, "", "L"), ("Origen", 16, "", "L"), ("Punto de la cadena", 24, "", "L"), ("Lugar", 18, "", "L"), ("Irregularidad", 44, "", "L"), ("Valor", 14, "", "L"), ("Unidad", 16, "", "L"), ("Autoridad", 28, "", "L"), ("Leído en", 16, "", "L"), ("Cuidado", 50, "", "L"), ("Enlace", 9, "u", "L")],
+        [(x.fecha, may(x.producto), x.origen, may(x.punto_de_la_cadena), x.lugar, may(x.irregularidad), x.valor, x.unidad, x.autoridad, x.leido, x.cuidado, enlace(x.url)) for x in ca.sort_values("fecha", ascending=False).itertuples()], 2)
+    L.hoja("Fuentes de la cadena", "Cada dato publicado sobre la cadena, con quién lo dice y qué tipo de prueba es.",
+        [("Etapa", 30, "", "L"), ("Qué hacen", 70, "", "L"), ("Quién", 34, "", "L"), ("Vía", 11, "", "L"), ("Cifra", 16, "", "L"), ("Unidad", 26, "", "L"), ("Año", 8, "", "L"), ("Tipo de prueba", 20, "", "L"), ("Fuente", 46, "", "L"), ("Leído en", 16, "", "L"), ("Cuidado", 50, "", "L"), ("Enlace", 9, "u", "L")],
+        [(x.etapa, x.que_hacen, may(x.quien), may(x.via), x.cifra, x.unidad, x.anio_dato, may(x.tipo_de_prueba), x.fuente, x.leido, x.cuidado, enlace(x.url)) for x in et.itertuples()], 2)
+    L.cerrar("De China a la tienda: cómo llega la mercadería y qué se ve en el camino", [
+        "Describe el mercado. No señala a ninguna tienda, no dice rutas ni cómo evitar un control.",
+        "Que Bolivia declare menos valor por kilo que Perú no prueba que se declare de menos. Es una señal que se repite en productos de feria y es mucho menor en acero, químicos y máquinas.",
+        "El INE pesa la mercadería con empaque y Perú sin empaque. Por eso el valor por kilo de Bolivia sale algo más bajo en todo; lo que importa es la distancia con los productos de control.",
+        "Comtrade rellena el peso cuando un país no lo informa. Esos casos se sacaron, y por eso no se compara con Chile.",
+        "El arancel es el de 2022, menos los 5 puntos que bajó el DS 5646 y cero en lo que nombra el DS 5518 hasta el 31-12-2026. No incluye el impuesto al consumo ni gastos de despacho.",
+        "Los estudios de campo sobre comerciantes son casi todos de 2012 a 2018. Los precios de flete son de prensa y de ofertas de agentes, y se contradicen."])
+
+
 def load_enlaces(libro, hoja, columna):
     """Las direcciones de una columna de enlaces =HYPERLINK, por número de fila de datos."""
     from openpyxl import load_workbook
@@ -1465,13 +1580,13 @@ def prueba():
         with zipfile.ZipFile(x) as z:
             assert not any(b"np.float" in z.read(n) for n in z.namelist() if n.endswith(".xml")), x.name
     if shutil.which("soffice"):         # los libros con más fórmulas y pocas filas
-        mal = recalcula([LIBROS / x for x in ("12_Cruce.xlsx", "10_Eloy_Salmon.xlsx", "14_Canales_de_mayoristas.xlsx", "15_Contrabando.xlsx")])
+        mal = recalcula([LIBROS / x for x in ("12_Cruce.xlsx", "10_Eloy_Salmon.xlsx", "14_Canales_de_mayoristas.xlsx", "15_Contrabando.xlsx", "16_De_China_a_la_tienda.xlsx")])
         assert not mal, (len(mal), mal[:5])
     print("prueba: bien")
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, prueba=prueba)
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, cadena=libro_cadena, prueba=prueba)
     # el orden importa: 6 lee el 11, y 12 lee el 4, el 6 y el 11
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando"]:
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando", "cadena"]:
         hacer[x]()
