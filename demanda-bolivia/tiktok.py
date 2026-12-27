@@ -7,7 +7,7 @@
 TikTok entrega por cuenta de 9 a 13 videos en su vista para incrustar (/embed/@cuenta), y en la página de cada video los me gusta,
 comentarios, compartidos, guardados y el texto escrito encima, donde suele estar el precio. Cada lectura se agrega a datos/tiktok/,
 así que al repetirla se ve cuánto creció cada video. Se puede cortar: retoma con los que falten.
-Lee una cuenta cada 10 segundos y videos entre medio; si TikTok pide ir más despacio (429) espera, y si insiste se detiene. No guarda teléfonos, correos, comentarios ni a quién se nombra.
+Lee una cuenta cada 8 segundos y videos entre medio; si TikTok pide ir más despacio (429) espera, y si insiste se detiene. No guarda teléfonos, correos, comentarios ni a quién se nombra.
 """
 import csv
 import datetime as dt
@@ -25,7 +25,7 @@ import requests
 AQUI = Path(__file__).parent
 DATOS = AQUI / "datos" / "tiktok"
 CABECERA = {"User-Agent": "Mozilla/5.0 (compatible; catalogo-precios/1.0)"}
-PAUSA, PAUSA_CUENTA = 2.0, 10.0      # segundos entre páginas de video y entre cuentas: más rápido, TikTok responde 429
+PAUSA, PAUSA_CUENTA, ESPERA = 2.0, 8.0, 25.0      # segundos entre videos, entre cuentas, y cuando TikTok responde 429
 NUMERO = r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
 PRECIO = re.compile(rf"(?i)(?:(?<![a-z])(?:bs|bob)\.?\s*:?\s*({NUMERO})(?![\d%])|(?<![\d.,])({NUMERO})\s*(?:\.-)?\s*(?:bs|bolivianos|bob)\b)")
 
@@ -210,10 +210,10 @@ def main(solo):
         r = s.get(f"https://www.tiktok.com/embed/@{c}" if cual else f"https://www.tiktok.com/@{c}/video/{i}", headers=CABECERA, timeout=30)
         if r.status_code == 429:
             frenos += 1
-            if frenos >= 8:
+            if frenos >= 12:
                 return print("Me detengo: TikTok sigue pidiendo ir más despacio (429). Vuelve a correrlo más tarde y retoma.")
-            toca = time.monotonic() + 30 * frenos
-            time.sleep(PAUSA if cual else 30 * frenos)
+            toca = time.monotonic() + ESPERA
+            time.sleep(PAUSA if cual else ESPERA)
             continue
         if cual:
             frenos, toca = 0, time.monotonic() + PAUSA_CUENTA
