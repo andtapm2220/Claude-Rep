@@ -7,6 +7,7 @@
 import re
 import sys
 from collections import Counter, defaultdict
+from functools import cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -22,7 +23,7 @@ AJENOS = fichas.AJENOS | {"facebook.com", "instagram.com", "tiktok.com", "wa.me"
 # Palabras de rubro o lugar: por sí solas no son el nombre de nadie
 SUELTAS = fichas.GENERICAS | set("""BOLIVIA BOLIVIANA IMPORT EXPORT IMPORTACIONES IMPORTADORES GRUPO EMPRESA OFICIAL ONLINE SHOP CELULARES TECNOLOGIA ELECTRONICA ELECTRONIC ELECTRONICS
 COMPUTER COMPUTACION TECH SYSTEMS GAMER GAMES HOUSE HOGAR KIDS BABY SPORT SPORTS MOTORS AUTO AUTOS PARTS CAR CENTER MUNDO CASA PLAZA CITY LAPAZ BO SERVICE SERVICIOS MUEBLES JUGUETES
-JUGUETERIA PERFUMERIA BELLEZA BEAUTY FASHION DECO DECORACIONES ACCESORIOS NOVEDADES MULTISERVICIOS SOLUCIONES DIGITAL LIBROS FLORES CAFE RESTAURANT HOTEL PC PRINT MEDICA DENTAL""".split())
+JUGUETERIA PERFUMERIA BELLEZA BEAUTY FASHION DECO DECORACIONES ACCESORIOS NOVEDADES MULTISERVICIOS SOLUCIONES DIGITAL LIBROS FLORES CAFE RESTAURANT HOTEL PC PRINT MEDICA DENTAL PET PETSHOP EQUIPETROL MORALES CROWN""".split())
 FUENTES = ["Tienda en línea", "Local a la calle", "Registros y aduana", "TikTok", "Tecnología y seguridad", "Proveedor de afuera"]
 
 
@@ -52,6 +53,23 @@ def seco(nombre):
     return t if len(t) >= 5 and not all(x in SUELTAS or x.isdigit() for x in q) else None
 
 
+@cache
+def proveedores():
+    """proveedores.csv más las marcas de motos y autos que tienen empresa boliviana comprobada."""
+    p = pd.read_csv(AQUI / "proveedores.csv", dtype=str)
+    ya = {(seco(e), str(m).upper()) for e, m in zip(p["empresa_boliviana"].fillna(""), p["marca"])}
+    filas = []
+    for r in pd.read_csv(AQUI / "vehiculos_marcas.csv", dtype=str).dropna(subset=["empresa_boliviana", "pais_marca"]).itertuples():
+        if r.pais_marca.startswith("Bolivia") or re.search(r"no (nombrada|encontrad|consta)|^Sin comprobar", f"{r.empresa_boliviana} {r.nota}") or str(r.nota).startswith("Sin comprobar"):
+            continue
+        for e in re.sub(r"\([^)]*\)", "", r.empresa_boliviana).split(" / "):
+            for m in re.sub(r"\([^)]*\)", "", r.marca).split(" / "):
+                if (seco(e), m.strip().upper()) not in ya:
+                    filas.append(dict(proveedor=m.strip(), pais_proveedor=re.sub(r" \(.*", "", r.pais_marca), empresa_boliviana=e.strip(), rubro={"Moto": "Motocicletas", "Auto": "Autos"}[r.que], marca=m.strip(),
+                                      tipo_vinculo="representante declarado", fecha_dato=r.fecha_dato, prueba=r.prueba, url=r.url, fuente=urlsplit(r.url).netloc.removeprefix("www."), pais_supuesto="sí"))
+    return pd.concat([p, pd.DataFrame(filas)], ignore_index=True)
+
+
 def partes():
     """Cada aparición de una empresa en una fuente: nombre, fuente, llaves y lo que se sabe de ella ahí."""
     d = pd.read_parquet(DATOS / "catalogo.parquet", columns=["tienda", "empresa"]).groupby("empresa").agg(n=("tienda", "size"), t=("tienda", "first"))
@@ -71,16 +89,16 @@ def partes():
     c = pd.read_csv(AQUI / "tiktok_cuentas.csv", keep_default_na=False)
     leidas = pd.DataFrame(tiktok.leer("cuentas.jsonl")).sort_values("momento").drop_duplicates("cuenta", keep="last").set_index("cuenta")["seguidores"].dropna()
     for r in c[c["cuenta"].isin(leidas.index)].itertuples():
-        yield dict(nombre=r.empresa, fuente="TikTok", sitio=sitio(r.empresa), redes={"tiktok/" + r.cuenta.lower()}, cuenta=r.cuenta, seguidores=leidas[r.cuenta], ciudad=r.ciudad)
+        yield dict(nombre=r.empresa, fuente="TikTok", sitio=sitio(r.empresa), redes={"tiktok/" + r.cuenta.lower()}, cuenta=r.cuenta, seguidores=leidas[r.cuenta], ciudad=r.ciudad, area=r.rubro.capitalize())
     for z, n in (("uyustus", "Uyustus"), ("eloysalmon", "Eloy Salmón")):
         t = pd.read_parquet(DATOS / z / "tiendas.parquet")
         for r in t[~t["cerrado"].fillna(False).astype(bool)].itertuples():
             yield dict(nombre=r.nombre, fuente="Local a la calle", local=n, sitio=sitio(r.web), redes={red(r.facebook)} - {None}, rubro=r.rubro, ciudad="La Paz")
     for r in pd.read_csv(AQUI / "competidores.csv").itertuples():
-        yield dict(nombre=r.empresa, fuente="Tecnología y seguridad", sitio=sitio(r.dominio), redes={red(r.red_social)} - {None}, representa=r.representa if isinstance(r.representa, str) else None)
-    p = pd.read_csv(AQUI / "proveedores.csv").dropna(subset=["empresa_boliviana"])
+        yield dict(nombre=r.empresa, fuente="Tecnología y seguridad", sitio=sitio(r.dominio), redes={red(r.red_social)} - {None}, representa=r.representa if isinstance(r.representa, str) else None, ciudad=r.ciudades if isinstance(r.ciudades, str) else None, area=r.areas.capitalize() if isinstance(r.areas, str) else None)
+    p = proveedores().dropna(subset=["empresa_boliviana"])
     for e, g in p.groupby("empresa_boliviana"):
-        yield dict(nombre=e, fuente="Proveedor de afuera", proveedores=sorted(set(g["proveedor"].dropna())))
+        yield dict(nombre=e, fuente="Proveedor de afuera", proveedores=sorted(set(g["proveedor"].dropna())), area="; ".join(dict.fromkeys(g["rubro"].dropna())), marcas={m.strip() for x in g["marca"].dropna() for m in re.split(r"[;,]", re.sub(r"\([^)]*\)", "", x)) if m.strip()})
 
 
 def unir(P):
@@ -115,19 +133,65 @@ def unir(P):
     return [(g, como[r]) for r, g in grupos.items()]
 
 
+def resumen(g, como):
+    """Lo que se sabe de una empresa, juntando sus apariciones."""
+    # el nombre que más se repite, y si hay varios el que no es una dirección web
+    c = Counter(seco(p["nombre"]) for p in g)
+    nombres = sorted((p["nombre"] for p in g), key=lambda x: (sitio(x) is not None, -c[seco(x)], len(x)))
+    una = lambda k: next((p[k] for p in g if p.get(k) not in (None, "", 0) and p[k] == p[k]), None)
+    trae = {m for p in g for m in p.get("marcas") or ()} | {m.strip() for m in re.split(r"[;,]", re.sub(r"\([^)]*\)|(empresa|marca):", "", una("representa") or "")) if m.strip()}
+    return dict(empresa=nombres[0], fuentes=[f for f in FUENTES if f in {p["fuente"] for p in g}], como=", ".join(sorted(como)), nombres=sorted({p["nombre"] for p in g}),
+                          productos=sum(p.get("productos") or 0 for p in g) or None, sitio=una("sitio"), cuenta=una("cuenta"), seguidores=una("seguidores"), rubro=una("rubro"), ciudad=una("ciudad"),
+                          local=[x for x in ("Mapa", "Uyustus", "Eloy Salmón") if x in {p.get("local") for p in g}], ficha=una("ficha"), registros=una("registros"), representa=una("representa"), proveedores=sorted({x for p in g for x in p.get("proveedores") or ()}), veces=len(g),
+                trae=sorted({m.upper(): m for m in sorted(trae)}.values(), key=str.upper), redes=sorted({x for p in g for x in p.get("redes") or ()}), area=una("area"), n=len({p["fuente"] for p in g}))
+
+
+@cache
+def grupos():
+    """Todas las empresas de todas las fuentes, ya unidas: (apariciones, resumen)."""
+    return [(g, resumen(g, c)) for g, c in unir(list(partes()))]
+
+
 def empresas():
     """Una fila por empresa que aparece en dos o más fuentes."""
-    G = [(g, c) for g, c in unir(list(partes())) if len({p["fuente"] for p in g}) > 1]
-    filas = []
-    for g, como in G:
-        # el nombre que más se repite, y si hay varios el que no es una dirección web
-        c = Counter(seco(p["nombre"]) for p in g)
-        nombres = sorted((p["nombre"] for p in g), key=lambda x: (sitio(x) is not None, -c[seco(x)], len(x)))
-        una = lambda k: next((p[k] for p in g if p.get(k) not in (None, "", 0) and p[k] == p[k]), None)
-        filas.append(dict(empresa=nombres[0], fuentes=[f for f in FUENTES if f in {p["fuente"] for p in g}], como=", ".join(sorted(como)), nombres=sorted({p["nombre"] for p in g}),
-                          productos=sum(p.get("productos") or 0 for p in g) or None, sitio=una("sitio"), cuenta=una("cuenta"), seguidores=una("seguidores"), rubro=una("rubro"), ciudad=una("ciudad"),
-                          local=[x for x in ("Mapa", "Uyustus", "Eloy Salmón") if x in {p.get("local") for p in g}], ficha=una("ficha"), registros=una("registros"), representa=una("representa"), proveedores=sorted({x for p in g for x in p.get("proveedores") or ()}), veces=len(g)))
-    return pd.DataFrame(filas).assign(n=lambda d: d["fuentes"].map(len)).sort_values(["n", "productos"], ascending=False).reset_index(drop=True)
+    return pd.DataFrame([r for _, r in grupos() if r["n"] > 1]).assign(n=lambda d: d["fuentes"].map(len)).sort_values(["n", "productos"], ascending=False).reset_index(drop=True)
+
+
+@cache
+def _llaves():
+    """De cada llave a su empresa. Una llave que cae en dos empresas distintas no sirve."""
+    de = defaultdict(set)
+    for i, (g, _) in enumerate(grupos()):
+        for p in g:
+            for k in (("sitio", p.get("sitio")), ("cuenta", str(p.get("cuenta") or "").lower()), ("ficha", p.get("ficha")), ("propio", seco(p["nombre"])), ("nombre", str(p["nombre"]).strip().lower()), *(("red", x) for x in p.get("redes") or ())):
+                if k[1]:
+                    de[k].add(i)
+    return {k: next(iter(v)) for k, v in de.items() if len(v) == 1}
+
+
+def buscar(nombre=None, web=None, cuenta=None, ficha=None, facebook=None):
+    """La empresa que tiene esa página, cuenta, red o nombre, o None."""
+    for k in (("ficha", ficha), ("cuenta", str(cuenta or "").lower()), ("sitio", sitio(web)), ("red", red(facebook)), ("nombre", str(nombre or "").strip().lower()), ("propio", seco(nombre) if nombre else None)):
+        if k[1] and k in _llaves():
+            return grupos()[_llaves()[k]][1]
+
+
+# Columnas que se agregan en los demás libros con lo que saben las otras fuentes
+OTRAS = dict(en=("También aparece en", 44, "", "C"), productos=("Productos leídos en su tienda en línea", 11, "n", "C"), seguidores=("Seguidores en TikTok", 11, "n", "L"),
+             trae=("Marcas que trae o representa", 44, "", "L"), proveedores=("Proveedores de afuera", 44, "", "L"))
+
+
+def corta(x, k=10):
+    return ", ".join(x[:k]) + (f" y {len(x) - k} más" if len(x) > k else "") if x else None
+
+
+def otras(r, salvo, *campos):
+    """Los valores de esas columnas para la empresa r. `salvo` es la fuente del propio libro."""
+    if r is None:
+        return [None] * len(campos)
+    en = [x for f in r["fuentes"] for x in (r["local"] if f == "Local a la calle" else [f + f" ({r['registros']})" if f == "Registros y aduana" else f]) if x not in salvo]
+    v = dict(en=", ".join(en) or None, productos=r["productos"], seguidores=r["seguidores"], trae=corta(r["trae"]), proveedores=corta(r["proveedores"]))
+    return [v[c] for c in campos]
 
 
 # Tipo de producto común: (nombre, tipos de tiktok.py, rubros de buscador.py, códigos de aduana, rubros de uyustus.py, proveedores)
@@ -147,6 +211,8 @@ TIPOS = [
     ("Juguetes, montables y bicicletas", ["Juguetes", "Montables y bicicletas"], ["Juguetes", "Bicicletas"], "9503 8712", ["Juguetes, regalos y cotillón"], r"juguet|biciclet"),
     ("Coches y cosas de bebé", ["Bebés"], [], "8715", ["Bebés y niños"], r"beb[eé]"),
     ("Motos", ["Motos y vehículos eléctricos"], [], "8711", [], r"\bmotos?\b|motocic"),
+    ("Autos eléctricos e híbridos", ["Autos eléctricos e híbridos"], [], "870340 870350 870360 870370 870380", [], r"^autos\b|automotriz|veh[ií]culos"),
+    ("Autos a gasolina o diésel", ["Autos y camionetas"], [], "870321 870322 870323 870324 870331 870332 870333 870390", [], r"^autos\b|automotriz|veh[ií]culos"),
     ("Repuestos, llantas y filtros", ["Repuestos y accesorios de auto"], ["Llantas", "Rodamientos", "Filtros de motor"], "8708 4011 8482 842123 842131", ["Herramientas, luces y repuestos"], r"llantas|neum[aá]tic|autopart|repuest"),
     ("Herramientas", ["Herramientas y construcción"], ["Herramientas eléctricas", "Herramientas de mano", "Bombas de agua"], "8467 8202 8203 8204 8205 8413", [], r"herramient"),
     ("Energía e iluminación", ["Energía e iluminación"], ["Focos y lámparas", "UPS, inversores y fuentes"], "8539 9405 854143 850440", [], r"energ[ií]a|solar|ilumin"),
@@ -183,7 +249,7 @@ def tipos(d):
     v["gmil"] = 1000 * v["Guardados"] / v["Vistas"].where(v["Vistas"] >= 200)
     z = pd.concat([pd.read_parquet(DATOS / x / "tiendas.parquet") for x in ("uyustus", "eloysalmon")])
     z = z[~z["cerrado"].fillna(False).astype(bool)].drop_duplicates(["nombre", "lon", "lat"])
-    p = pd.read_csv(AQUI / "proveedores.csv").dropna(subset=["proveedor", "empresa_boliviana"])
+    p = proveedores().dropna(subset=["proveedor", "empresa_boliviana"])
     filas = []
     for nombre, tk, rubros, codigos, zona, prov in TIPOS:
         donde = " or ".join(f"starts_with(nandina, '{c}')" for c in codigos.split())
@@ -201,25 +267,37 @@ def tipos(d):
     return pd.DataFrame(filas), fin
 
 
-def marcas_cruzadas():
-    """Una fila por marca que aparece en dos o más fuentes. Lee los libros 6 y 11, para que las cifras sean las mismas."""
+def llave_marca(x):
     import marcas
-    L = AQUI / "libros"
-    m = pd.read_excel(L / "6_Marcas.xlsx", sheet_name="Marcas", keep_default_na=False, na_values=[""]).set_index("Marca")
-    t = pd.read_excel(L / "11_TikTok.xlsx", sheet_name="Marcas", keep_default_na=False, na_values=[""]).set_index("Marca")
-    k = lambda x: (lambda y: marcas.ALIAS.get(y, y).upper())(marcas.normal(str(x)).strip())
+    y = marcas.normal(str(x)).strip()
+    return marcas.ALIAS.get(y, y).upper()
+
+
+@cache
+def quien_trae():
+    """Por marca: empresas bolivianas que dicen traerla o representarla, y proveedores de afuera."""
+    k = llave_marca
     trae, afuera = defaultdict(set), defaultdict(set)
     for r in pd.read_csv(AQUI / "competidores.csv").dropna(subset=["representa"]).itertuples():
         for x in re.split(r"[;,/]", re.sub(r"\([^)]*\)", "", r.representa)):
             if (b := k(re.sub(r"^\s*(empresa|marca):", "", x))):
                 trae[b].add(r.empresa)
-    for r in pd.read_csv(AQUI / "proveedores.csv").dropna(subset=["marca"]).itertuples():
+    for r in proveedores().dropna(subset=["marca"]).itertuples():
         for x in re.split(r"[;,/]", r.marca):
             b = k(x)
             if isinstance(r.empresa_boliviana, str):
                 trae[b].add(r.empresa_boliviana)
             if isinstance(r.proveedor, str) and k(r.proveedor) != b:
                 afuera[b].add(r.proveedor)
+    return trae, afuera
+
+
+def marcas_cruzadas():
+    """Una fila por marca que aparece en dos o más fuentes. Lee los libros 6 y 11, para que las cifras sean las mismas."""
+    L = AQUI / "libros"
+    m = pd.read_excel(L / "6_Marcas.xlsx", sheet_name="Marcas", keep_default_na=False, na_values=[""]).set_index("Marca")
+    t = pd.read_excel(L / "11_TikTok.xlsx", sheet_name="Marcas", keep_default_na=False, na_values=[""]).set_index("Marca")
+    k, (trae, afuera) = llave_marca, quien_trae()
     s = pd.read_parquet(DATOS / "empresas" / "senapi_marcas.parquet")
     pide = {k(r.marca): r.titular for r in s.itertuples() if len(k(r.marca)) > 3 and k(r.marca) in k(r.titular)}      # la pide su propio dueño
     d = m.join(t[["Tiendas que la muestran", "Vistas del video del medio", "Videos"]], how="outer")
@@ -253,7 +331,10 @@ def departamentos():
     sale = Counter(x for c in bus.loc[bus["nacional"], "origen"] for x in deptos(c)[:1])
     cel = pd.read_csv(DATOS / "mercado" / "celulares_audifonos_departamento_2026.csv").set_index("departamento")["cel_central"]
     meta = pd.read_csv(AQUI / "publicos_meta.csv").query("interes == 'todos'").set_index("lugar")["personas_desde"]
-    for n, v in (("linea", linea), ("tiktok", tk), ("empleo", em), ("buses", sale), ("cel", cel), ("meta", meta)):
+    import vehiculos
+    r, h = vehiculos.registrados(), vehiculos.hogares().groupby("departamento")[["hogares", "con_moto"]].sum()
+    motos = r[(r["clase"] == "moto") & (r["anio"] == r["anio"].max())].groupby("departamento")["n"].sum()
+    for n, v in (("motos", motos), ("conmoto", h["con_moto"] / h["hogares"]), ("linea", linea), ("tiktok", tk), ("empleo", em), ("buses", sale), ("cel", cel), ("meta", meta)):
         d[n] = [v.get(i) for i in d.index]
     return d.sort_values("Personas (censo)", ascending=False)
 
@@ -287,9 +368,14 @@ def prueba():
     assert sorted(len(x) for x, _ in g) == [1, 1, 2]                    # una palabra de rubro no une
     assert deptos("Santa Cruz y La Paz") == ["Santa Cruz", "La Paz"]
     from buscador import RUBROS
-    assert not {r for x in TIPOS for r in x[2]} - {n for n, *_ in RUBROS} and not {k for x in TIPOS for k in x[1]} - {n for n, _ in tiktok.PRODUCTOS} and not {z for x in TIPOS for z in x[4]} - {n for n, _ in __import__("uyustus").RUBROS}
+    assert not {r for x in TIPOS for r in x[2]} - {n for n, *_ in RUBROS} and not {k for x in TIPOS for k in x[1]} - {n for n, _ in tiktok.PRODUCTOS} - set(tiktok.AUTOS) and not {z for x in TIPOS for z in x[4]} - {n for n, _ in __import__("uyustus").RUBROS}
     c = [x for t in TIPOS for x in t[3].split()]
     assert not [(a, b) for a in c for b in c if a != b and a.startswith(b)] and len(c) == len(set(c))      # ningún código de aduana se cuenta dos veces
+    p = proveedores()
+    assert {"BYD", "Geely"} <= set(p["marca"]) and not p.duplicated(["proveedor", "empresa_boliviana", "marca", "url", "prueba"]).any()
+    r = buscar(nombre="Digicorp")
+    assert r and r["productos"] > 5000 and "Tienda en línea" not in otras(r, ["Tienda en línea"], "en")[0]
+    assert buscar(nombre="Farmacia") is None or seco("Farmacia") is None
     print("prueba: bien")
 
 

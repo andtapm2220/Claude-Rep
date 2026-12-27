@@ -35,6 +35,8 @@ catalogo = {i: 10.0 for i in range(1, 301)}      # se modifica entre corridas
 
 
 def shopify(ruta, q, host):
+    if ruta == "/cart.js":
+        return 200, dict(currency="USD"), {}
     if ruta == "/products.json":
         n, p = int(q["limit"]), int(q.get("page", 1))
         ids = sorted(catalogo)[(p - 1) * n:p * n]
@@ -115,6 +117,7 @@ with tempfile.TemporaryDirectory() as tmp:
     del catalogo[7]
     r = correr("shopify", url)
     assert (r["cambio"], r["baja"], r["alta"]) == (1, 1, 0) and estado("shopify").loc["5", "precio"] == 12, r
+    assert estado("shopify").loc["5", "moneda"] == "USD"          # la que declara la página, no la de tiendas.csv
     catalogo[7] = 10.0
     assert correr("shopify", url)["reaparece"] == 1
     guardado = dict(catalogo)

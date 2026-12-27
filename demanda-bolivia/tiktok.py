@@ -159,6 +159,24 @@ def producto(texto, propias=()):
             return PRODUCTOS[int(m.lastgroup[1:])][0]
 
 
+AUTOS = ("Autos eléctricos e híbridos", "Autos y camionetas")
+ENCHUFE = re.compile(r"electric[oa]s?\b|hibrid[oa]s?\b|\bphev\b|\bhev\b|\bev\b|\bdm ?i\b|enchuf|electrolinera")
+AUTO = re.compile(r"\b(?:autos?|suvs?|camionetas?|pick ?ups?|vagonetas?|vehiculos?|sedan|hatchback|minibus(?:es)?|camion(?:es)?|test drive|0 ?km|4x4|showroom|carroceria|autonomia|hp|tiggo|haval|gwm|byd|geely|changan|chery|toyota|nissan|suzuki|bmw|foton|poer|jetour)\b")
+MOTO = re.compile(r"\b(?:motos?|motociclet\w+|trimotos?|scooters?|\d{3} ?cc|cilindrada|biker|motor)\b")
+
+
+def rubro_vehiculo(tipo, texto, rubro):
+    """En las cuentas que venden autos o motos, el tipo sale de lo que venden: ahí 'cámara' es la de retroceso."""
+    n = normal(texto)
+    if rubro.startswith("autos"):
+        return AUTOS[0] if ENCHUFE.search(n) else AUTOS[1] if AUTO.search(n) else None
+    if rubro.startswith("moto") or rubro.endswith("motos"):
+        if re.search(r"\b(?:autos?|carros?|vehiculos?) (?:100 )?electric", n) and not re.search(r"\bmotos?\b", n):
+            return AUTOS[0]
+        return "Motos y vehículos eléctricos" if tipo is None and MOTO.search(n) else tipo
+    return tipo
+
+
 def tabla():
     """Un renglón por video con lo último leído, más cuánto creció desde la primera lectura."""
     import pandas as pd
@@ -178,6 +196,8 @@ def tabla():
     n = d.groupby("cuenta")["id"].transform("size")
     veces = Counter((c, e) for c, x in zip(d["cuenta"], et) for e in x)
     d["producto"] = [producto(t + " " + e, {x for x in s if veces[c, x] > max(2, k * .4)}) for t, e, s, c, k in zip(d["texto"], d["encima"], et, d["cuenta"], n)]
+    ru = pd.read_csv(AQUI / "tiktok_cuentas.csv", keep_default_na=False).set_index("cuenta")["rubro"]
+    d["producto"] = [rubro_vehiculo(p, x + " " + e, ru.get(c, "")) for p, x, e, c in zip(d["producto"], d["texto"], d["encima"], d["cuenta"])]
     normales = d.groupby("cuenta")["vistas"].transform("median")
     d["contra"] = (d["vistas"] / normales).where((n >= 5) & (normales > 0))
     return d

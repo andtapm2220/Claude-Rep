@@ -27,9 +27,11 @@ kyohei.bo nabisa.com.bo pando.gob.bo registros.bcb.gob.bo unitepc.edu.bo electro
 dtsbolivia.com""".split())
 # Declaran una moneda y muestran otra: ardunel escribe "Bs" en sus páginas; las otras, por comparación con las demás tiendas
 MONEDA = {"negocioenlinea.com.bo": "BOB", "micronetbolivia.com": "USD", "camsa.com.bo": "BOB", "thiagosstore.com.bo": "BOB", "tecnopolis.com.bo": "USD"}
+# Shopify que declaran dólares en su página; el lector no preguntaba la moneda hasta el 27-12-2026
+MONEDA.update({t: "USD" for t in "imperio.com.bo carrascocollection.com agsa.com nanay.com.bo dafloresyregalos.com globalsat.com.bo".split()})
 MONEDA.update({f"{c}.ardunel.com.bo": "BOB" for c in "ventas santacruz quillacollo rioseco lapaz tarija potosi villaadela".split()})
 CENTAVOS = {"micoca-cola.bo"}            # Vital 2 L figura en 700 y en las demás tiendas cuesta 8
-SIN_PRECIO = {"vulcano-sa.com.bo"}      # todos a 1: es un relleno
+SIN_PRECIO = {"vulcano-sa.com.bo", "thrsystems.com.bo"}      # todos a 1 y a 123: es un relleno
 UNIDADES = {"lt": "l", "lts": "l", "litro": "l", "litros": "l", "gr": "g", "grs": "g", "gramos": "g", "kgs": "kg", "kilo": "kg", "kilos": "kg",
             "mls": "ml", "cc": "ml", "unid": "u", "und": "u", "unidades": "u", "unidad": "u", "uds": "u", "pulgadas": "pulg", "cms": "cm",
             "comprimidos": "comp", "tabletas": "tab", "capsulas": "cap", "capsula": "cap", "tableta": "tab"}

@@ -126,6 +126,8 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `12_Cruce.xlsx` | Todo junto por producto, marca, empresa y departamento, y si las fuentes coinciden entre sí |
 | `13_Motos_y_autos_electricos.xlsx` | Cuánto entra, Mes a mes, De dónde vienen, Por dónde entran, Motos por departamento y municipio, Motos que entran y con placa, Marcas, Precios, Videos, Qué se sabe |
 
+**Los libros están conectados (desde el 27-12-2026):** `cruce.py` une cada empresa que aparece en tiendas, mapa, Uyustus, Eloy Salmón, registros, TikTok, tecnología y proveedores, y los libros 1, 4, 5, 7, 9, 10, 11, 12 y 13 toman de ahí "También aparece en", seguidores, marcas y proveedores (`cruce.OTRAS`). [Cálculo] El 2 dice dónde está hoy más barato ese producto, el 3 incluye motos y autos por tipo de motor, el 6 dice quién trae la marca y cuánto se la ve en TikTok, el 7 suma las marcas de motos y autos, y el 12 suma autos eléctricos y placas de motos por departamento. El 8 no tiene con qué cruzarse por empresa. El orden importa: 11, 6, 4 y al final 12.
+
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
 **Tamaño del mercado en línea:** ECDB estima 834 millones de dólares para 2025 ([ficha de Bolivia](https://ecdb.com/resources/sample-data/market/bo/all)). [Leído; es un modelo de ellos y no se pudo comprobar]
@@ -357,7 +359,7 @@ De los 907 productos con precio antes de junio y desde octubre, 137 subieron, 11
 
 **Cuidados con el precio archivado**
 
-- La moneda es la que declara la página, y a veces está mal: hay tiendas que venden en bolivianos y dicen USD.
+- La moneda es la que declara la página, y a veces está mal: hay tiendas que venden en bolivianos y dicen USD. En Shopify la lista de productos no la trae: hasta el 27-12-2026 se asumían bolivianos y seis tiendas en dólares salían 11 veces más baratas; ahora se le pregunta a la página.
 - `micoca-cola.bo` publica centavos: Vital de 2 litros figura en 700 y en las demás tiendas cuesta 8. `catalogo.py` lo corrige. [Supuesto]
 
 **Para correrlas seguido** hace falta un lugar fijo: esta nube se apaga sola. La red ya está abierta.
@@ -401,7 +403,7 @@ Los bloqueos subieron la semana del 4 de mayo y los lácteos cayeron fuerte desd
 | Registros, marcas, balances, contratos | No | Sí | Leído |
 | Historial de precios | Hipermaxi desde julio de 2024; Fidalga, Farmacorp y Multicenter desde junio de 2025 | No | Leído |
 
-**Limpieza de `catalogo.py`:** quita 20 páginas de muestra o cursos, corrige la moneda de 11 tiendas, junta las sucursales de ardunel y las tallas de un mismo zapato, repara textos mal codificados y descarta códigos de barras con dígito verificador inválido.
+**Limpieza de `catalogo.py`:** quita 20 páginas de muestra o cursos, corrige la moneda de 19 tiendas, junta las sucursales de ardunel y las tallas de un mismo zapato, repara textos mal codificados y descarta códigos de barras con dígito verificador inválido.
 
 **Unión del mismo producto:** 57 de 60 correctas, revisadas a mano el 26-12-2026. [Revisión propia] Los errores eran un pack contra la unidad, un combo contra el producto solo y dos sabores. Después se agregó la regla de los packs y un tope de 3 veces en el precio; los sabores siguen pudiendo fallar. Unas tres de cada cuatro uniones son entre Farmacorp y Amarket, que publican casi el mismo catálogo a casi el mismo precio.
 

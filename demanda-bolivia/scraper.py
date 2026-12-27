@@ -117,6 +117,7 @@ def numero(x):
 
 def shopify(s):
     pagina = 1
+    s.moneda = (s.json("/cart.js")[0] or {}).get("currency") or s.moneda      # la lista de productos no dice la moneda
     while True:
         d, _ = s.json("/products.json", limit=250, page=pagina)
         if d is None:           # Shopify corta en la página 100 (25 mil productos)

@@ -65,7 +65,7 @@ def cruzar(d, base="digicorp.com.bo"):
     pares = []
     for i, sku, nombre, mk in d.loc[d["tienda"] != base, ["sku", "nombre", "mk"]].itertuples(name=None):
         vistos = {codigo(t) for t in [sku if isinstance(sku, str) else "", *re.findall(r"[\w./+-]+", nombre)]} & por.keys()
-        for c in sorted(vistos, key=len, reverse=True):
+        for c in sorted(vistos, key=lambda x: (-len(x), x)):
             j, marca = por[c]
             largo = len(c) >= 6 and re.search("[A-Z]", c) and re.search(r"[A-Z].*\d.*[A-Z0-9]", c)
             if marca == mk or (largo and pd.isna(mk)):

@@ -19,6 +19,7 @@ import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name as letra
 
 import buscador
+import cruce
 import fichas
 import marcas
 import tiktok
@@ -32,6 +33,8 @@ DATOS, LIBROS = AQUI / "datos", AQUI / "libros"
 COLOR = {"L": "#1F4E79", "C": "#2E6B3E", "S": "#B45309"}
 FORMATO = {"": {}, "n": {"num_format": "#,##0"}, "d": {"num_format": "#,##0.00"}, "%": {"num_format": "0%"}, "g": {"num_format": "0.00000"},
            "f": {"num_format": "dd/mm/yyyy"}, "fh": {"num_format": "dd/mm/yyyy hh:mm"}, "u": {"font_color": "#0563C1", "underline": 1}}
+CRUZADO = ("'También aparece en', 'Seguidores en TikTok', 'Marcas que trae' y 'Proveedores de afuera' vienen de los otros libros. Las empresas se unen por página web, red social o nombre propio igual; "
+           "faltan las de nombre muy común. Vacío quiere decir que no la encontramos, no que no exista. Si una empresa sale en varias filas, esos datos se repiten: no los sumes.")
 CADENAS = ["hipermaxi", "fidalga", "farmacorp", "amarket.com.bo", "compro.bo", "multicenter"]
 ORDEN = ["Subió el precio", "Bajó el precio", "Bajó el stock", "Se agotó", "Volvió a haber", "Subió el stock", "Producto nuevo", "Ya no está"]
 RUBROS_MAPA = {"fashion and apparel store": "Ropa y moda", "hardware home and garden store": "Ferretería, hogar y jardín",
@@ -56,7 +59,7 @@ class Libro:
         self.f = {k: self.w.add_format({"font_name": "Arial", "font_size": 10, **v}) for k, v in FORMATO.items()}
         self.cab = {k: self.w.add_format({"font_name": "Arial", "font_size": 10, "bold": True, "font_color": "white", "bg_color": c,
                                           "text_wrap": True, "valign": "vcenter", "border": 1, "border_color": "white"}) for k, c in COLOR.items()}
-        self.inicio, self.hojas = self.w.add_worksheet("Inicio"), []
+        self.inicio, self.hojas, self.cruza = self.w.add_worksheet("Inicio"), [], False
 
     def hoja(self, nombre, para, columnas, filas, fijas=1):
         """columnas: (título, ancho, formato, L/C/S). En una fila, '=…' es fórmula con {r} por número de fila, como (fórmula, valor)."""
@@ -66,6 +69,7 @@ class Libro:
             h.set_column(c, c, ancho, self.f[f])
             h.write_string(0, c, titulo, self.cab[tipo])
         formatos = [self.f[x[2]] for x in columnas]
+        self.cruza |= any(x in cruce.OTRAS.values() for x in columnas)
         for n, fila in enumerate(filas, 1):
             for c, v in enumerate(fila):
                 if v is None or v is pd.NA or v is pd.NaT or v != v or v == "":
@@ -106,7 +110,7 @@ class Libro:
             i += 1
         i += 1
         h.write(i, 0, "Ten en cuenta", a(bold=True))
-        for t in notas:
+        for t in notas + [CRUZADO] * self.cruza:
             h.write(i, 1, t, a(text_wrap=True))
             i += 1
         self.w.close()
@@ -237,9 +241,9 @@ def productos():
     L.hoja("Tiendas", "Los sitios que visitó el programa: qué se sacó de cada uno, cuántas consultas costó y cuáles no se pudieron leer.",
         [("Tienda", 28, "", "L"), ("Resultado", 26, "", "C"), ("Productos leídos", 11, "n", "L"), ("Productos en la hoja", 11, "n", "C"), ("Con precio", 10, "n", "C"), ("Precio mediano (Bs)", 11, "d", "C"),
          ("Con stock a la vista", 10, "n", "C"), ("Vendidos, mínimo", 11, "n", "C"), ("Cambios detectados", 11, "n", "C"), ("Lecturas", 9, "n", "L"), ("Consultas hechas", 10, "n", "L"),
-         ("Minutos", 9, "n", "L"), ("Sistema", 14, "", "L"), ("Última lectura (UTC)", 17, "fh", "L"), ("Sitio", 9, "u", "L")],
+         ("Minutos", 9, "n", "L"), ("Sistema", 14, "", "L"), ("Última lectura (UTC)", 17, "fh", "L"), ("Sitio", 9, "u", "L"), *(cruce.OTRAS[k] for k in ("en", "seguidores", "trae"))],
         ([r.tienda, r.estado, r.leidos, r.limpios, r.precio, r.mediano, r.stock if r.stock else None, r.piso if r.piso else None, r.cambios, r.lecturas, r.solicitudes, r.segundos / 60,
-          "" if r.plataforma == "generico" and not r.leidos else {"generico": "página por página"}.get(r.plataforma, r.plataforma), pd.Timestamp(r.ultima), enlace(r.url)] for r in u.itertuples()))
+          "" if r.plataforma == "generico" and not r.leidos else {"generico": "página por página"}.get(r.plataforma, r.plataforma), pd.Timestamp(r.ultima), enlace(r.url), *cruce.otras(cruce.buscar(nombre=r.tienda, web=r.url), ["Tienda en línea"], "en", "seguidores", "trae")] for r in u.itertuples()))
     L.cerrar("Productos en tiendas de Bolivia", [
         f"El programa visitó {len(u)} sitios con {int(u['solicitudes'].sum()):,} consultas entre el 25 y el 26 de diciembre de 2026.".replace(",", "."),
         "Hipermaxi no lo leímos nosotros: sale del archivo diario de Mauricio Foronda (github.com/mauforonda/precios, CC BY 4.0). El resto se leyó en la página de cada tienda.",
@@ -255,11 +259,27 @@ def precios():
     m = duckdb.execute(f"""select tienda, id, mes, precio, nombre, categoria from '{DATOS}/historial_precios.parquet'
         qualify max(mes) over (partition by tienda, id) >= '2026-11' and count(*) over (partition by tienda, id) >= 6""").df()
     info = m.sort_values("mes").groupby(["tienda", "id"]).agg(nombre=("nombre", "last"), categoria=("categoria", "last"))
+    # el mismo producto hoy en otra tienda: se une por número de producto o, si la tienda cambió la numeración, por nombre igual
+    d, dolar, dia = buscador.cargar()
+    d = d[d["bs"].notna() & d["disponible"].ne(False).fillna(True)].sort_values("bs")
+    bajo = {}
+    for r in d[d.groupby("grupo")["empresa"].transform("nunique") > 1].itertuples():
+        x = bajo.setdefault(r.grupo, [])
+        if len(x) < 2 and r.empresa not in {y[1] for y in x}:
+            x.append((r.bs, r.empresa))
+    de = d[d["tienda"].isin(CADENAS)]
+    por_id = {(a, str(b)): g for a, b, g in zip(de["tienda"], de["id"], de["grupo"])}
+    por_nombre = {(a, buscador.normal(b)): g for a, b, g in zip(de["tienda"], de["nombre"], de["grupo"])}
+
+    def otra(t, k, n):
+        g = por_id.get((t, str(k))) if t == "hipermaxi" else None       # las otras cadenas numeran distinto en su página y en el historial
+        g = g if g is not None else por_nombre.get((t, buscador.normal(n)))
+        return next(((p, e) for p, e in bajo.get(g, ()) if e.split(".")[0] != t), (None, None))
     L = Libro("2_Precios_mes_a_mes.xlsx")
     for t, titulo in (("hipermaxi", "Hipermaxi"), ("farmacorp", "Farmacorp"), ("multicenter", "Multicenter"), ("fidalga", "Fidalga")):
         p = m[m["tienda"] == t].pivot(index="id", columns="mes", values="precio")
         p = p.loc[info.loc[t].loc[p.index].sort_values(["categoria", "nombre"], key=lambda s: s.str.lower()).index]
-        ms, base = list(p.columns), 5
+        ms, base = list(p.columns), 7
         ult, col = ms[-1], {x: letra(base + i) for i, x in enumerate(ms)}
         ano, seis = f"{int(ult[:4]) - 1}{ult[4:]}", (pd.Period(ult) - 6).strftime("%Y-%m")
 
@@ -267,13 +287,14 @@ def precios():
             for k, f in p.iterrows():
                 x = info.loc[(t, k)]
                 yield [x["nombre"], categoria(x["categoria"]), *[(cambio(f"{col[ult]}{{r}}", f"{col[a]}{{r}}", f[ult], f[a])) for a in (seis, ano)],
-                       cambio(f"{col[ult]}{{r}}", f"{col[ms[0]]}{{r}}", f[ult], f[ms[0]]), *f]
+                       cambio(f"{col[ult]}{{r}}", f"{col[ms[0]]}{{r}}", f[ult], f[ms[0]]), *otra(t, k, x["nombre"]), *f]
         L.hoja(titulo, f"{len(p):,} productos, precio en bolivianos de cada mes desde {ms[0]}.".replace(",", "."),
-            [("Producto", 52, "", "L"), ("Sección", 22, "", "L"), ("Cambio en 6 meses", 10, "%", "C"), ("Cambio en un año", 10, "%", "C"), (f"Cambio desde {ms[0]}", 11, "%", "C"),
+            [("Producto", 52, "", "L"), ("Sección", 22, "", "L"), ("Cambio en 6 meses", 10, "%", "C"), ("Cambio en un año", 10, "%", "C"), (f"Cambio desde {ms[0]}", 11, "%", "C"), ("Hoy en otra tienda, el más bajo (Bs)", 12, "d", "C"), ("Dónde", 20, "", "L"),
              *[(x, 9, "d", "C") for x in ms]], filas())
     L.cerrar("Precios mes a mes", ["Fuente: archivo diario de Mauricio Foronda (github.com/mauforonda/precios, doi 10.5281/zenodo.25583114, CC BY 4.0). Hay que citarlo si se publica.",
         "Cada celda es la mediana de los precios diarios del mes. En Hipermaxi junta La Paz, Cochabamba y Santa Cruz.",
-        "Solo productos con 6 meses o más de historia y que seguían a la venta en noviembre o diciembre de 2026.", "Celda vacía: ese mes no se vio el producto."])
+        "Solo productos con 6 meses o más de historia y que seguían a la venta en noviembre o diciembre de 2026.", "Celda vacía: ese mes no se vio el producto.",
+        "'Hoy en otra tienda' sale del libro 1: el mismo producto a la venta en otra tienda leída entre el 25 y el 26 de diciembre de 2026. La unión es automática y a veces falla. Vacío: no se encontró en otra."])
 
 
 # --- Libro 3: importaciones ---
@@ -297,7 +318,13 @@ def importaciones():
         from read_parquet('{DATOS}/importaciones/ine_*.parquet')""")
     rub, _ = buscador.importaciones()
     r = pd.DataFrame({(x["n"], x["c"]): dict(x["m"]) for x in rub}).T.sort_index(axis=1)
-    mensual(L, "Por rubro", f"{len(rub)} rubros de consumo, valor importado cada mes. El rubro agrupa códigos de aduana elegidos por nosotros.", r,
+    import vehiculos
+    a = vehiculos.aduana().query("gestion >= 2024")
+    a = a.assign(m=[f"{g}-{m:02d}" for g, m in zip(a["gestion"], a["mes"])]).pivot_table(index="grupo", columns="m", values="usd", aggfunc="sum", fill_value=0)
+    codigos = {g: c for g, c, _ in vehiculos.GRUPOS}
+    a.index = pd.MultiIndex.from_tuples([(g, codigos[g]) for g in a.index])
+    r = pd.concat([r.drop(index="Motocicletas"), a.reindex(columns=r.columns, fill_value=0)])
+    mensual(L, "Por rubro", f"{len(r)} rubros de consumo, valor importado cada mes. El rubro agrupa códigos de aduana elegidos por nosotros.", r,
             [("Rubro", 30, "", "S"), ("Códigos de aduana", 24, "", "S")], "USD")
     p = c.execute("""pivot (select cod, any_value(desnan) over (partition by cod) n, mes, usd from ine) on mes using sum(usd) group by cod, n""").df().set_index(["n", "cod"])
     mensual(L, "Por producto y mes", "Los códigos de aduana de 10 dígitos, valor importado cada mes.", p[sorted(p.columns)],
@@ -353,27 +380,39 @@ def monto(t):
 
 def empresas():
     L = Libro("4_Empresas.xlsx")
-    f = pd.read_parquet(DATOS / "fichas_empresas.parquet").sort_values("peso", ascending=False)
+    f = pd.read_parquet(DATOS / "fichas_empresas.parquet")
+    f["otra"] = [cruce.buscar(ficha=c) if p == "BO" else None for c, p in zip(f["clave"], f["pais"])]
+    mas = lambda r: [x for y in r["fuentes"] if y != "Registros y aduana" for x in (r["local"] if y == "Local a la calle" else [y]) if x != "Mapa"] if r else []
+    f["peso"] += [10 * len(mas(r)) for r in f["otra"]]
+    f = f.sort_values("peso", ascending=False)
+    resto = sorted((r for _, r in cruce.grupos() if not r["ficha"]), key=lambda r: (-r["n"], -(r["productos"] or 0), -(r["seguidores"] or 0), r["empresa"]))
     n = pd.read_parquet(DATOS / "catalogo.parquet").groupby("tienda").size()
     n.index = [re.sub(r"\.(com|bo|net|org|shop).*$", "", t) for t in n.index]
     n = n[~n.index.duplicated()]
+
+    tk = lambda r: enlace(f"https://www.tiktok.com/@{r['cuenta']}") if r and r["cuenta"] else None
 
     def filas():
         for r in f.itertuples():
             h = {x["t"]: x["v"] for x in json.loads(r.hechos)}
             red = lambda k: enlace("https://" + str(h[k]).split("; ")[0]) if h.get(k) else None
             sitio = r.sitio if isinstance(r.sitio, str) else ""
-            yield [r.empresa, {"BO": "Bolivia", "PE": "Perú"}[r.pais], "; ".join(RUBROS_MAPA.get(x, x) for x in str(h.get("Rubro", "")).split("; ") if x), str(h.get("Municipios", h.get("Departamentos", ""))).replace("Nuestra Señora De La Paz", "La Paz"),
-                   monto(h.get("Locales visibles en el mapa")), n.get(re.sub(r"\.(com|bo|net|org|shop).*$", "", sitio)) if sitio else None,
+            yield [r.empresa, {"BO": "Bolivia", "PE": "Perú"}[r.pais], "; ".join(RUBROS_MAPA.get(x, x) for x in str(h.get("Rubro", "")).split("; ") if x) or (r.otra or {}).get("area"), str(h.get("Municipios", h.get("Departamentos", "")) or (r.otra or {}).get("ciudad") or "").replace("Nuestra Señora De La Paz", "La Paz"),
+                   monto(h.get("Locales visibles en el mapa")), (r.otra or {}).get("productos") or n.get(re.sub(r"\.(com|bo|net|org|shop).*$", "", sitio)) if sitio else None,
                    monto(h.get("Ingresos operacionales (acumulado de su gestión)")), monto(h.get("Utilidad neta (acumulado de su gestión)")), monto(h.get("Activos")),
                    monto(h.get("Ventas a Bolivia (FOB)")), str(h.get("Producto principal 1", "")).rsplit(": USD", 1)[0], monto(h.get("Importación de medicamentos estimada (sin validar)")),
                    monto(h.get("Registros sanitarios aprobados")), monto(h.get("Marcas solicitadas")), monto(h.get("Anuncios de empleo leídos")), h.get("Operador autorizado por la Aduana"),
-                   enlace("https://" + sitio) if sitio else None, red("Facebook"), red("Instagram"), red("Tiktok"), "; ".join(r.fuentes)]
+                   enlace("https://" + sitio) if sitio else None, red("Facebook"), red("Instagram"), red("Tiktok") or tk(r.otra), "; ".join([*r.fuentes, *mas(r.otra)]), *cruce.otras(r.otra, [], "seguidores", "trae", "proveedores")]
+        # las que no figuran en registros ni en el mapa: solo se las vio en la calle, en redes o en su página
+        for r in resto:
+            red = lambda k: next((enlace("https://www." + x.replace("/", ".com/", 1)) for x in r["redes"] if x.startswith(k)), None)
+            yield [r["empresa"], "Bolivia", r["rubro"] or r["area"], str(r["ciudad"] or "").replace(" / ", "; "), None, r["productos"], *[None] * 10, enlace("https://" + r["sitio"]) if r["sitio"] else None,
+                   red("facebook"), red("instagram"), tk(r), "; ".join(mas(r)), *cruce.otras(r, [], "seguidores", "trae", "proveedores")]
     L.hoja("Empresas", "Una fila por empresa con todo lo que se encontró de ella. Primero las que tienen más información.",
         [("Empresa", 44, "", "L"), ("País", 9, "", "L"), ("Rubro", 28, "", "L"), ("Municipio o departamento", 28, "", "L"), ("Locales en el mapa", 9, "n", "L"), ("Productos en su tienda en línea", 11, "n", "C"),
          ("Ingresos de la gestión (Bs)", 15, "n", "L"), ("Utilidad de la gestión (Bs)", 15, "n", "L"), ("Activos (Bs)", 15, "n", "L"), ("Ventas a Bolivia desde Perú (USD)", 14, "n", "C"), ("Lo que más vende a Bolivia", 44, "", "C"),
          ("Importación de medicamentos (USD)", 14, "n", "S"), ("Registros sanitarios", 10, "n", "L"), ("Marcas solicitadas", 10, "n", "L"), ("Anuncios de empleo", 10, "n", "L"), ("Operador autorizado por la Aduana", 28, "", "L"),
-         ("Sitio", 8, "u", "L"), ("Facebook", 9, "u", "L"), ("Instagram", 9, "u", "L"), ("TikTok", 8, "u", "L"), ("Fuentes", 44, "", "L")], filas())
+         ("Sitio", 8, "u", "L"), ("Facebook", 9, "u", "L"), ("Instagram", 9, "u", "L"), ("TikTok", 8, "u", "L"), ("Fuentes", 44, "", "L"), *(cruce.OTRAS[k] for k in ("seguidores", "trae", "proveedores"))], filas())
     a = pd.read_parquet(DATOS / "empresas" / "asfi_emisores.parquet")
     a["cuenta"] = a["cuenta"].str.strip()
     a = a.pivot_table(index=["empresa", "cuenta"], columns="corte", values="bs", aggfunc="last", sort=False)
@@ -413,7 +452,8 @@ def empresas():
     L.cerrar("Empresas", ["Registros públicos (ASFI, AGEMED, ATT, SENAPI, Aduana, SUNAT de Perú), mapas (Overture, diciembre de 2026) y tiendas en línea.",
         "Los montos de la hoja Empresas vienen redondeados y son lo acumulado de su gestión; el detalle está en Balances.",
         "Solo las empresas que reportan a la ASFI publican ventas. De las demás no hay cifra, y no la inventamos.",
-        "No se muestran nombres de personas naturales; el filtro es automático y puede dejar pasar alguno.", "Locales en el mapa: los que alguien cargó en internet, no todos los que existen."])
+        "No se muestran nombres de personas naturales; el filtro es automático y puede dejar pasar alguno.", "Locales en el mapa: los que alguien cargó en internet, no todos los que existen.",
+        "Las que solo se vieron en TikTok, en la Uyustus, en la Eloy Salmón, en su página o en un directorio van después de las que figuran en registros o en el mapa."])
 
 
 # --- Libro 5: Digicorp y competencia ---
@@ -466,10 +506,10 @@ def digicorp():
     por = {e: g.groupby("base")["bs"].min() for e, g in con[con["empresa"].isin(cols)].groupby("empresa")}
     L.hoja("Competidores", "Quién vende lo mismo que Digicorp: cuántos productos son idénticos (mismo código) y cuántas marcas comparten.",
         [("Empresa", 30, "", "L"), ("Productos leídos", 11, "n", "L"), ("Con precio", 10, "n", "L"), ("Precio mediano (Bs)", 11, "d", "C"), ("Productos idénticos a los de Digicorp", 13, "n", "C"),
-         ("Parte del catálogo de Digicorp que vende", 14, "%", "C"), ("Su precio contra el del medio, mismo producto", 14, "%", "C"), ("Productos de las mismas marcas", 12, "n", "C"), ("Marcas en común", 10, "n", "C"), ("Principales marcas en común", 60, "", "C"), ("Ciudad", 14, "", "L"), ("Nota", 44, "", "L"), ("Sitio", 9, "u", "L")],
-        [["digicorp.com.bo", len(yo), 0, None, None, None, None, None, yo["mk"].nunique(), ", ".join(x.upper() for x in yo["mk"].value_counts().index[:8]), "La Paz, Cochabamba, Santa Cruz", "Mayorista: el precio y el stock solo se ven con cuenta de cliente", enlace("https://digicorp.com.bo")],
+         ("Parte del catálogo de Digicorp que vende", 14, "%", "C"), ("Su precio contra el del medio, mismo producto", 14, "%", "C"), ("Productos de las mismas marcas", 12, "n", "C"), ("Marcas en común", 10, "n", "C"), ("Principales marcas en común", 60, "", "C"), ("Ciudad", 14, "", "L"), ("Nota", 44, "", "L"), ("Sitio", 9, "u", "L"), *(cruce.OTRAS[k] for k in ("en", "seguidores", "trae"))],
+        [f + cruce.otras(cruce.buscar(nombre=f[0], web=f[0]), ["Tienda en línea"], "en", "seguidores", "trae") for f in [["digicorp.com.bo", len(yo), 0, None, None, None, None, None, yo["mk"].nunique(), ", ".join(x.upper() for x in yo["mk"].value_counts().index[:8]), "La Paz, Cochabamba, Santa Cruz", "Mayorista: el precio y el stock solo se ven con cuenta de cliente", enlace("https://digicorp.com.bo")],
          *[[e, r.productos, r.precio, r.mediano, r.iguales, r.iguales / len(yo), caro.get(e), r.comunes, r.marcas, lista.get(e), None, None, enlace(url.get(e))] for e, r in zip(c.index, c.itertuples())],
-         *[[s, None, None, None, None, None, None, None, None, m, ciudad or None, f"{n}. {por}", enlace("https://" + s)] for s, n, ciudad, por, m in SIN_CATALOGO]])
+         *[[s, None, None, None, None, None, None, None, None, m, ciudad or None, f"{n}. {por}", enlace("https://" + s)] for s, n, ciudad, por, m in SIN_CATALOGO]]])
 
     # dos tiendas publican si hay o no casi todo el catálogo de Digicorp: cuando coinciden, es la mejor pista de su stock
     hay = par[par["empresa"].isin(ESPEJOS_DIGICORP)].dropna(subset=["disponible"]).groupby(["base", "empresa"])["disponible"].max().unstack().reindex(columns=ESPEJOS_DIGICORP)
@@ -515,8 +555,8 @@ def digicorp():
     k = k.sort_values(["t", "ig", "n", "empresa"], ascending=[True, False, False, True])
     L.hoja("Mapa de empresas parecidas", "Todas las empresas bolivianas que encontré en seguridad, computación, redes, energía y electrónica, tengan o no catálogo.",
         [("Empresa", 40, "", "L"), ("Tipo", 15, "", "C"), ("Áreas", 40, "", "C"), ("Ciudades", 30, "", "L"), ("Marcas que muestra", 50, "", "L"), ("Marcas que representa, y quién lo dice", 50, "", "L"), ("¿Tiene catálogo en su página?", 12, "", "L"), ("¿Muestra precios?", 11, "", "L"),
-         ("Productos leídos", 10, "n", "L"), ("Con precio", 10, "n", "L"), ("Idénticos a los de Digicorp", 11, "n", "C"), ("De dónde sale", 24, "", "C"), ("Lo que dice la fuente", 70, "", "L"), ("Sitio", 9, "u", "L"), ("Fuente", 9, "u", "L")],
-        ([r.empresa, r.tipo.capitalize(), r.areas, r.ciudades, r.marcas, r.representa, r.catalogo.capitalize(), r.precio.capitalize(), r.n, r.pr, r.ig, r.comprobado.capitalize(), r.prueba, enlace("https://" + r.dominio) if r.dominio else None, enlace(r.url_prueba) if r.url_prueba.startswith("http") else None] for r in k.itertuples()))
+         ("Productos leídos", 10, "n", "L"), ("Con precio", 10, "n", "L"), ("Idénticos a los de Digicorp", 11, "n", "C"), ("De dónde sale", 24, "", "C"), ("Lo que dice la fuente", 70, "", "L"), ("Sitio", 9, "u", "L"), ("Fuente", 9, "u", "L"), *(cruce.OTRAS[k] for k in ("en", "seguidores", "proveedores"))],
+        ([r.empresa, r.tipo.capitalize(), r.areas, r.ciudades, r.marcas, r.representa, r.catalogo.capitalize(), r.precio.capitalize(), r.n, r.pr, r.ig, r.comprobado.capitalize(), r.prueba, enlace("https://" + r.dominio) if r.dominio else None, enlace(r.url_prueba) if r.url_prueba.startswith("http") else None, *cruce.otras(cruce.buscar(nombre=r.empresa, web=r.dominio), ["Tecnología y seguridad"], "en", "seguidores", "proveedores")] for r in k.itertuples()))
     x = pd.read_csv(AQUI / "competidores_fichas.csv", dtype=str).fillna("")
     L.hoja("Fichas de los grandes", "Digicorp, Datec, DMC, Dima, Alpha y otros: sucursales, marcas, tamaño, licitaciones y seguidores, con su enlace.",
         [("Empresa", 26, "", "L"), ("Tema", 30, "", "L"), ("Dato", 110, "", "L"), ("Fecha del dato", 14, "", "L"), ("Fuente", 9, "u", "L")],
@@ -567,12 +607,17 @@ def libro_marcas():
     g = g.join(s.groupby("mk")["usd"].sum()).join(att.rename("att"))
     g["usd"] = g["usd"].where(g["rubro"].isin(s["rubro"]))           # si su rubro principal no se estima, la suma del resto engaña
     g = g[(g["n"] >= 3) | (g["tiendas"] > 1)].sort_values(["tiendas", "n"], ascending=False)
+    tk = pd.read_excel(LIBROS / "11_TikTok.xlsx", sheet_name="Marcas", keep_default_na=False, na_values=[""]).set_index("Marca")
+    trae, afuera = cruce.quien_trae()
+    llave = {i: cruce.llave_marca(i) for i in g.index}
     L = Libro("6_Marcas.xlsx")
     L.hoja("Marcas", "Una fila por marca: de dónde es, en cuántas tiendas está, a qué precios y cuánto se importaría. Filtra 'Tipo' por Importada.",
         [("Marca", 26, "", "L"), ("Tipo", 13, "", "S"), ("País de la marca", 16, "", "S"), ("Tiendas que la venden", 10, "n", "C"), ("Productos a la vista", 10, "n", "C"), ("Rubro principal", 26, "", "C"),
          ("Precio más bajo (Bs)", 11, "d", "C"), ("Precio del medio (Bs)", 11, "d", "C"), ("Precio más alto (Bs)", 11, "d", "C"), ("Vendidos, mínimo", 11, "n", "C"), ("Ventas, mínimo (Bs)", 13, "n", "C"),
-         ("Importación estimada, 12 meses (USD)", 15, "n", "S"), ("Equipos con permiso vigente de la ATT", 13, "n", "L"), ("Dónde hay más", 60, "", "C")],
-        ([i.upper(), None if pd.isna(r.pais) else "Boliviana" if r.pais == "Bolivia" else "Importada", r.pais, r.tiendas, r.n, r.rubro, r.minimo, r.mediana, r.maximo, r.piso or None, r.venta or None, r.usd, r.att, r.donde]
+         ("Importación estimada, 12 meses (USD)", 15, "n", "S"), ("Equipos con permiso vigente de la ATT", 13, "n", "L"), ("Dónde hay más", 60, "", "C"),
+         ("Tiendas que la muestran en TikTok", 11, "n", "C"), ("Vistas de su video del medio", 11, "n", "C"), ("Quién dice traerla o representarla", 50, "", "L"), ("Proveedor de afuera", 44, "", "L")],
+        ([i.upper(), None if pd.isna(r.pais) else "Boliviana" if r.pais == "Bolivia" else "Importada", r.pais, r.tiendas, r.n, r.rubro, r.minimo, r.mediana, r.maximo, r.piso or None, r.venta or None, r.usd, r.att, r.donde,
+          tk["Tiendas que la muestran"].get(i.upper()), tk["Vistas del video del medio"].get(i.upper()), cruce.corta(sorted(trae.get(llave[i], ())), 8), cruce.corta(sorted(afuera.get(llave[i], ())), 8)]
          for i, r in zip(g.index, g.itertuples())))
     s = s[s["mk"].isin(g.index)]
     s = s[s["parte"] >= .005].sort_values(["rubro", "parte"], ascending=[True, False])
@@ -606,7 +651,7 @@ def libro_marcas():
 
 def proveedores():
     """proveedores.csv: vínculos leídos en páginas públicas, cada uno con su texto y su enlace. Perú sale de su aduana."""
-    p = pd.read_csv(AQUI / "proveedores.csv", dtype=str).fillna("")
+    p = cruce.proveedores().fillna("")
     L = Libro("7_Proveedores.xlsx")
     nombre = {"embarque": "Embarque: proveedor y comprador", "proveedor en prospecto": "Lo declara la empresa ante la ASFI", "representante declarado": "Dice representar la marca",
               "marca en embarque": "Embarque: solo la marca", "cliente nombrado": "Cliente nombrado"}
@@ -621,8 +666,8 @@ def proveedores():
     lista = lambda s: ", ".join(dict.fromkeys(x for x in s if x))
     g = con.groupby("empresa_boliviana").agg(n=("proveedor", "nunique"), paises=("pais_proveedor", lista), rubros=("rubro", lista), prov=("proveedor", lista), marcas=("marca", lista)).sort_values("n", ascending=False)
     L.hoja("Por empresa boliviana", "Cuántos proveedores del exterior le encontramos a cada empresa y cuáles.",
-        [("Empresa boliviana", 34, "", "L"), ("Proveedores encontrados", 13, "n", "C"), ("Países", 34, "", "C"), ("Rubros", 40, "", "C"), ("Proveedores", 80, "", "C"), ("Marcas", 50, "", "C")],
-        ([i, r.n, r.paises, r.rubros, r.prov, r.marcas] for i, r in zip(g.index, g.itertuples())))
+        [("Empresa boliviana", 34, "", "L"), ("Proveedores encontrados", 13, "n", "C"), ("Países", 34, "", "C"), ("Rubros", 40, "", "C"), ("Proveedores", 80, "", "C"), ("Marcas", 50, "", "C"), *(cruce.OTRAS[k] for k in ("en", "productos", "seguidores"))],
+        ([i, r.n, r.paises, r.rubros, r.prov, r.marcas, *cruce.otras(cruce.buscar(nombre=i), ["Proveedor de afuera"], "en", "productos", "seguidores")] for i, r in zip(g.index, g.itertuples())))
     g = p.groupby(["proveedor", "pais_proveedor"]).agg(ciudad=("ciudad_proveedor", lista), n=("empresa_boliviana", lambda s: s[s != ""].nunique()), bo=("empresa_boliviana", lista), rubros=("rubro", lista), marcas=("marca", lista), como=("tipo_vinculo", lista), url=("url", "first")).reset_index().sort_values(["n", "proveedor"], ascending=[False, True])
     L.hoja("Por proveedor", "Los proveedores del exterior, con sus clientes bolivianos conocidos.",
         [("Proveedor", 38, "", "L"), ("País", 16, "", "L"), ("Ciudad", 18, "", "L"), ("Clientes bolivianos nombrados", 12, "n", "C"), ("Cuáles", 60, "", "C"), ("Rubros", 40, "", "C"), ("Marcas", 36, "", "C"), ("Cómo se sabe", 30, "", "C"), ("Página", 9, "u", "L")],
@@ -746,8 +791,8 @@ def zona(z, libro, titulo, todas, feria, notas):
     si = lambda x: "Sí" if x else "No"
     L.hoja("Tiendas", "Cada negocio visto, con su rubro, calle, galería y enlaces. Filtra por calle, rubro o galería.",
         [("Negocio", 44, "", "L"), ("Rubro", 30, "", "C"), ("Calle", 14, "", "C"), ("Dónde", 15, "", "C"), ("Galería", 20, "", "L"), ("Dirección que publica", 54, "", "L"), ("¿Dice que importa o vende por mayor?", 13, "", "C"), ("¿Es tienda?", 9, "", "C"),
-         ("¿En Google Maps?", 9, "", "L"), ("¿En Facebook?", 10, "", "L"), ("Nota en Google", 9, "d", "L"), ("Google Maps", 9, "u", "L"), ("Facebook", 9, "u", "L"), ("Otra fuente", 9, "u", "L"), ("Página propia", 9, "u", "L"), ("Productos leídos en su página", 11, "n", "L"), ("Fuentes", 34, "", "L"), ("Latitud", 11, "g", "L"), ("Longitud", 11, "g", "L"), ("¿En Google o Facebook con ubicación?", 12, "", "L"), ("¿En directorios o redes, leído a mano?", 12, "", "L")],
-        ([r.nombre, r.rubro, r.calle, r.lugar, r.galeria, r.direccion, si(r.importa), si(r.com), si("Google" in r.fuentes), si("Facebook" in r.fuentes), r.nota, enlace(r.google), enlace(r.facebook), enlace(r.otra), enlace(r.web), cat["n"].get(r.sitio), r.fuentes, r.lat, r.lon, si(r.mapas), si(r.mano)] for r in t.itertuples()))
+         ("¿En Google Maps?", 9, "", "L"), ("¿En Facebook?", 10, "", "L"), ("Nota en Google", 9, "d", "L"), ("Google Maps", 9, "u", "L"), ("Facebook", 9, "u", "L"), ("Otra fuente", 9, "u", "L"), ("Página propia", 9, "u", "L"), ("Productos leídos en su página", 11, "n", "L"), ("Fuentes", 34, "", "L"), ("Latitud", 11, "g", "L"), ("Longitud", 11, "g", "L"), ("¿En Google o Facebook con ubicación?", 12, "", "L"), ("¿En directorios o redes, leído a mano?", 12, "", "L"), *(cruce.OTRAS[k] for k in ("en", "seguidores"))],
+        ([r.nombre, r.rubro, r.calle, r.lugar, r.galeria, r.direccion, si(r.importa), si(r.com), si("Google" in r.fuentes), si("Facebook" in r.fuentes), r.nota, enlace(r.google), enlace(r.facebook), enlace(r.otra), enlace(r.web), cat["n"].get(r.sitio), r.fuentes, r.lat, r.lon, si(r.mapas), si(r.mano), *cruce.otras(cruce.buscar(nombre=r.nombre, web=r.web, facebook=r.facebook), [{"uyustus": "Uyustus", "eloysalmon": "Eloy Salmón"}[z]], "en", "seguidores")] for r in t.itertuples()))
 
     fin = len(t) + 1
     col = lambda c: f"Tiendas!${c}$2:${c}${fin}"
@@ -843,6 +888,11 @@ def libro_tiktok():
     aparte = re.compile(r"\b(?:rosita|hipermaxi|ramo|cotoca|san juan)\b")
     texto = [aparte.sub(" ", re.sub(r"\b(?:galaxy|iphone|ipad|macbook|imac|airpods|redmi|poco (?=[xfmc] ?\d))", lambda m: linea[m[0].strip()] + " ", tiktok.normal(t + " " + e))) for t, e in zip(d["texto"], d["encima"])]
     d["marca"] = [marcas.ALIAS.get(m, m) for m in map(marcas.en_nombre, texto)]
+    # en las cuentas de motos y autos valen también las marcas de vehículos, que en otra tienda serían palabras corrientes
+    ve = {marcas.normal(x): p for m, p in pd.read_csv(AQUI / "vehiculos_marcas.csv", dtype=str)[["marca", "pais_marca"]].itertuples(index=False) for x in re.split(r"[/(),]", m) if len(x.strip()) > 1 and x.strip() not in ("UM", "TED", "Sure", "MLA Automotors", "multimarca desde EEUU", "mini autos", "motos", "comerciales")}
+    de_ve = re.compile(r"\b(" + "|".join(sorted(ve, key=len, reverse=True)) + r")\b")
+    d["marca"] = [m[1] if re.match(r"auto|moto|.*motos$", r) and (m := de_ve.search(t)) else x for x, t, r in zip(d["marca"], texto, d["rubro"])]
+    pais = lambda k: marcas.ORIGEN.get(k) or re.sub(r" \(.*", "", str(ve.get(k) or "")) or None
     d["mes"] = d["fecha"].dt.strftime("%Y-%m")
     d["tipo"] = d["producto"].fillna("Sin producto claro")
     d["reac"] = d[["megusta", "comentarios", "compartidos", "guardados"]].sum(axis=1, min_count=4)
@@ -878,14 +928,14 @@ def libro_tiktok():
     m = d[d["marca"].notna()].groupby("marca").agg(n=("id", "size"), t=("cuenta", "nunique"), v=("vistas", "sum"), med=("vistas", "median"), p=("producto", lambda x: ", ".join(x.dropna().value_counts().index[:3])), e=("empresa", lambda x: ", ".join(x.value_counts().index[:5]))).sort_values(["t", "v"], ascending=False)
     L.hoja("Marcas", "Qué marcas muestran las tiendas, y cuántas vistas juntan. La marca se busca en el texto.",
         [("Marca", 22, "", "C"), ("País de la marca", 16, "", "S"), ("Videos", 9, "n", "C"), ("Tiendas que la muestran", 11, "n", "C"), ("Vistas sumadas", 14, "n", "C"), ("Vistas del video del medio", 12, "n", "C"), ("Tipos de producto", 60, "", "C"), ("Tiendas", 70, "", "L")],
-        ([k.upper(), marcas.ORIGEN.get(k), (f'=COUNTIFS({col("C")},$A{{r}})', r.n), r.t, (f'=SUMIFS({col("G")},{col("C")},$A{{r}})', r.v), r.med, r.p, r.e] for k, r in zip(m.index, m.itertuples())))
+        ([k.upper(), pais(k), (f'=COUNTIFS({col("C")},$A{{r}})', r.n), r.t, (f'=SUMIFS({col("G")},{col("C")},$A{{r}})', r.v), r.med, r.p, r.e] for k, r in zip(m.index, m.itertuples())))
 
     x = d.groupby("cuenta").agg(n=("id", "size"), med=("vistas", "median"), tot=("vistas", "sum"), ult=("fecha", "max"), tipo=("producto", lambda x: ", ".join(x.dropna().value_counts().index[:3])), total=("videos_cuenta", "max"))
     c = c.join(x, on="cuenta").sort_values("seguidores", ascending=False)
     L.hoja("Tiendas", "Las cuentas leídas: seguidores, vistas y cuándo publicaron por última vez.",
         [("Tienda", 34, "", "L"), ("Cuenta", 26, "", "L"), ("Ciudad", 26, "", "L"), ("Seguidores", 12, "n", "L"), ("Seguidores ganados desde la primera lectura", 14, "n", "C"), ("Me gusta en total", 12, "n", "L"), ("Videos publicados", 11, "n", "L"), ("Videos leídos", 9, "n", "C"), ("Vistas del video del medio", 12, "n", "C"),
-         ("Último video", 11, "f", "L"), ("Qué muestra más", 60, "", "C"), ("De dónde salió la cuenta", 34, "", "L"), ("Ver", 8, "u", "L")],
-        ([r.empresa, "@" + r.cuenta, r.ciudad, r.seguidores, r.seguidores - r.antes if r.veces > 1 else None, r.megusta, r.total, r.n, r.med, r.ult.normalize() if pd.notna(r.ult) else None, r.tipo, r.de_donde, enlace(f"https://www.tiktok.com/@{r.cuenta}")] for r in c.itertuples()))
+         ("Último video", 11, "f", "L"), ("Qué muestra más", 60, "", "C"), ("De dónde salió la cuenta", 34, "", "L"), ("Ver", 8, "u", "L"), *(cruce.OTRAS[k] for k in ("en", "productos", "trae"))],
+        ([r.empresa, "@" + r.cuenta, r.ciudad, r.seguidores, r.seguidores - r.antes if r.veces > 1 else None, r.megusta, r.total, r.n, r.med, r.ult.normalize() if pd.notna(r.ult) else None, r.tipo, r.de_donde, enlace(f"https://www.tiktok.com/@{r.cuenta}"), *cruce.otras(cruce.buscar(cuenta=r.cuenta), ["TikTok"], "en", "productos", "trae")] for r in c.itertuples()))
     dia = (pd.to_datetime(c["momento"]).max() - pd.Timedelta(hours=4)).strftime("%d/%m/%Y")
     L.cerrar("TikTok: qué muestran las tiendas y qué se mira", [
         f"Son {len(c)} cuentas y {len(d):,} videos, leídos el {dia}. TikTok entrega entre 9 y 13 videos por cuenta: los que la tienda fijó arriba y los más recientes, no todos.".replace(",", ".", 1) if len(d) > 999 else f"Son {len(c)} cuentas y {len(d)} videos, leídos el {dia}. TikTok entrega entre 9 y 13 videos por cuenta: los que la tienda fijó arriba y los más recientes, no todos.",
@@ -902,8 +952,7 @@ def libro_tiktok():
 # --- Libro 12: todo cruzado ---
 
 def libro_cruce():
-    """Junta los otros once libros por producto, marca, empresa y departamento. Va al final: lee los libros 4, 6 y 11."""
-    import cruce
+    """Junta los otros libros por producto, marca, empresa y departamento. Va al final: lee los libros 4, 6 y 11."""
     d, dolar, dia = buscador.cargar()
     t, fin = cruce.tipos(d)
     m, e, z = cruce.marcas_cruzadas(), cruce.empresas(), cruce.departamentos()
@@ -935,21 +984,21 @@ def libro_cruce():
     dato = lambda r, k: q[k].get(f.get(r.ficha)) if r.ficha else None
     L.hoja("Por empresa", "Cada empresa que aparece en dos fuentes distintas o más, en una sola fila.",
         [("Empresa", 36, "", "L"), ("Fuentes", 9, "n", "C"), ("En cuáles", 50, "", "C"), ("Productos en línea", 10, "n", "C"), ("Página", 28, "", "L"), ("Cuenta de TikTok", 24, "", "L"), ("Seguidores", 11, "n", "L"), ("Vistas del video del medio", 11, "n", "C"), ("Qué muestra en TikTok", 40, "", "C"), ("Local visto en", 22, "", "L"), ("Rubro de su local", 26, "", "C"), ("Locales en el mapa", 9, "n", "L"),
-         ("Ingresos de la gestión (Bs)", 15, "n", "L"), ("Importación de medicamentos (USD)", 14, "n", "S"), ("Registros donde figura", 36, "", "L"), ("Marcas que dice representar", 44, "", "L"), ("Proveedores de afuera", 50, "", "L"), ("Cómo se unió", 20, "", "C"), ("Nombres que se juntaron", 60, "", "L")],
+         ("Ingresos de la gestión (Bs)", 15, "n", "L"), ("Importación de medicamentos (USD)", 14, "n", "S"), ("Registros donde figura", 36, "", "L"), ("Marcas que trae o representa", 44, "", "L"), ("Proveedores de afuera", 50, "", "L"), ("Cómo se unió", 20, "", "C"), ("Nombres que se juntaron", 60, "", "L")],
         ([r.empresa, r.n, ", ".join(r.fuentes), r.productos, r.sitio, "@" + r.cuenta if isinstance(r.cuenta, str) else None, r.seguidores, v["Vistas del video del medio"].get(f"@{r.cuenta}"), v["Qué muestra más"].get(f"@{r.cuenta}"), ", ".join(r.local), r.rubro or None, dato(r, "Locales en el mapa"),
-          dato(r, "Ingresos de la gestión (Bs)"), dato(r, "Importación de medicamentos (USD)"), r.registros, re.sub(r"(empresa|marca): ", "", r.representa) if isinstance(r.representa, str) else None, ", ".join(r.proveedores[:10]) + (f" y {len(r.proveedores) - 10} más" if len(r.proveedores) > 10 else ""), r.como, " / ".join(r.nombres)] for r in e.itertuples()))
+          dato(r, "Ingresos de la gestión (Bs)"), dato(r, "Importación de medicamentos (USD)"), r.registros, cruce.corta(r.trae), cruce.corta(r.proveedores), r.como, " / ".join(r.nombres)] for r in e.itertuples()))
     L.hoja("Por departamento", "Cuánta gente y negocios hay en cada departamento y cuánto de eso alcanzamos a ver.",
-        [("Departamento", 16, "", "L"), ("Personas (censo, municipios leídos)", 13, "n", "L"), ("Negocios, estimado", 12, "n", "S"), ("Negocios por mil personas", 11, "d", "C"), ("Comercios en el mapa", 11, "n", "L"), ("Tiendas en línea ubicadas", 11, "n", "C"), ("Tiendas en TikTok", 10, "n", "C"), ("Anuncios de empleo", 10, "n", "C"), ("Salidas de bus publicadas", 11, "n", "C"), ("Celulares que entrarían en 2026", 13, "n", "S"), ("Adultos en Facebook e Instagram, desde", 14, "n", "L")],
-        ([i, r["Personas (censo)"], r["Negocios, estimado"], ("=C{r}/B{r}*1000", 1000 * r["Negocios, estimado"] / r["Personas (censo)"]), r["Comercios en el mapa"], r["linea"], r["tiktok"], r["empleo"], r["buses"], r["cel"], r["meta"]] for i, r in zip(z.index, z.to_dict("records"))))
+        [("Departamento", 16, "", "L"), ("Personas (censo, municipios leídos)", 13, "n", "L"), ("Negocios, estimado", 12, "n", "S"), ("Negocios por mil personas", 11, "d", "C"), ("Comercios en el mapa", 11, "n", "L"), ("Tiendas en línea ubicadas", 11, "n", "C"), ("Tiendas en TikTok", 10, "n", "C"), ("Anuncios de empleo", 10, "n", "C"), ("Salidas de bus publicadas", 11, "n", "C"), ("Celulares que entrarían en 2026", 13, "n", "S"), ("Motos con placa, 2025", 12, "n", "L"), ("Hogares con moto, censo 2024", 11, "%", "C"), ("Adultos en Facebook e Instagram, desde", 14, "n", "L")],
+        ([i, r["Personas (censo)"], r["Negocios, estimado"], ("=C{r}/B{r}*1000", 1000 * r["Negocios, estimado"] / r["Personas (censo)"]), r["Comercios en el mapa"], r["linea"], r["tiktok"], r["empleo"], r["buses"], r["cel"], r["motos"], r["conmoto"], r["meta"]] for i, r in zip(z.index, z.to_dict("records"))))
     L.hoja("Coinciden o no", "Si una fuente dice que algo va arriba, ¿la otra también? Muestra en cuáles apoyarse y en cuáles no.",
         [("Qué se compara", 20, "", "L"), ("Una fuente", 40, "", "L"), ("La otra", 48, "", "L"), ("Casos", 9, "n", "C"), ("Parecido (1 = igual, 0 = nada)", 13, "d", "C"), ("Probabilidad de verlo por puro azar", 14, "%", "C"), ("Resultado", 24, "", "C")],
         (list(x) for x in c.sort_values([0, 4], ascending=[False, False]).itertuples(index=False)))
     L.cerrar("Todo cruzado: producto, marca, empresa y departamento", [
-        "Junta los otros once libros. El detalle de cada cifra está en ellos.",
+        "Junta los otros libros. El detalle de cada cifra está en ellos.",
         "'Lectura' compara cada tipo con el del medio: 'se mira mucho' es estar en la mitad de arriba en vistas de TikTok, y 'crece más' es estar en la mitad de arriba en cambio de importación. Es una regla nuestra, no una predicción de ventas.",
         "Vistas no son ventas, y la importación es solo la declarada. Un salto puede ser más compra, más declaración o un embarque grande: por eso está el cambio en kilos al lado.",
         "Mirando todos los tipos a la vez, lo que se ve en TikTok y lo que sube en la aduana coinciden poco. La hoja 'Coinciden o no' dice qué fuentes se dan la razón. No uses una sola para decidir.",
-        "Cada fuente clasifica a su manera, así que un tipo no abarca exactamente lo mismo en todas. En consolas, el precio incluye juegos; en relojes, la aduana no cuenta los inteligentes; en cámaras, las tiendas de la calle incluyen electrónica y audio; en motos no hay tiendas en línea que las vendan entre las leídas.",
+        "Cada fuente clasifica a su manera, así que un tipo no abarca exactamente lo mismo en todas. En consolas, el precio incluye juegos; en relojes, la aduana no cuenta los inteligentes; en cámaras, las tiendas de la calle incluyen electrónica y audio; en motos y autos no hay tiendas en línea que los vendan entre las leídas, y las cuentas de TikTok de autos se eligieron buscando eléctricos. Los proveedores de autos no se pudieron separar por motor: sale el mismo número en los dos.",
         "El cambio de precio compara el mismo producto en noviembre de 2025 y de 2026. En audio, herramientas y muebles sale casi todo de Multicenter: muestra lo que hizo esa cadena, no el mercado entero.",
         "Las empresas se unen por página web, cuenta de red social o nombre propio igual. Los nombres muy comunes no se unen, así que faltan parejas. 'Nombres que se juntaron' deja revisar cada una.",
         "El mapa y las tiendas de Uyustus y Eloy Salmón salen en parte de la misma fuente. Cuentan como una sola.",
@@ -1030,8 +1079,8 @@ def libro_vehiculos():
 
     b = pd.read_csv(AQUI / "vehiculos_marcas.csv")
     L.hoja("Marcas y quién las trae", "Qué empresa importa, ensambla o representa cada marca, con la frase que lo prueba.",
-        [("Qué", 16, "", "L"), ("Marca", 20, "", "L"), ("País de la marca", 16, "", "S"), ("Empresa en Bolivia", 34, "", "L"), ("Ciudad", 20, "", "L"), ("¿Ensambla aquí?", 10, "", "L"), ("Tipo", 14, "", "L"), ("Página", 30, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 70, "", "L"), ("Ojo", 40, "", "S"), ("Fuente", 9, "u", "L")],
-        ([x.que, x.marca, x.pais_marca, x.empresa_boliviana, x.ciudad, x.ensambla_aqui, x.tipo, x.sitio, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, x.nota, enlace(x.url)] for x in b.itertuples()), 2)
+        [("Qué", 16, "", "L"), ("Marca", 20, "", "L"), ("País de la marca", 16, "", "S"), ("Empresa en Bolivia", 34, "", "L"), ("Ciudad", 20, "", "L"), ("¿Ensambla aquí?", 10, "", "L"), ("Tipo", 14, "", "L"), ("Página", 30, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 70, "", "L"), ("Ojo", 40, "", "S"), ("Fuente", 9, "u", "L"), *(cruce.OTRAS[k] for k in ("en", "seguidores", "trae"))],
+        ([x.que, x.marca, x.pais_marca, x.empresa_boliviana, x.ciudad, x.ensambla_aqui, x.tipo, x.sitio, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, x.nota, enlace(x.url), *cruce.otras(cruce.buscar(nombre=re.sub(r" \(.*", "", str(x.empresa_boliviana)).split(" / ")[0]), ["Proveedor de afuera"], "en", "seguidores", "trae")] for x in b.itertuples()), 2)
     pr = pd.read_csv(AQUI / "vehiculos_precios.csv")
     _, dolar, dia = buscador.cargar()
     L.hoja("Precios", "Precios publicados en Bolivia, por modelo.",
@@ -1077,7 +1126,7 @@ def prueba():
     assert fecha("27/07/2026").month == 7 and fecha("2026-12-26").day == 26 and fecha("8//9/2026") == "8//9/2026" and fecha("27/07/0226") == "27/07/0226"
     assert enlace("https://a.bo/x")[1] == "Abrir" and enlace("nan") is None and enlace("https://a.bo/" + "x" * 300).startswith("https")
     cuentas = dict(catalogo=("1_Productos.xlsx", "Productos", len(pd.read_parquet(DATOS / "catalogo.parquet", columns=["id"]))),
-                   fichas=("4_Empresas.xlsx", "Empresas", len(pd.read_parquet(DATOS / "fichas_empresas.parquet", columns=["pais"]))))
+                   fichas=("4_Empresas.xlsx", "Empresas", len(pd.read_parquet(DATOS / "fichas_empresas.parquet", columns=["pais"])) + sum(not r["ficha"] for _, r in cruce.grupos())))
     for libro, hoja, n in cuentas.values():
         w = load_workbook(LIBROS / libro, read_only=True)
         assert w[hoja].max_row == n + 1, (hoja, w[hoja].max_row, n)
@@ -1085,6 +1134,10 @@ def prueba():
     total = sum(f[0] or 0 for f in w["Por producto y mes"].iter_rows(min_row=2, min_col=3, max_col=3, values_only=True))
     ine = duckdb.sql(f"select sum(fro) from '{DATOS}/importaciones/ine_*.parquet' where gestion * 100 + mes between 202511 and 202610").fetchall()[0][0]
     assert abs(total / ine - 1) < 1e-6, (total, ine)
+    # lo que dice un libro de una empresa lo dicen igual los demás
+    yo = {h: pd.read_excel(LIBROS / x, sheet_name=h) for x, h in (("5_Digicorp_y_competencia.xlsx", "Competidores"), ("4_Empresas.xlsx", "Empresas"), ("12_Cruce.xlsx", "Por empresa"))}
+    veces = [d.loc[d["Empresa"].str.contains("^digicorp", case=False), c].dropna().unique().tolist() for d, c in zip(yo.values(), ("Seguidores en TikTok", "Seguidores en TikTok", "Seguidores"))]
+    assert veces[0] == veces[1] == veces[2] and len(veces[0]) == 1, veces
     for x in LIBROS.glob("*.xlsx"):  # un número de numpy dentro de una fórmula rompe la celda en Excel
         with zipfile.ZipFile(x) as z:
             assert not any(b"np.float" in z.read(n) for n in z.namelist() if n.endswith(".xml")), x.name
@@ -1093,5 +1146,6 @@ def prueba():
 
 if __name__ == "__main__":
     hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus", "eloysalmon", "tiktok", "cruce", "vehiculos"]:
+    # el orden importa: 6 lee el 11, y 12 lee el 4, el 6 y el 11
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos"]:
         hacer[x]()
