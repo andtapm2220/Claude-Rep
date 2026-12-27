@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a once libros de Excel, en `libros/`.
+"""Pasa todo lo leído a doce libros de Excel, en `libros/`.
 
-    python excel.py             # los once
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon o tiktok
+    python excel.py             # los doce
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok o cruce
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -898,6 +898,64 @@ def libro_tiktok():
         "No se guardaron teléfonos, comentarios ni nombres de personas etiquetadas."])
 
 
+# --- Libro 12: todo cruzado ---
+
+def libro_cruce():
+    """Junta los otros once libros por producto, marca, empresa y departamento. Va al final: lee los libros 4, 6 y 11."""
+    import cruce
+    d, dolar, dia = buscador.cargar()
+    t, fin = cruce.tipos(d)
+    m, e, z = cruce.marcas_cruzadas(), cruce.empresas(), cruce.departamentos()
+    c = pd.DataFrame(cruce.coinciden(t, m))
+    L = Libro("12_Cruce.xlsx")
+    fin = f"{fin:%Y-%m}"
+    t["cre"] = t["imp"] / t["imp_antes"] - 1
+    buenos = t[t["videos"] >= 15]
+    mv, mc = buenos["vistas"].median(), t["cre"].median()
+    lee = lambda r: "Pocos videos para decir" if r.videos < 15 else f"Se mira {'mucho' if r.vistas >= mv else 'poco'}, la importación crece {'más' if r.cre >= mc else 'menos'} que el resto"
+    t["lee"] = [lee(r) for r in t.itertuples()]
+    orden = {"Se mira mucho, la importación crece más que el resto": 0, "Se mira mucho, la importación crece menos que el resto": 1, "Se mira poco, la importación crece más que el resto": 2, "Se mira poco, la importación crece menos que el resto": 3}
+    t = t.assign(o=t["lee"].map(orden).fillna(4)).sort_values(["o", "vistas"], ascending=[True, False])
+    venta = lambda r, v: v if (r.con_venta or 0) >= 3 and (r.piso or 0) >= 20 else None
+    L.hoja("Por producto", "Cada tipo de producto con lo que dice la aduana, TikTok, las tiendas en línea y las tiendas de la calle. Empieza por aquí.",
+        [("Tipo de producto", 30, "", "C"), ("Lectura", 52, "", "S"), (f"Importación, 12 meses hasta {fin} (USD)", 15, "n", "L"), ("12 meses anteriores (USD)", 15, "n", "L"), ("Cambio", 9, "%", "C"), ("Cambio en kilos", 9, "%", "C"), ("Cambio, últimos 3 meses contra los mismos del año pasado", 13, "%", "C"),
+         ("Videos de TikTok", 9, "n", "C"), ("Vistas del video del medio", 11, "n", "C"), ("Guardados por mil vistas", 11, "d", "C"), ("Tiendas que lo muestran en TikTok", 11, "n", "C"), ("Tiendas en línea que lo venden", 11, "n", "C"), ("Productos en línea", 10, "n", "C"), ("Precio del medio en línea (Bs)", 11, "d", "C"),
+         ("Cambio de precio en un año, 4 cadenas", 12, "%", "C"), ("Vendidos en línea, mínimo", 11, "n", "C"), ("Ventas en línea, mínimo (Bs)", 12, "n", "C"), ("Tiendas en Uyustus y Eloy Salmón", 11, "n", "C"), ("Proveedores de afuera encontrados", 12, "n", "C"), ("De dónde viene más", 15, "", "L"), ("Parte de ese país", 9, "%", "C"), ("Códigos de aduana", 30, "", "S")],
+        ([r.tipo, r.lee, r.imp, r.imp_antes, ("=C{r}/D{r}-1", r.cre), r.kilos / r.kilos_antes - 1, r.tri / r.tri_antes - 1, r.videos, r.vistas, r.guarda, r.tk, r.tiendas, r.productos, r.bs, r.sube, venta(r, r.piso), venta(r, r.venta), r.calle, r.prov, r.pais, r.parte, r.codigos] for r in t.itertuples()))
+    junto = lambda x, k=8: ", ".join(sorted(x)[:k]) + (f" y {len(x) - k} más" if len(x) > k else "") if isinstance(x, set) else None
+    L.hoja("Por marca", "Cada marca vista en dos fuentes o más, o importada y en 8 tiendas o más: dónde se vende, quién la muestra, quién la trae y de quién viene.",
+        [("Marca", 24, "", "L"), ("Fuentes", 9, "n", "C"), ("Tipo", 12, "", "S"), ("País de la marca", 15, "", "S"), ("Rubro principal", 26, "", "C"), ("Tiendas en línea", 9, "n", "C"), ("Productos", 10, "n", "C"), ("Precio del medio (Bs)", 11, "d", "C"), ("Vendidos en línea, mínimo", 11, "n", "C"),
+         ("Importación estimada, 12 meses (USD)", 14, "n", "S"), ("Equipos con permiso de la ATT", 11, "n", "L"), ("Tiendas en TikTok", 9, "n", "C"), ("Vistas del video del medio", 11, "n", "C"), ("¿Sabemos quién la trae?", 14, "", "C"), ("Quién dice traerla o representarla", 60, "", "L"), ("Proveedor de afuera", 44, "", "L"), ("Pidió registrar su marca aquí en 2026", 34, "", "L")],
+        ([i, r["n"], r["Tipo"], r["País de la marca"], r["Rubro principal"], r["Tiendas que la venden"], r["Productos a la vista"], r["Precio del medio (Bs)"], r["Vendidos, mínimo"], r["Importación estimada, 12 meses (USD)"], r["Equipos con permiso vigente de la ATT"], r["Tiendas que la muestran"], r["Vistas del video del medio"],
+          "Sí" if isinstance(r["trae"], set) else "No la encontramos", junto(r["trae"]), junto(r["afuera"]), r["pide"]] for i, r in zip(m.index, m.to_dict("records"))))
+    f = pd.read_parquet(DATOS / "fichas_empresas.parquet", columns=["clave", "empresa", "pais"]).query("pais == 'BO'").drop_duplicates("clave").set_index("clave")["empresa"]
+    q = pd.read_excel(LIBROS / "4_Empresas.xlsx", sheet_name="Empresas").drop_duplicates("Empresa").set_index("Empresa")
+    v = pd.read_excel(LIBROS / "11_TikTok.xlsx", sheet_name="Tiendas").set_index("Cuenta")
+    dato = lambda r, k: q[k].get(f.get(r.ficha)) if r.ficha else None
+    L.hoja("Por empresa", "Cada empresa que aparece en dos fuentes distintas o más, en una sola fila.",
+        [("Empresa", 36, "", "L"), ("Fuentes", 9, "n", "C"), ("En cuáles", 50, "", "C"), ("Productos en línea", 10, "n", "C"), ("Página", 28, "", "L"), ("Cuenta de TikTok", 24, "", "L"), ("Seguidores", 11, "n", "L"), ("Vistas del video del medio", 11, "n", "C"), ("Qué muestra en TikTok", 40, "", "C"), ("Local visto en", 22, "", "L"), ("Rubro de su local", 26, "", "C"), ("Locales en el mapa", 9, "n", "L"),
+         ("Ingresos de la gestión (Bs)", 15, "n", "L"), ("Importación de medicamentos (USD)", 14, "n", "S"), ("Registros donde figura", 36, "", "L"), ("Marcas que dice representar", 44, "", "L"), ("Proveedores de afuera", 50, "", "L"), ("Cómo se unió", 20, "", "C"), ("Nombres que se juntaron", 60, "", "L")],
+        ([r.empresa, r.n, ", ".join(r.fuentes), r.productos, r.sitio, "@" + r.cuenta if isinstance(r.cuenta, str) else None, r.seguidores, v["Vistas del video del medio"].get(f"@{r.cuenta}"), v["Qué muestra más"].get(f"@{r.cuenta}"), ", ".join(r.local), r.rubro or None, dato(r, "Locales en el mapa"),
+          dato(r, "Ingresos de la gestión (Bs)"), dato(r, "Importación de medicamentos (USD)"), r.registros, re.sub(r"(empresa|marca): ", "", r.representa) if isinstance(r.representa, str) else None, ", ".join(r.proveedores[:10]) + (f" y {len(r.proveedores) - 10} más" if len(r.proveedores) > 10 else ""), r.como, " / ".join(r.nombres)] for r in e.itertuples()))
+    L.hoja("Por departamento", "Cuánta gente y negocios hay en cada departamento y cuánto de eso alcanzamos a ver.",
+        [("Departamento", 16, "", "L"), ("Personas (censo, municipios leídos)", 13, "n", "L"), ("Negocios, estimado", 12, "n", "S"), ("Negocios por mil personas", 11, "d", "C"), ("Comercios en el mapa", 11, "n", "L"), ("Tiendas en línea ubicadas", 11, "n", "C"), ("Tiendas en TikTok", 10, "n", "C"), ("Anuncios de empleo", 10, "n", "C"), ("Salidas de bus publicadas", 11, "n", "C"), ("Celulares que entrarían en 2026", 13, "n", "S"), ("Adultos en Facebook e Instagram, desde", 14, "n", "L")],
+        ([i, r["Personas (censo)"], r["Negocios, estimado"], ("=C{r}/B{r}*1000", 1000 * r["Negocios, estimado"] / r["Personas (censo)"]), r["Comercios en el mapa"], r["linea"], r["tiktok"], r["empleo"], r["buses"], r["cel"], r["meta"]] for i, r in zip(z.index, z.to_dict("records"))))
+    L.hoja("Coinciden o no", "Si una fuente dice que algo va arriba, ¿la otra también? Muestra en cuáles apoyarse y en cuáles no.",
+        [("Qué se compara", 20, "", "L"), ("Una fuente", 40, "", "L"), ("La otra", 48, "", "L"), ("Casos", 9, "n", "C"), ("Parecido (1 = igual, 0 = nada)", 13, "d", "C"), ("Probabilidad de verlo por puro azar", 14, "%", "C"), ("Resultado", 24, "", "C")],
+        (list(x) for x in c.sort_values([0, 4], ascending=[False, False]).itertuples(index=False)))
+    L.cerrar("Todo cruzado: producto, marca, empresa y departamento", [
+        "Junta los otros once libros. El detalle de cada cifra está en ellos.",
+        "'Lectura' compara cada tipo con el del medio: 'se mira mucho' es estar en la mitad de arriba en vistas de TikTok, y 'crece más' es estar en la mitad de arriba en cambio de importación. Es una regla nuestra, no una predicción de ventas.",
+        "Vistas no son ventas, y la importación es solo la declarada. Un salto puede ser más compra, más declaración o un embarque grande: por eso está el cambio en kilos al lado.",
+        "Mirando todos los tipos a la vez, lo que se ve en TikTok y lo que sube en la aduana coinciden poco. La hoja 'Coinciden o no' dice qué fuentes se dan la razón. No uses una sola para decidir.",
+        "Cada fuente clasifica a su manera, así que un tipo no abarca exactamente lo mismo en todas. En consolas, el precio incluye juegos; en relojes, la aduana no cuenta los inteligentes; en cámaras, las tiendas de la calle incluyen electrónica y audio; en motos no hay tiendas en línea que las vendan entre las leídas.",
+        "El cambio de precio compara el mismo producto en noviembre de 2025 y de 2026. En audio, herramientas y muebles sale casi todo de Multicenter: muestra lo que hizo esa cadena, no el mercado entero.",
+        "Las empresas se unen por página web, cuenta de red social o nombre propio igual. Los nombres muy comunes no se unen, así que faltan parejas. 'Nombres que se juntaron' deja revisar cada una.",
+        "El mapa y las tiendas de Uyustus y Eloy Salmón salen en parte de la misma fuente. Cuentan como una sola.",
+        "'No la encontramos' no quiere decir que nadie traiga la marca. La búsqueda de representantes fue a fondo solo en tecnología y seguridad.",
+        "No se pudo comparar el precio de TikTok con el de la tienda en línea: casi ningún video dice el modelo exacto."], (dolar, str(dia)[:10]))
+
+
 def prueba():
     from openpyxl import load_workbook
     assert monto("Bs 254,5 millones") == 254.5e6 and monto("USD 1.234") == 1234 and monto("Bs -3,2 millones") == -3.2e6 and monto(None) is None
@@ -916,6 +974,6 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, prueba=prueba)
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus", "eloysalmon", "tiktok"]:
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, prueba=prueba)
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "empresas", "digicorp", "marcas", "proveedores", "transporte", "uyustus", "eloysalmon", "tiktok", "cruce"]:
         hacer[x]()

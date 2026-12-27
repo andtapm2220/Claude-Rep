@@ -94,9 +94,10 @@ python transporte.py                           # transportadoras: salidas por ru
 node uyustus_google.js [eloysalmon]             # Google Maps en la Uyustus, Calatayud y Buenos Aires, o en la Eloy Salmón (antes: python uyustus.py mapa [eloysalmon])
 python uyustus.py [eloysalmon]                 # une Google, Facebook, OpenStreetMap y directorios; estima cuántas tiendas faltan
 python tiktok.py                               # seguidores, videos y vistas de las tiendas en TikTok; retoma si se corta. Después: python excel.py tiktok
+python cruce.py muestra                       # 30 uniones de empresas al azar, para revisar a mano
 python marcas.py medir                         # marcas: cuántas se reconocen y qué tan bien calza el reparto
 python fichas.py                               # una ficha por empresa, con todos los registros
-python excel.py                                # los once libros de Excel, en libros/
+python excel.py                                # los doce libros de Excel, en libros/
 python buscador.py                             # arma los datos de la página web/index.html
 python -m http.server -d web                   # abre el buscador en http://localhost:8000
 python prueba_scraper.py                       # prueba con tiendas ficticias
@@ -106,7 +107,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
-`python excel.py` arma once libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
+`python excel.py` arma doce libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
 |---|---|
@@ -121,6 +122,7 @@ Los datos quedan en `datos/`, que no se sube al repo.
 | `9_Uyustus.xlsx` | Tiendas, Por rubro y calle, Galerías, Cuántas faltan, Precios en TikTok, Tamaño de la feria |
 | `10_Eloy_Salmon.xlsx` | Tiendas, Por rubro y calle, Galerías, Cuántas faltan, Precios en redes, Qué se sabe de la calle |
 | `11_TikTok.xlsx` | Qué se mira, Videos, Precios, Marcas, Tiendas |
+| `12_Cruce.xlsx` | Todo junto por producto, marca, empresa y departamento, y si las fuentes coinciden entre sí |
 
 El color del encabezado separa leído (azul), cálculo (verde) y supuesto (naranja). `python excel.py prueba` compara filas y totales con los datos.
 
