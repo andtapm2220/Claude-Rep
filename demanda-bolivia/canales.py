@@ -154,6 +154,51 @@ def mayoristas():
     return pd.DataFrame(filas)
 
 
+UBICA = r"c[oó]mo llegar|ubicaci[oó]n|ubicad[oa]s|direcci[oó]n|📍|sucursal|vis[ií]ta|te esperamos|encu[eé]ntranos|estamos en|nuestra tienda|galer[ií]a"
+LLEGAR = r"c[oó]mo llegar|puedes llegar|vas a llegar|ubicaci[oó]n (?:de|nuestra|\W)|^\W*ubicaci|nuestra (?:ubicaci|direcci)|d[oó]nde (?:estamos|encontra)"
+
+
+def fijados():
+    """Los videos que cada cuenta dejó fijos arriba de su perfil: están entre los tres primeros y son más viejos que alguno de abajo."""
+    import tiktok
+    encima, tk, filas = {x["id"]: x.get("encima") or "" for x in tiktok.leer("fichas.jsonl")}, tiktok_destino(), []
+    v = pd.DataFrame(tiktok.leer("vistas.jsonl")).drop_duplicates(["cuenta", "id"])
+    for c, g in v.groupby("cuenta", sort=False):
+        ids = g["id"].astype("int64").tolist()
+        for i, x in enumerate(g.itertuples()):
+            t = f"{x.desc or ''} {encima.get(x.id, '')}"
+            filas.append(dict(cuenta=c, id=x.id, vistas=x.vistas, fijo=i < 3 and max(ids[i + 1:], default=0) > ids[i], ubica=bool(re.search(UBICA, t, re.I)), llegar=bool(re.search(LLEGAR, t, re.I)), videos=len(ids)))
+    d = pd.DataFrame(filas).query("videos >= 5")
+    return d.join(tk[["empresa", "mayorista"]], on="cuenta")
+
+
+# A quién contratan para vender. Gana lo que aparece antes; lo que no vende (bancos, cobranza, salud) queda fuera.
+NO_VENDE = r"billetera|qr|credito\w*|bancari\w+|caja de ahorro|social|salud|seguros?|captaciones|microcredito"
+EMPLEOS = [("Redes, chat o página", r"community|marketing digital|redes sociales|social media|online|en linea|e ?commerce|tik ?tok|live|streamer|contenido\w*|creador\w*|whatsapp|chat|trafficker|canales digitales|ventas? digital\w*"),
+           ("Teléfono", r"call ?center|contact center|telemarketing|televentas|teleoperador\w*"),
+           ("Tienda o mostrador", r"tiendas?|mostrador|showroom|sala de ventas|salon de ventas|cajer[oa]s?|dependiente|retail|vendedor\w* (?:de )?(?:ropa|calzado|mueble\w*|interno|libreria|farmacia)|boutique|promotor\w*|impulsador\w*|mercaderista|reponedor\w*"),
+           ("Visita al cliente", r"preventa\w*|pre ventista|preventista\w*|prevendedor\w*|ruta|autoventa\w*|campo|extern[oa]s?|visitador\w*|canal (?:tradicional|horizontal|mayorista|detallista|moderno|farma|pharma)|mayorista\w*|cobertura|vendedor\w* cobrador|b2b"),
+           ("Vendedor o ejecutivo, sin decir dónde", r"vendedor\w*|ventas?|(?:ejecutiv\w+|asesor\w*|representante) comercial\w*")]
+
+
+def puesto(cargo):
+    from tiktok import normal
+    t = normal(re.sub(r"/\w{1,2}\b|\(\w{1,2}\)", "", cargo))
+    return None if re.search(rf"\b(?:{NO_VENDE})\b", t) else next((n for n, r in EMPLEOS if re.search(rf"\b(?:{r})\b", t)), None)
+
+
+def empleos(bajar=False):
+    """Avisos de empleo de ventas: Trabajito (senales.py empleo) y los títulos del índice público de Trabajópolis."""
+    archivo = SALIDA.parent / "trabajopolis.parquet"
+    if bajar:
+        r = requests.get("https://www.trabajopolis.bo/trabajo.xml", timeout=40, headers={"User-Agent": AGENTE})
+        r.raise_for_status()
+        pd.DataFrame(dict(cargo=[c.replace("-", " ") for c in re.findall(r"<loc>https://www\.trabajopolis\.bo/trabajo/\d+/([^<]+)", r.text)], leido=pd.Timestamp.now())).to_parquet(archivo, index=False)
+    a, b = pd.read_parquet(archivo), pd.read_parquet(AQUI / "datos" / "senales" / "empleo.parquet")
+    d = pd.concat([a.assign(fuente="Trabajópolis"), b[b["en_sitemap"]].assign(fuente="Trabajito")])
+    return d.assign(puesto=d["cargo"].map(puesto))[["fuente", "cargo", "puesto"]]
+
+
 def prueba():
     x = senales('<a href="https:\\/\\/www.facebook.com\\/mitienda">f</a><a href="https://wa.me/59170000000">w</a><p>Ventas por mayor y menor. Av. Buenos Aires</p><script>fbq("init","1")</script>')
     assert x["facebook"] and x["whatsapp"] and x["local"] and x["anuncios_meta"] and x["dice"] and not x["tiktok"] and not x["instagram"], x
@@ -161,6 +206,7 @@ def prueba():
     assert not y["facebook"] and not y["anuncios_meta"] and y["dice"] is None, y
     s = pd.read_csv(AQUI / "canales_supuestos.csv")
     assert (s["bajo"] <= s["medio"]).all() and (s["medio"] <= s["alto"]).all() and s.groupby(["tipo", "papel"])["medio"].sum().eq(100).all()
+    assert [puesto(c) for c in ("VENDEDOR PREVENTISTA", "Community Manager", "Promotor de Billetera Digital", "asesor comercial de sala de ventas", "Contador")] == ["Visita al cliente", "Redes, chat o página", None, "Tienda o mostrador", None]
     print("prueba: bien")
 
 

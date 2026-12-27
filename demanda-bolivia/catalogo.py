@@ -89,7 +89,7 @@ def leer():
         qualify row_number() over (partition by split_part(filename, '/', -2), id order by momento desc) = 1""", [archivos]).df()
     d = pd.concat([d.assign(id=d["id"].astype(str)), hipermaxi()], ignore_index=True)
     d["disponible"] = d["disponible"].astype("boolean")
-    d = d[(d["evento"] != "baja") & ~d["tienda"].isin(NO_TIENDA) & d["nombre"].fillna("").str.len().gt(2)].drop(columns="evento")
+    d = d[(d["evento"] != "baja") & ~d["tienda"].isin(NO_TIENDA) & d["nombre"].fillna("").str.len().gt(2) & d["nombre"].ne("#VALUE!")].drop(columns="evento")
     d["nombre"] = d["nombre"].map(reparar)
     d["moneda"] = d["tienda"].map(MONEDA).fillna(d["moneda"])
     d.loc[(d["precio"] <= 0) | d["tienda"].isin(SIN_PRECIO), ["precio", "precio_lista"]] = np.nan
