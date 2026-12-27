@@ -1120,11 +1120,12 @@ def libro_canales():
     pct = lambda x: f"{x:.0%}"
     datos = {k: pct(tm[k].mean()) for k in canales.DESTINO} | {"seguidores": f"{tm['seguidores'].median():,.0f}".replace(",", "."), "pagina_whatsapp": pct(pm["whatsapp"].mean())}
     tipos, redes, n = list(dict.fromkeys(s["tipo"])), ["TikTok", "Facebook", "Instagram"], len(s) + 1
-    # reparto entre las tres redes: tres formas de mirarlo; la del medio es su promedio
+    # reparto entre las tres redes: cinco formas de mirarlo; la del medio es su promedio
     pres, alc, uso = [float(pm[x.lower()].mean()) for x in redes], [10.2, 7.4, 2.6], [.52, .69, .17]
     parte = lambda v: [x / sum(v) for x in v]
-    lentes = list(zip(parte([a * b for a, b in zip(pres, alc)]), parte([a * b for a, b in zip(pres, uso)]), parte(alc)))
-    red = {x: (min(v), sum(v) / 3, max(v)) for x, v in zip(redes, lentes)}
+    reac, ropa = [.42, .50, .09], [.19, .26, .14]
+    lentes = list(zip(parte([a * b for a, b in zip(pres, alc)]), parte([a * b for a, b in zip(pres, uso)]), parte(alc), parte(reac), parte(ropa)))
+    red = {x: (min(v), sum(v) / len(v), max(v)) for x, v in zip(redes, lentes)}
     val = {(r.papel, r.canal, r.tipo): (r.bajo / 100, r.medio / 100, r.alto / 100) for r in s.itertuples()}
     L = Libro("14_Canales_de_mayoristas.xlsx")
     filas = []
@@ -1156,11 +1157,12 @@ def libro_canales():
     L.hoja("Pesos", "Cuánto cuenta cada tipo de mayorista en el total. Van iguales porque nadie publica cuánto vende cada uno.",
            [("Tipo de mayorista", 36, "", "S"), ("Peso", 10, "n", "S"), ("Qué vende", 90, "", "S")],
            [(t, 1, x) for t, x in zip(tipos, ("Ropa, juguetes, belleza, bazar, hogar y celulares: la Uyustus, la Eloy Salmón, las importadoras de Santa Cruz", "Alimentos, bebidas, limpieza y farmacia para tiendas de barrio y mercados", "Computación, seguridad, repuestos, herramientas y materiales para talleres, instaladores y empresas"))])
-    L.hoja("Entre redes", "Cómo se reparte entre TikTok, Facebook e Instagram lo que traen las redes, visto de tres formas.",
+    L.hoja("Entre redes", "Cómo se reparte entre TikTok, Facebook e Instagram lo que traen las redes, visto de cinco formas.",
            [("Red", 12, "", "L"), ("Mayoristas con página que la enlazan", 16, "%", "C"), ("Personas que alcanza en Bolivia (millones)", 16, "d", "L"), ("Gente que dice usarla", 12, "%", "L"),
-            ("Presencia por alcance", 12, "%", "C"), ("Presencia por uso", 12, "%", "C"), ("Mínimo", 9, "%", "S"), ("Estimado", 9, "%", "S"), ("Máximo", 9, "%", "S"), ("Solo alcance", 10, "%", "C")],
-           [(x, pres[i], alc[i], uso[i], ("=B{r}*C{r}/SUMPRODUCT($B$2:$B$4,$C$2:$C$4)", v[0]), ("=B{r}*D{r}/SUMPRODUCT($B$2:$B$4,$D$2:$D$4)", v[1]), ("=MIN(E{r},F{r},J{r})", min(v)), ("=AVERAGE(E{r},F{r},J{r})", sum(v) / 3),
-             ("=MAX(E{r},F{r},J{r})", max(v)), ("=C{r}/SUM($C$2:$C$4)", v[2])) for i, (x, v) in enumerate(zip(redes, lentes))])
+            ("Presencia por alcance", 12, "%", "C"), ("Presencia por uso", 12, "%", "C"), ("Mínimo", 9, "%", "S"), ("Estimado", 9, "%", "S"), ("Máximo", 9, "%", "S"), ("Solo alcance", 10, "%", "C"),
+            ("Reacciones que logran 29 marcas grandes", 14, "%", "L"), ("Solo reacciones", 11, "%", "C"), ("Tiendas de ropa de Sucre que la usan", 14, "%", "L"), ("Solo uso de tiendas", 11, "%", "C")],
+           [(x, pres[i], alc[i], uso[i], ("=B{r}*C{r}/SUMPRODUCT($B$2:$B$4,$C$2:$C$4)", v[0]), ("=B{r}*D{r}/SUMPRODUCT($B$2:$B$4,$D$2:$D$4)", v[1]), ("=MIN(E{r},F{r},J{r},L{r},N{r})", min(v)), ("=AVERAGE(E{r},F{r},J{r},L{r},N{r})", sum(v) / len(v)),
+             ("=MAX(E{r},F{r},J{r},L{r},N{r})", max(v)), ("=C{r}/SUM($C$2:$C$4)", v[2]), reac[i], ("=K{r}/SUM($K$2:$K$4)", v[3]), ropa[i], ("=M{r}/SUM($M$2:$M$4)", v[4])) for i, (x, v) in enumerate(zip(redes, lentes))])
     resto = pag[~pag["mayorista"]]
     nombres = dict(local="Dirección o sucursal", whatsapp="WhatsApp", facebook="Facebook", instagram="Instagram", tiktok="TikTok", youtube="YouTube", linkedin="LinkedIn", telefono="Teléfono con enlace", carrito="Carrito de compras",
                    anuncios_meta="Código de anuncios de Facebook e Instagram", anuncios_google="Código de anuncios de Google", anuncios_tiktok="Código de anuncios de TikTok")
