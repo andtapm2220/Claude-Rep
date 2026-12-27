@@ -34,7 +34,7 @@ def limpio(s):
     """Sin correos, teléfonos ni gente nombrada (la cuenta o el nombre que sigue a la @). Los precios quedan."""
     s = unicodedata.normalize("NFKC", s or "")       # las letras "de fantasía" pasan a letras normales
     s = re.sub(r"\S+@\S+\.\w+|@[\w.]+(?: [A-ZÁÉÍÓÚÑ][\w.]*){0,3}", " ", s)
-    s = re.sub(r"(?:\+?591[ .-]?)?(?<!\d)[67]\d{2}[ .-]?\d{2}[ .-]?\d{3}(?!\d)|(?<!\d)[67]\d{3}[ .-]?\d{4}(?!\d)|(?<!\d)[67]\d(?:[ .-]{1,3}\d{2}){3}(?!\d)|\+\d[\d .-]{7,}\d|(?<!\d)[234][ -]?\d{6}(?!\d)", " ", s)
+    s = re.sub(r"(?:\+?591[ .-]?)?(?<!\d)[67]\d{2}[ .-]?\d{2}[ .-]?\d{3}(?!\d)|(?<!\d)[67]\d{3}[ .-]?\d{4}(?!\d)|(?<!\d)[67](?:[ ._-]{0,3}\d){7}(?!\d)|(?<!\d)\d(?:[ ._-]{1,3}\d){6,}(?!\d)|\d{8,}|\+\d[\d .-]{7,}\d|(?<!\d)[234][ -]?\d{6}(?!\d)", " ", s)
     s = re.sub(r"(?:https?://)?wa\.me/\S*", " ", s)
     return re.sub(r"[ \t]+", " ", s).strip()
 
@@ -60,9 +60,13 @@ def numero(x):
 
 
 def precios(*textos):
-    """Precios en bolivianos que dice el video, en orden y sin repetir."""
-    v = [numero(a or b) for t in textos for a, b in PRECIO.findall(t or "")]
-    return list(dict.fromkeys(p for p in v if 1 <= p <= 300000))
+    """Precios en bolivianos que dice el video, en orden y sin repetir. No cuentan los vales, los ahorros, los puntos ni lo que se paga al mes."""
+    v = []
+    for t in textos:
+        for m in PRECIO.finditer(t or ""):
+            if not re.search(r"(?i)(?:\bhasta|vales?|vouchers?|ahorr\w*|punto\w* =|gift card.{0,8}|premio\w*|sorte\w*)(?: (?:de|por|hasta))*\s*$", t[:m.start()]) and not re.match(r"(?i)\s*(?:al mes|mensual|en vales|de descuento|/ ?wp?)", t[m.end():]):
+                v.append(numero(m[1] or m[2]))
+    return list(dict.fromkeys(p for p in v if 2 <= p <= 300000))
 
 
 def incrustado(html, clave):
@@ -99,47 +103,51 @@ def fecha(i):
 
 def leer(nombre):
     f = DATOS / nombre
-    return [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
+    return [json.loads(l) for l in f.read_text(encoding="utf-8").split("\n") if l] if f.exists() else []
 
 
 # Lo que las tiendas muestran en TikTok y los rubros de buscador.py no distinguen. Se busca en el texto y después en las etiquetas; gana lo que aparece antes.
 PRODUCTOS = [
-    ("Repuestos de celular", r"pantallas? (?:de|para) (?:celular|iphone|xiaomi|samsung)|modelos compatibles|probar pantallas|pantallotas|repuestos? (?:de|para) celular(?:es)?|flex|tactil"),
-    ("Celulares", r"celulares|smartphones?|iphone ?\d*|xiaomi \d+ ?\w*|redmi|poco [xfmc] ?\d|note ?\d+|samsung [as] ?\d+|galaxy [asz] ?\w+|infinix|tecno (?:spark|camon|pova)|honor \w?\d+|pixel \d|a ?[0-5][5-7] (?:5g|a menos)|celular"),
+    ("Repuestos de celular", r"pantallas? (?:de|para) (?:celular|iphone|xiaomi|samsung)|modelos compatibles|probar pantallas|pantallotas|repuestos? (?:de|para) celular(?:es)?|flex de"),
+    ("Celulares", r"celulares|smartphones?|iphone ?\d*|xiaomi \d+ ?\w*|redmi|poco [xfmc] ?\d|note ?\d+|samsung [as] ?\d+|galaxy|infinix|tecno (?:spark|camon|pova)|honor \w?\d+|pixel \d|a ?[0-5][5-7] (?:5g|a menos)|celular"),
     ("Consolas y juegos", r"game ?stick|arcade|game ?retro|ps ?[45]|playstation|nintendo|xbox|consolas?|videojuegos?|mandos?|joystick"),
     ("Televisores y decodificadores", r"televisor(?:es)?|smart ?tv|google tv|tv box|tv \w+ (?:de )?\d\d|decodificador(?:es)?|sintonizador(?:es)?|tdt|apagon ?analogico"),
-    ("Computadoras y tabletas", r"mini ?pcs?|mac ?mini|pc ?de ?escritorio|pc ?gamer|pcs?|ryzen|core i\d|laptops?|notebooks?|macbook|ipads?|tablets?|computadoras?|memoria ram|procesador(?:es)?|tarjeta (?:grafica|de video)"),
+    ("Computadoras y tabletas", r"mini ?pcs?|mac ?mini|pc ?de ?escritorio|pc ?gamer|pcs?|ryzen|core i\d|laptops?|notebooks?|macbook|ipads?|tablets?|computadoras?|imac|kindle|memoria ram|procesador(?:es)?|tarjeta (?:grafica|de video)"),
     ("Cámaras y seguridad", r"camaras?|cctv|videovigilancia|dvr|nvr|imou|ezviz|hikvision|alarmas?|cercos? electricos?|grabador"),
-    ("Audio", r"parlantes?|audifonos?|auriculares|airpods|equipo de sonido|amplificador(?:es)?|microfonos?|karaoke|barra de sonido"),
+    ("Audio", r"parlantes?|jbl|boombox|audifonos?|auriculares|airpods|equipo de sonido|amplificador(?:es)?|microfonos?|karaoke|barra de sonido"),
     ("Relojes inteligentes y relojes", r"smart ?watch(?:es)?|reloj(?:es)?"),
     ("Accesorios de electrónica", r"aros? ?de ?luz|power ?bank|cargador(?:es)?|cables?|proyector(?:es)?|alexa|echo dot|drones?|drone|tripodes?|fundas?|kits? tiktoker|impresoras?|teclados? (?!musical)|mouse|monitor(?:es)?|router|switch|starlink"),
     ("Ventiladores y clima", r"ventilador(?:es)?|aires? acondicionados?|calefactor(?:es)?|estufas?|climatizador(?:es)?"),
-    ("Electrodomésticos", r"refrigerador(?:es)?|heladeras?|freezer|lavadoras?|cocinas? (?!de (?:madera|juguete))|microondas|hornos?|licuadoras?|batidoras?|freidoras?|aspiradoras?|electrodomesticos|planchas? (?!de cabello|de pelo)|sandwicheras?|cafeteras?|hervidor"),
+    ("Electrodomésticos", r"refrigerador(?:es)?|heladeras?|freezer|lavadoras?|cocinas? (?!de (?:madera|juguete))|microondas|hornos?|licuadoras?|batidoras?|freidoras?|arroceras?|picadoras?|pipoqueras?|maquinas? de cafe|aspiradoras?|electrodomesticos|planchas? (?!de cabello|de pelo)|sandwicheras?|cafeteras?|hervidor"),
+    ("Equipos para salones de belleza", r"sillon(?:es)? de (?:maquillaje|barber\w+|peluqueria)|lava ?cabezas?|camillas?|lampara de unas"),
     ("Cuidado del cabello", r"rizador(?:es)?|estilizador(?:es)?|planchas? de (?:cabello|pelo)|secador(?:as?)? de (?:cabello|pelo)|cepillo alisador|shampoo|keratina|tintes?|cortadoras? de cabello|maquinas? de cortar"),
-    ("Cosméticos y perfumes", r"perfumes?|fragancias?|maquillaje|skin ?care|serum|labial(?:es)?|cremas?|protector solar|bloqueador|cosmeticos?|mascarillas?|pestanas"),
+    ("Belleza y perfumes", r"unas (?:press|postizas|acrilicas)|afeitadoras?|depiladoras?|masajeador(?:es)?|perfumes?|fragancias?|maquillaje|skin ?care|serum|labial(?:es)?|cremas?|protector solar|bloqueador|cosmeticos?|mascarillas?|pestanas"),
     ("Juegos de mesa y coleccionables", r"juegos? ?de ?mesa|monopolio|funko ?pop|funkos?|figuras? de coleccion|cartas? pokemon|pokemon|rompecabezas|ajedrez"),
     ("Montables y bicicletas", r"carr(?:o|it|os|ito|itos)s? (?:a|de) bateria|autos? (?:a|de) bateria|triciclos?|bicicletas?|scooters?|patinetas?|patines|montables?|cuadratrack"),
     ("Juguetes", r"juguetes?|jugueteria|casitas? de (?:madera|munecas)|casita|casitademunecas|munec[oa]s?|peluches?|dinosaurios?|legos?|hot ?wheels|pistas? de carreras?|cocinas de (?:madera|juguete)|slime|didacticos?|barbie|labubu|inflables?|pistolas? de agua"),
-    ("Navidad y fiestas", r"arbol(?:es|itos?)?|adornos?|pesebres?|nacimiento|luces|manteles|cotillon|globos|disfraz|disfraces|decoracion(?:es)? (?:navidena|de navidad)|canastas?|canastones"),
+    ("Navidad y fiestas", r"arbol(?:es|itos?)?|adornos?|pesebres?|nacimiento (?!de)|luces (?:de navidad|navidenas|arboles|adornos)|manteles|cotillon|globos|disfraz|disfraces|decoracion(?:es)? (?:navidena|de navidad)|canastas?|canastones"),
     ("Calzado", r"zapatillas?|zapatos?|calzados?|botines?|botas?|tenis|sandalias?|chuteras?|tacones|sneakers|abarcas|plataformas"),
-    ("Ropa y accesorios", r"ropa|poleras?|jeans?|pantalon(?:es)?|vestidos?|chamarras?|chaquetas?|camisas?|blusas?|pijamas?|bikinis?|trajes?|fardos?|conjuntos?|lenceria|mochilas?|carteras?|bolsos?|maletas?|gorras?|poncho?s?|ponchillos|joyas?|aretes|anillos?|lentes|camisetas?|uniformes?|deportivos?|buzos?|shorts?|brasier(?:es)?|fajas?|abrigos?|outfits?"),
+    ("Ropa y accesorios", r"ropa|poleras?|jeans?|pantalon(?:es)?|vestidos?|chamarras?|chaquetas?|camisas?|blusas?|pijamas?|bikinis?|trajes?|fardos?|conjuntos? (?:de|deportivos?)|lenceria|mochilas?|carteras?|bolsos?|maletas?|gorras?|ponchos?|ponchillos|joyas?|aretes|anillos de|lentes de|camisetas?|uniformes (?:de|escolares|medicos|deportivos)|buzos?|shorts?|brasier(?:es)?|fajas?|abrigos?|outfits?"),
     ("Bebés", r"coches? (?:de|para) beb\w+|cunas?|bebes?|corral(?:es)?|biberon(?:es)?|panales|andador(?:es)?"),
     ("Motos y vehículos eléctricos", r"motos?|motocicletas?|moto electrica|vehiculos? electricos?|cuadriciclos?|cascos?|torito|minibus(?:es)?|autos? electricos?"),
     ("Repuestos y accesorios de auto", r"repuestos?|autopartes|llantas?|aros|baterias? (?:de|para) (?:auto|carro|moto)|aceite(?:s)? (?:de motor|sintetico|mobil|para motor)|lubricantes?|amortiguador(?:es)?|suspension|frenos?|filtros?|radio para auto|faros|motor(?:es)?"),
     ("Herramientas y construcción", r"herramientas?|taladros?|amoladoras?|atornillador(?:es)?|soldador(?:as?)?|compresor(?:es)?|bombas? de agua|ceramicas?|porcelanatos?|griferias?|sanitarios?|pinturas?|cemento|generador(?:es)?|motobombas?|hidrolavadoras?|sierras?|mezcladoras?|calaminas?|pisos? (?:de|flotante|vinilico)"),
     ("Energía e iluminación", r"paneles? solar(?:es)?|energia solar|inversor(?:es)?|ups|reguladores? de voltaje|estabilizador(?:es)?|focos?|lamparas?|luminarias?|reflector(?:es)?|led"),
-    ("Muebles y colchones", r"muebles?|sillas?|sillon(?:es)?|sofas?|mesas? (?!de regalos)|escritorios?|roperos?|colchon(?:es)?|camas?|sommier|estantes?|closets?|comedor(?:es)?"),
+    ("Muebles y colchones", r"muebles?|sillas?|sillon(?:es)?|sofas?|mesas? (?:pegables?|plegables?|gamer|de centro|de comedor|de noche|ratonas?)|escritorios? (?:gamer|en l|de|para)|roperos?|colchon(?:es)?|camas?|sommier|estantes?|closets?|juegos? de comedor"),
     ("Hogar y cocina", r"ollas?|sarten(?:es)?|vajillas?|termos?|tazas?|vasos?|cubiertos|cuchillos?|menaje|sabanas?|edredon(?:es)?|cortinas?|alfombras?|organizador(?:es)?|toallas?|tomatodos?|almohadas?|frazadas?|utensilios|piscinas?|carpas?|espejos?"),
     ("Libros y útiles", r"libros?|novelas?|cuadernos?|utiles|mochilas escolares|lapices|marcadores|boligrafos?|pizarras?|agendas?|material escolar|leer|leyendo|booktok"),
+    ("Flores y regalos", r"flores (?!y diaz)|ramos? de|floreria|girasoles"),
+    ("Equipos para negocios", r"puntos? de venta|gaveteros?|lector(?:es)? de codigos?|registradora|quiosco|autoservicio|montacargas?|guinches?|eslingas?|maquinaria|selladoras?"),
+    ("Detectores de metales", r"detector(?:es)? de (?:metales|oro)|detectorismo|gold monster|minelab"),
     ("Deportes", r"pesas?|mancuernas?|trotadoras?|caminadoras?|gimnasio|pelotas?|balon(?:es)?|raquetas?|set de boxeo|futbol|suplementos?|proteinas?|creatina|whey"),
-    ("Comida y bebidas", r"pollo|carnes?|parrilla|parrillada|pizzas?|chocolates?|galletas?|helados?|vinos?|cervezas?|bebidas?|panetones?|paneton|lacteos|yogurt?|cafe|snacks?|dulces|tortas?|salchichas?|recetas?|embutidos?|singani|whisky|refrescos?|frutas?|picana"),
-    ("Campo y mascotas", r"mascotas?|perros?|gatos?|semillas?|agroquimicos?|fertilizantes?|herbicidas?|ganado|soya|maiz|tractor(?:es)?|cultivos?|veterinari[oa]s?|agro"),
+    ("Comida y bebidas", r"pollo|carnes?|parrilla|parrillada|pizzas?|chocolates?|galletas?|helados?|vinos?|cervezas?|bebidas?|panetones?|paneton|lacteos|yogurt?|cafe|snacks?|dulces|tortas?|salchichas?|recetas?|embutidos?|singani|whisky|refrescos?|frutas?|jugos?|nectar|avena|arroz|leche|picana"),
+    ("Campo y mascotas", r"mascotas?|perros?|gatos?|semillas?|agroquimicos?|fertilizantes?|insecticidas?|herbicidas?|ganado|soya|maiz|tractor(?:es)?|cultivos?|veterinari[oa]s?|agro"),
     ("Salud y equipo médico", r"medicamentos?|farmacia|vitaminas?|tensiometro|equipos? medicos?|colageno|laboratorio"),
     ("Instrumentos musicales", r"guitarras?|violin(?:es)?|teclados? musical(?:es)?|piano|bateria acustica|instrumentos? musicales?|charango"),
 ]
 REGLAS = re.compile(r"\b(?:" + "|".join(f"(?P<r{i}>(?:{r})(?=\\W|$|(?<=\\s)))" for i, (_, r) in enumerate(PRODUCTOS)) + ")")
 # Etiquetas que la tienda pone en todo lo que publica: no dicen qué hay en ese video. Y frases donde el producto no es lo que se vende
-RUIDO = re.compile(r"(?:escri\w+|llam\w+|contact\w+|consult\w+|desde|por|al|tu|su|nro|numero|numeros) (?:al |tu |su |el |de |nuestro )*(?:celular(?:es)?|whatsapp)|en vivo|casco viejo|luces camara|a la mesa|mesa de regalos")
+RUIDO = re.compile(r"(?:escri\w+|llam\w+|contact\w+|consult\w+|desde|por|al|tu|su|nro|numero|numeros) (?:al |tu |su |el |de |nuestro )*(?:celular(?:es)?|whatsapp)|en vivo|casco viejo|luces camara|detras de camaras|(?:\d+ ?\w*|\w+) anillo|(?:el|lo) que vino|fundir el motor|motor de busqueda|arroz y feijao|herramientas? (?:web|digital(?:es)?|de ia|de dahua)|arbol de los angeles|clases de \w+")
 
 
 def producto(texto, propias=()):
@@ -161,6 +169,7 @@ def tabla():
     f = pd.DataFrame(leer("fichas.jsonl") or [dict(id="", cuenta="", momento="")]).drop_duplicates("id", keep="last")
     f = f.reindex(columns=["id", "desc", "encima", "vistas", "megusta", "comentarios", "compartidos", "guardados", "pais", "temas", "videos_cuenta"]).rename(columns=dict(desc="desc_f", vistas="vistas_f"))
     d = d.merge(f, on="id", how="left")
+    d[["desc", "desc_f", "encima"]] = d[["desc", "desc_f", "encima"]].map(limpio, na_action="ignore")      # por si la limpieza mejoró después de leer
     d["texto"] = d["desc_f"].where(d["desc_f"].fillna("").ne(""), d["desc"]).fillna("")
     d["encima"] = d["encima"].fillna("")
     d["fecha"] = [fecha(i).replace(tzinfo=None) - dt.timedelta(hours=4) for i in d["id"]]       # hora de Bolivia
@@ -207,11 +216,15 @@ def main(solo):
             time.sleep(max(0, toca - time.monotonic()))
             continue
         c, i = (faltan[0], None) if cual else fichas[0][3:1:-1]
-        r = s.get(f"https://www.tiktok.com/embed/@{c}" if cual else f"https://www.tiktok.com/@{c}/video/{i}", headers=CABECERA, timeout=30)
-        if r.status_code == 429:
+        try:
+            r = s.get(f"https://www.tiktok.com/embed/@{c}" if cual else f"https://www.tiktok.com/@{c}/video/{i}", headers=CABECERA, timeout=30)
+        except requests.RequestException as e:
+            r = None
+            print("Corte de red:", type(e).__name__, flush=True)
+        if r is None or r.status_code == 429:
             frenos += 1
             if frenos >= 12:
-                return print("Me detengo: TikTok sigue pidiendo ir más despacio (429). Vuelve a correrlo más tarde y retoma.")
+                return print("Me detengo: TikTok sigue pidiendo ir más despacio (429) o no hay red. Vuelve a correrlo más tarde y retoma.")
             toca = time.monotonic() + ESPERA
             time.sleep(PAUSA if cual else ESPERA)
             continue
@@ -236,15 +249,15 @@ def main(solo):
 
 def prueba():
     assert limpio("Pide al 63121621 o @ana.r, tel 2-245678: 140 Bs") == "Pide al o , tel : 140 Bs"
-    assert limpio("precio 💻 72.59..01.50 / 𝟳𝟮𝟱𝟵𝟬𝟭𝟱𝟬 Respuesta a @Ana Rojas hola") == "precio 💻 / Respuesta a hola"
+    assert limpio("precio 💻 72.59..01.50 72..59.0.1-50 7_5_2_1_6_0_3 / 𝟳𝟮𝟱𝟵𝟬𝟭𝟱𝟬 Respuesta a @Ana Rojas hola") == "precio 💻 / Respuesta a hola"
     assert sin_gente({"desc": "🎄 @Ana Rojas mira", "textExtra": [{"start": 3, "end": 13, "userId": "1"}]}) == "🎄 mira"
     assert precios("SINTONIZADOR / 140 Bs / Entregas") == [140] and precios("A solo 3490 bs") == [3490] and precios("Bs. 1.299,50 antes Bs1,500") == [1299.5, 1500] and precios("50% de descuento, 2x1") == []
-    assert precios("Precio: 89.90 bs") == [89.9] and precios("5000 mAh, 12 GB") == []
+    assert precios("Precio: 89.90 bs") == [89.9] and precios("5000 mAh, 12 GB") == [] and precios("vales de hasta Bs 1.600, 1 punto = 1 Bs, ahorra 50 Bs, a 90 Bs") == [90]
     assert fecha("7608712282260000007").date().isoformat() == "2026-02-19"
     e = '<script id="__FRONTITY_CONNECT_STATE__" type="application/json">' + json.dumps({"source": {"data": {"/embed/@x": {"userInfo": {"uniqueId": "x", "nickname": "X", "followerCount": 5}, "videoList": [{"id": "1", "desc": "a", "playCount": 9}]}}}}) + "</script>"
     assert cuenta(e)[0]["seguidores"] == 5 and cuenta(e)[1] == [("1", "a", 9)] and cuenta("<html>") == (None, []) and ficha("<html>") is None
-    p = [producto("Escríbenos al celular #lapaz"), producto("Nuevas tablets de Xiaomi #celulares", {"celulares"}), producto("A solo 90 Bs #zapatillas #parati"), producto("Cocinas de madera"), producto("Cocina a gas 4 hornallas")]
-    assert p == [None, "Computadoras y tabletas", "Calzado", "Juguetes", "Electrodomésticos"], p
+    p = [producto("Escríbenos al celular #lapaz"), producto("Nuevas tablets de Xiaomi #celulares", {"celulares"}), producto("A solo 90 Bs #zapatillas #parati"), producto("Cocinas de madera"), producto("Cocina a gas 4 hornallas"), producto("Av. Banzer 3er anillo, todos alrededor de la mesa")]
+    assert p == [None, "Computadoras y tabletas", "Calzado", "Juguetes", "Electrodomésticos", None], p
     print("prueba: bien")
 
 

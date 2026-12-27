@@ -836,12 +836,20 @@ def libro_tiktok():
     c = c.drop_duplicates("cuenta", keep="last").merge(pd.read_csv(AQUI / "tiktok_cuentas.csv", keep_default_na=False), on="cuenta").join(primero, on="cuenta")
     c = c[c["seguidores"].notna()]
     d = tiktok.tabla()
+    # si la mayoría de sus videos se suben desde otro país, es la cuenta de la marca afuera y no la de una tienda de aquí
+    afuera = d[d["pais"].notna()].groupby("cuenta")["pais"].agg(lambda x: x.ne("BO").mean())
+    afuera = set(afuera[afuera > .5].index)
+    c = c[~c["cuenta"].isin(afuera)]
     d = d[d["cuenta"].isin(c["cuenta"])].merge(c[["cuenta", "empresa", "ciudad", "rubro"]], on="cuenta").sort_values("vistas", ascending=False)
-    d["marca"] = [marcas.ALIAS.get(m, m) for m in (marcas.en_nombre(tiktok.normal(t + " " + e)) for t, e in zip(d["texto"], d["encima"]))]
+    # modelos que se nombran sin la marca, y marcas que aquí son otra cosa (un barrio, una tienda, un ramo de flores)
+    linea = {"galaxy": "samsung", "iphone": "apple", "ipad": "apple", "macbook": "apple", "imac": "apple", "airpods": "apple", "redmi": "xiaomi", "poco": "xiaomi"}
+    aparte = re.compile(r"\b(?:rosita|hipermaxi|ramo|cotoca|san juan)\b")
+    texto = [aparte.sub(" ", re.sub(r"\b(?:galaxy|iphone|ipad|macbook|imac|airpods|redmi|poco (?=[xfmc] ?\d))", lambda m: linea[m[0].strip()] + " ", tiktok.normal(t + " " + e))) for t, e in zip(d["texto"], d["encima"])]
+    d["marca"] = [marcas.ALIAS.get(m, m) for m in map(marcas.en_nombre, texto)]
     d["mes"] = d["fecha"].dt.strftime("%Y-%m")
     d["reac"] = d[["megusta", "comentarios", "compartidos", "guardados"]].sum(axis=1, min_count=4)
     # muchas vistas y casi ninguna reacción es lo que deja la publicidad pagada
-    d["pagado"] = (d["vistas_f"] >= 20000) & (d["reac"] / d["vistas_f"] < .003)
+    d["pagado"] = (d["vistas_f"] >= 20000) & (d["reac"] / d["vistas_f"] < .01)
     una = lambda s: re.sub(r"\s+", " ", str(s)).strip()
     fin = len(d) + 1
     col = lambda x: f"Videos!${x}$2:${x}${fin}"
@@ -885,9 +893,10 @@ def libro_tiktok():
         f"Son {len(c)} cuentas y {len(d):,} videos, leídos el {dia}. TikTok entrega entre 9 y 13 videos por cuenta: los que la tienda fijó arriba y los más recientes, no todos.".replace(",", ".", 1) if len(d) > 999 else f"Son {len(c)} cuentas y {len(d)} videos, leídos el {dia}. TikTok entrega entre 9 y 13 videos por cuenta: los que la tienda fijó arriba y los más recientes, no todos.",
         "Vistas no son ventas. Muestran qué llama la atención, y pueden venir de otros países o de publicidad pagada.",
         "'Contra lo normal de la tienda' compara el video con el del medio de esa misma tienda: 3 quiere decir tres veces más vistas que lo habitual ahí. Sirve para comparar tiendas grandes con chicas.",
-        "'Publicidad pagada' es una sospecha: 20.000 vistas o más, y menos de 3 reacciones por cada mil. TikTok no lo dice.",
+        "'Publicidad pagada' es una sospecha: 20.000 vistas o más, y menos de 10 reacciones por cada mil, cuando lo normal en estas tiendas es entre 17 y 55. TikTok no lo dice.",
         "El tipo de producto y la marca se buscan en el texto. Donde el texto no nombra el producto, queda 'Sin producto claro': suelen ser ubicaciones, saludos y sorteos.",
         "Diciembre pesa mucho por ser lo más reciente: hay juguetes y Navidad de más. Para ver qué sube y qué baja hay que repetir la lectura; las columnas 'ganados' se llenan desde la segunda.",
+        "Quedaron fuera {} cuentas que publican desde otro país: {}.".format(len(afuera), ", ".join("@" + x for x in sorted(afuera))),
         "No se guardaron teléfonos, comentarios ni nombres de personas etiquetadas."])
 
 
