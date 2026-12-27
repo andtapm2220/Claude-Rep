@@ -992,7 +992,7 @@ def libro_vehiculos():
         i = 1 + grupos.index(g)
         c.add_series({"name": g, "categories": ["Mes a mes", 1, 0, len(p), 0], "values": ["Mes a mes", 1, i, len(p), i], "line": {"color": color, "width": 2.25}})
     c.set_title({"name": "Autos eléctricos e híbridos importados cada mes, millones de dólares", "name_font": {"size": 12, "name": "Arial"}, "overlay": False})
-    c.set_y_axis({"num_format": "0", "display_units": "millions", "display_units_visible": False, "major_gridlines": {"visible": True, "line": {"color": "#E5E5E5"}}, "line": {"none": True}})
+    c.set_y_axis({"num_format": "0,,", "major_gridlines": {"visible": True, "line": {"color": "#E5E5E5"}}, "line": {"none": True}})
     c.set_x_axis({"num_font": {"rotation": -45, "size": 8}, "interval_unit": 3})
     c.set_legend({"position": "bottom"}), c.set_size({"width": 760, "height": 380})
     h.insert_chart(1, len(grupos) + 5, c)
@@ -1017,6 +1017,11 @@ def libro_vehiculos():
     L.hoja("Motos por departamento", "Motos con placa contra hogares que dijeron tener moto en el censo.",
         [("Departamento", 18, "", "L"), ("Motos con placa, 2015", 12, "n", "L"), ("2020", 12, "n", "L"), ("2024", 12, "n", "L"), ("2025", 12, "n", "L"), ("Aumento en 2025", 11, "n", "C"), ("Cambio desde 2020", 10, "%", "C"), ("Hogares, censo 2024", 12, "n", "L"), ("Hogares con moto", 12, "n", "L"), ("Parte de los hogares con moto", 11, "%", "C"), ("Motos con placa por hogar con moto, 2024", 13, "d", "C"), ("Hogares con moto que no alcanzan a tener una con placa del departamento", 17, "n", "S")],
         ([i, x[2015], x[2020], x[2024], x[2025], ("=E{r}-D{r}", x[2025] - x[2024]), ("=E{r}/C{r}-1", x[2025] / x[2020] - 1), x["hogares"], x["con_moto"], ("=I{r}/H{r}", x["con_moto"] / x["hogares"]), ("=D{r}/I{r}", x[2024] / x["con_moto"]), ("=MAX(0,I{r}-D{r})", max(0, x["con_moto"] - x[2024]))] for i, x in zip(dep.index, dep.to_dict("records"))))
+    total, e = r[r["clase"] == "moto"].groupby("anio")["n"].sum(), a[a["grupo"] == "Motos a combustión"].groupby("gestion")["kilos"].sum()
+    kg = k.at["Motos a combustión", "last"]
+    L.hoja("Motos, entran y con placa", "Motos importadas cada año contra las que se sumaron al registro.",
+        [("Año", 8, "", "L"), ("Kilos importados", 14, "n", "L"), ("Motos importadas", 12, "n", "S"), ("Motos con placa al cierre del año", 14, "n", "L"), ("Motos que se sumaron al registro", 14, "n", "C"), ("Sumadas al registro por cada 100 importadas", 14, "n", "S")],
+        ([str(y), e[y], (f"=B{{r}}/{kg!r}", e[y] / kg), total[y], total[y] - total[y - 1], ("=E{r}/C{r}*100", (total[y] - total[y - 1]) / (e[y] / kg) * 100)] for y in range(2015, 2026)))
     mm = hog.merge(m.drop(columns=["departamento", "municipio"]), on="k", how="left").sort_values(2025, ascending=False, na_position="last")
     L.hoja("Motos por municipio", "Lo mismo por municipio. Mucha gente saca la placa en otro municipio: sirve para ver dónde se registran y dónde viven.",
         [("Municipio", 30, "", "L"), ("Departamento", 14, "", "L"), ("Motos con placa, 2020", 12, "n", "L"), ("2024", 12, "n", "L"), ("2025", 12, "n", "L"), ("Aumento en 2025", 11, "n", "C"), ("Hogares, censo 2024", 12, "n", "L"), ("Hogares con moto", 12, "n", "L"), ("Parte de los hogares con moto", 11, "%", "C"), ("Motos con placa por hogar con moto, 2024", 13, "d", "C")],
@@ -1024,13 +1029,13 @@ def libro_vehiculos():
 
     b = pd.read_csv(AQUI / "vehiculos_marcas.csv")
     L.hoja("Marcas y quién las trae", "Qué empresa importa, ensambla o representa cada marca, con la frase que lo prueba.",
-        [("Qué", 16, "", "L"), ("Marca", 20, "", "L"), ("País de la marca", 16, "", "S"), ("Empresa en Bolivia", 34, "", "L"), ("Ciudad", 20, "", "L"), ("¿Ensambla aquí?", 10, "", "L"), ("Tipo", 14, "", "L"), ("Página", 30, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 70, "", "L"), ("Fuente", 9, "u", "L")],
-        ([x.que, x.marca, x.pais_marca, x.empresa_boliviana, x.ciudad, x.ensambla_aqui, x.tipo, x.sitio, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, enlace(x.url)] for x in b.itertuples()), 2)
+        [("Qué", 16, "", "L"), ("Marca", 20, "", "L"), ("País de la marca", 16, "", "S"), ("Empresa en Bolivia", 34, "", "L"), ("Ciudad", 20, "", "L"), ("¿Ensambla aquí?", 10, "", "L"), ("Tipo", 14, "", "L"), ("Página", 30, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 70, "", "L"), ("Ojo", 40, "", "S"), ("Fuente", 9, "u", "L")],
+        ([x.que, x.marca, x.pais_marca, x.empresa_boliviana, x.ciudad, x.ensambla_aqui, x.tipo, x.sitio, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, x.nota, enlace(x.url)] for x in b.itertuples()), 2)
     pr = pd.read_csv(AQUI / "vehiculos_precios.csv")
     _, dolar, dia = buscador.cargar()
     L.hoja("Precios", "Precios publicados en Bolivia, por modelo.",
-        [("Qué", 16, "", "L"), ("Marca", 18, "", "L"), ("Modelo", 34, "", "L"), ("Tipo", 18, "", "L"), ("Cilindrada (cc)", 10, "n", "L"), ("Autonomía (km)", 10, "n", "L"), ("Condición", 10, "", "L"), ("Precio publicado", 12, "n", "L"), ("Moneda", 8, "", "L"), ("Precio en Bs", 12, "n", "C"), ("Vendedor", 30, "", "L"), ("Ciudad", 16, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 60, "", "L"), ("Fuente", 9, "u", "L")],
-        ([x.que, x.marca, x.modelo, x.tipo, x.cilindrada_cc, x.autonomia_km, x.condicion, x.precio, x.moneda, ('=IF(I{r}="USD",H{r}*dolar,H{r})', x.precio * (dolar if x.moneda == "USD" else 1)), x.vendedor, x.ciudad, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, enlace(x.url)] for x in pr.itertuples()), 3)
+        [("Qué", 16, "", "L"), ("Marca", 18, "", "L"), ("Modelo", 34, "", "L"), ("Tipo", 18, "", "L"), ("Cilindrada (cc)", 10, "n", "L"), ("Autonomía (km)", 10, "n", "L"), ("Condición", 10, "", "L"), ("Precio publicado", 12, "n", "L"), ("Moneda", 8, "", "L"), ("Precio en Bs", 12, "n", "C"), ("Vendedor", 30, "", "L"), ("Ciudad", 16, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 60, "", "L"), ("Ojo", 40, "", "S"), ("Fuente", 9, "u", "L")],
+        ([x.que, x.marca, x.modelo, x.tipo, x.cilindrada_cc, x.autonomia_km, x.condicion, x.precio, x.moneda, ('=IF(I{r}="USD",H{r}*dolar,H{r})', x.precio * (dolar if x.moneda == "USD" else 1)), x.vendedor, x.ciudad, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, x.nota, enlace(x.url)] for x in pr.itertuples()), 3)
     v = pd.read_excel(LIBROS / "11_TikTok.xlsx", sheet_name="Videos")
     ru = pd.read_csv(AQUI / "tiktok_cuentas.csv").set_index("cuenta")["rubro"]
     v = v[(v["Tipo de producto"] == "Motos y vehículos eléctricos") | v["Cuenta"].str.lstrip("@").map(ru).fillna("").str.contains("moto|auto electrico")]
@@ -1041,15 +1046,17 @@ def libro_vehiculos():
         ([x["Tienda"], x["Lo que dice"], x["Ciudad"], x["Publicado"], x["Vistas"], x["Contra lo normal de la tienda (1 = igual)"], x["Guardados"], x["Precio que dice (Bs)"], x["¿Publicidad pagada?"], enlace(ids.get(i))] for i, x in zip(v.index, v.to_dict("records"))))
     f = pd.read_csv(AQUI / "vehiculos_hechos.csv")
     L.hoja("Qué se sabe", "Leyes, impuestos, carga, combustible, ventas y registros, cada uno con su fuente.",
-        [("Qué", 16, "", "L"), ("Tema", 30, "", "L"), ("Dato", 70, "", "L"), ("Cifra", 14, "", "L"), ("Unidad", 16, "", "L"), ("Lugar", 18, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 70, "", "L"), ("Fuente", 9, "u", "L")],
-        ([x.que, x.tema, x.dato, str(x.cifra) if pd.notna(x.cifra) else None, x.unidad, x.lugar, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, enlace(x.url)] for x in f.itertuples()), 2)
+        [("Qué", 16, "", "L"), ("Tema", 30, "", "L"), ("Dato", 70, "", "L"), ("Cifra", 14, "", "L"), ("Unidad", 16, "", "L"), ("Lugar", 18, "", "L"), ("Fecha del dato", 12, "", "L"), ("Lo que dice la fuente", 70, "", "L"), ("Ojo", 40, "", "S"), ("Fuente", 9, "u", "L")],
+        ([x.que, x.tema, x.dato, str(x.cifra) if pd.notna(x.cifra) else None, x.unidad, x.lugar, str(x.fecha_dato) if pd.notna(x.fecha_dato) else None, x.prueba, x.nota, enlace(x.url)] for x in f.itertuples()), 2)
     L.cerrar("Motos y autos eléctricos en Bolivia", [
         "Importación: base del INE, valor en frontera, hasta " + fin + ". Es lo declarado: no incluye lo que entra sin papeles.",
         "La aduana publica kilos, no unidades. Las unidades son un cálculo: kilos divididos entre el peso por unidad que declaran los países que venden a Bolivia, según la ONU. El mínimo y el máximo usan el peso más alto y el más bajo entre años, con 5% de margen.",
-        "En híbridos y camiones no hay suficientes unidades declaradas para calcularlas, así que quedan vacías donde falta.",
+        "En híbridos sin enchufe, camionetas y motos eléctricas no hay suficientes unidades declaradas para calcularlas, así que quedan vacías donde falta.",
         "Vehículos con placa: INE con datos del registro municipal (RUAT), hasta 2025. No separa eléctricos de gasolina.",
         "'Hogares con moto que no alcanzan' compara el censo de 2024 con las placas del mismo departamento. Puede ser moto sin papeles, pero también placa sacada en otro departamento: no llames contrabando a esa diferencia.",
+        "En 'Motos, entran y con placa', las motos importadas usan el mismo peso por moto para todos los años. Las que no se suman pueden estar sin vender, sin placa o reemplazando a otras dadas de baja.",
         "Marcas, precios y hechos se leyeron de páginas públicas, cada uno con su enlace. Son lo que encontramos, no una lista completa.",
+        "Autos eléctricos: la prensa publicó USD 15,4 millones para 2025 porque contó una sola partida del arancel. Aquí están las dos, con y sin tracción en las cuatro ruedas.",
         "Vistas de TikTok no son ventas."], (dolar, str(dia)[:10]))
 
 
