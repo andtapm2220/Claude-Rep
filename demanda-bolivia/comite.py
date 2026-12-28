@@ -123,17 +123,17 @@ def laminas(D):
     top = lim.head(11)
     resto = [r for r in pick if r not in top.index and r in g.index]
     filas = [(r, x) for r, x in top["nivel"].items()]
-    s("buscan", "En Google mandan la ropa y las laptops, no lo que más entra", G.barras(128, 270, 1080, filas, "Barras: cuánto se busca cada rubro en Google, llantas igual a 100", alto=34, paso=57, izq=370, der=120, resalta=pick)
-      + f"""<div class="caja" style="left:1264px;top:270px;width:528px;height:612px"><h3>Nuestros cuatro</h3>""" + "".join(f"<p><b>{r}</b>: {num(g.at[r, 'nivel'])}{', y eso incluye la del motor del auto' if r == 'Bombas de agua' else ''}</p>" for r in pick) + "<p>Bombas y rodamientos se venden al mecánico, al agricultor y a la ferretería. Casi no pasan por Google.</p></div>",
-      "Google Trends, Bolivia, últimos 12 meses. Índice: llantas = 100. Sin rubros cuya búsqueda mezcla otra cosa, como celulares.",
-      "Google no da cantidades, da un índice. Pusimos los 67 rubros en la misma escala. Celulares sale primero por lejos, pero ahí entra cualquier duda sobre un celular, por eso no está en el gráfico.")
+    s("buscan", f"En Google se busca {top.index[0].split(" y ")[0].lower()} y {top.index[1].split(" y ")[0].lower()}, no lo que más entra", G.barras(128, 270, 1080, filas, "Barras: cuánto se busca cada rubro en Google, llantas igual a 100", alto=34, paso=57, izq=370, der=120, resalta=pick)
+      + f"""<div class="caja" style="left:1264px;top:270px;width:528px;height:612px"><h3>Nuestros cuatro</h3>""" + "".join(f"<p><b>{r}</b>: {num(g.at[r, 'nivel'])}{', y eso incluye la del motor del auto' if r == 'Bombas de agua' else ''}</p>" for r in pick) + "<p>Lavadoras sí se busca. Lo demás se vende al mecánico, al agricultor y a la ferretería, y casi no pasa por Google.</p></div>",
+      "Google Trends, Bolivia, últimos 12 meses. Índice: llantas = 100. Sin rubros cuya búsqueda mezcla otra cosa, como laptops.",
+      "Google no da cantidades, da un índice. Pusimos los 67 rubros en la misma escala. Celulares sale primero por lejos y laptops tercero, pero ahí entra cualquier duda de quien ya tiene uno, por eso no están en el gráfico.")
 
     # Lo que escriben, con las palabras de la gente
     c = ""
     for i, r in enumerate(pick):
-        q = [z for z in g.at[r, "escriben"] if len(z) < 27][:9]
+        q = [z for z in g.at[r, "escriben"] if len(z) < 27 and not B.RUIDO.search(B.llano(z)) and not z.startswith(("una ", "la ", "el "))][:9]
         c += f'<div class="caja" style="left:{128 + i * 424}px;top:270px;width:392px;height:600px;gap:12px"><h3>{r}</h3>' + "".join(f"<p>{html.escape(z)}</p>" for z in q) + "</div>"
-    s("escriben", "Quien busca escribe marcas, medidas y precios", c, "Google Trends, Bolivia, últimos 5 años. De más a menos buscado, para la primera palabra de cada rubro.",
+    s("escriben", "Quien busca escribe marcas, tipos y medidas", c, "Google Trends, Bolivia, últimos 5 años. De más a menos buscado, para la primera palabra de cada rubro.",
       "Son las palabras de la gente, sin corregir. Sirven para dos cosas: qué modelos cotizar primero y qué palabras poner en la página y en los anuncios. El libro 18 tiene la lista completa de los 67 rubros.")
 
     # 5. Dos demandas
@@ -147,7 +147,7 @@ def laminas(D):
         d += f'<line x1="0" y1="{fy(a * 1e6):.0f}" x2="{w}" y2="{fy(a * 1e6):.0f}" stroke="{LINEA}" stroke-width="2"/>'
         q += p(X0 - 14, Y0 + fy(a * 1e6) - 16, f"{a}", 24, SUAVE, alinea="right")
     nota = {"Llantas": (14, -18), "Detergentes y limpieza": (-14, -20), "Ropa": (-14, -18), "Zapatos y zapatillas": (14, -18), "Pañales y toallas": (14, -18), "Lentes": (14, -16), "Audífonos": (-14, 0), "Vinos": (14, -16), "Perfumes": (14, -16), "Parlantes": (14, -18),
-            "Bombas de agua": (14, -18), "Rodamientos": (-14, -18), "Lavadoras y secadoras": (14, 2), "Laptops y tabletas": (14, -12)}
+            "Bombas de agua": (14, -18), "Rodamientos": (14, -50), "Filtros de motor": (-14, -16), "Lavadoras y secadoras": (14, 2), "Laptops y tabletas": (14, -12)}
     pts = g[(g["nivel"] >= 20) & g["importado"].notna() & ((g["mezcla"] == "") | g.index.isin(pick))]
     for r, x in pts.iterrows():
         on = r in pick
@@ -156,19 +156,19 @@ def laminas(D):
             a, b = nota[r]
             q += p(X0 + fx(x.nivel) + a * 1.4, Y0 + fy(x.importado) + b, r, 24, TINTA if on else SUAVE, alinea="left" if a > 0 else "right", peso=600 if on else 400)
     par = lim["nivel"].corr(lim["importado"], method="spearman")
-    s("dos-demandas", "Lo que se busca y lo que entra son dos mercados distintos", svg(X0, Y0, w, h, d, "Puntos: cada rubro según cuánto se busca y cuánto se importa") + q
+    s("dos-demandas", "Lo que más se busca no es lo que más entra", svg(X0, Y0, w, h, d, "Puntos: cada rubro según cuánto se busca y cuánto se importa") + q
       + p(128, 238, "Millones de US$ al año", 24, SUAVE, 400) + p(X0 + w, Y0 + h + 42, "Búsquedas en Google (llantas = 100)", 24, SUAVE, 520, "right")
       + f"""<div class="caja" style="left:1392px;top:275px;width:400px;height:270px"><h3>Arriba a la izquierda</h3><p>Entra mucho y se busca poco. Se vende con vendedor y crédito.</p></div>
 <div class="caja" style="left:1392px;top:577px;width:400px;height:288px"><h3>Abajo a la derecha</h3><p>Se busca mucho y entra poco. Se vende en línea, con más competencia.</p></div>""",
-      f"Google Trends e INE, {corte}. Escalas logarítmicas. Parecido entre las dos: {num(par, 2)} de 1.", "Por eso la propuesta mezcla los dos tipos: bombas y rodamientos se venden al taller y a la ferretería; lavadoras y laptops se venden al consumidor, que sí busca en Google.")
+      f"Google Trends e INE, {corte}. Escalas logarítmicas. Parecido entre las dos: {num(par, 2)} de 1.", "Por eso la propuesta mezcla los dos tipos: bombas, rodamientos y filtros se venden al taller y a la ferretería; lavadoras se vende al consumidor, que sí busca en Google.")
 
     # 6. Cuándo
     cal = [r for r in pick + ["Juguetes", "Mochilas, bolsos y maletas", "Aire acondicionado", "Perfumes", "Zapatos y zapatillas"] if g.at[r, "ceros"] < .05]
     fu = g.loc[cal].sort_values("fuerza", ascending=False)
     a = g.loc["Aire acondicionado"]
-    s("cuando", "Pedir tres meses antes: cada rubro tiene su mes", G.calor(128, 270, 1664, izq=370, filas=[(r, fu.at[r, "meses"]) for r in fu.index], columnas=MES, dice="Tabla de colores: cuánto se busca cada rubro cada mes, 1 es un mes normal", texto=lambda z: num(z, 1), alto=60),
-      "Google Trends, Bolivia, promedio 2022 a 2026. 1,0 es un mes normal; más oscuro es más búsqueda. Los tres meses son un supuesto.",
-      f"Aire acondicionado se busca {num(a.fuerza, 1)} veces lo normal en {MES[a.mes - 1]}. El barco tarda de 45 a 60 días y hay que sumar fabricación, así que el pedido sale unos tres meses antes.")
+    s("cuando", "Los cuatro se buscan todo el año, sin temporada fuerte", G.calor(128, 270, 1664, izq=370, filas=[(r, fu.at[r, "meses"]) for r in fu.index], columnas=MES, dice="Tabla de colores: cuánto se busca cada rubro cada mes, 1 es un mes normal", texto=lambda z: num(z, 1), alto=60),
+      "Google Trends, Bolivia, promedio 2022 a 2026. 1,0 es un mes normal; más oscuro es más búsqueda.",
+      f"Es una ventaja: no hay que acertarle a una fecha y el pedido se puede repetir. En cambio, aire acondicionado se busca {num(a.fuerza, 1)} veces lo normal en {MES[a.mes - 1]}. El barco tarda de 45 a 60 días y hay que sumar fabricación, así que ahí el pedido tendría que salir unos tres meses antes. Los tres meses son un supuesto.")
 
     # 7. Rutas
     x = duckdb.sql(f"select despai, desadu, nandina, sum(fro) / 1e6 v from {INE} where {W} and {donde(D, pick)} group by all").df()
@@ -186,7 +186,7 @@ def laminas(D):
     ver = pick + espera
     pz = lambda r: [T.at[r, "p_mercado"] * peso["mercado"] / 100, (T.at[r, "p_google"] * peso["google"] + T.at[r, "p_tiktok"] * peso["tiktok"]) / 100, T.at[r, "p_espacio"] * peso["espacio"] / 100, T.at[r, "p_impuestos"] * peso["impuestos"] / 100, T.at[r, "p_crece"] * peso["crece"] / 100]
     orden = sorted(ver, key=lambda r: -T.at[r, "puntaje"])
-    s("puntaje", "Cada rubro gana por algo distinto: tamaño, interés o espacio", G.leyenda(488, 262, ["Mercado", "Interés", "Pocas tiendas", "Impuestos", "Crecimiento"])
+    s("puntaje", "Suman por tamaño, impuestos bajos y pocas tiendas en línea", G.leyenda(488, 262, ["Mercado", "Interés", "Pocas tiendas", "Impuestos", "Crecimiento"])
       + G.apiladas(128, 330, 1664, [(r + (" *" if r in espera else ""), pz(r)) for r in orden], "Barras apiladas: de qué está hecho el puntaje de cada rubro", alto=54, paso=84, maximo=80)
       + p(488, 340 + len(orden) * 84, "* En espera por riesgo alto", 24, SUAVE, 500),
       "Cálculo propio sobre 100 puntos: mercado 30, interés 25, pocas tiendas 20, impuestos 15, crecimiento 10. Los pesos son un supuesto.",
@@ -201,7 +201,7 @@ def laminas(D):
         gr, P = G.lineas(x0, y0 + 84, 816, 170, list(an.index), z, f"{r}: millones de dólares por año, de 2014 a 2025")
         c += p(x0, y0, r, 30, ancho=500, peso=600) + p(x0 + 816, y0, f"US$ {num(z[-1])} M en 2025, {num(v(r))} M en 12 meses", 26, SUAVE, 480, "right") + gr + p(x0, y0 + 258, "2014", 24, SUAVE) + p(x0 + 816, y0 + 258, "2025", 24, SUAVE, alinea="right")
     s("historia", "Son mercados maduros: crecer es quitarle clientes a otro", c, f"INE, valor en frontera, años completos 2014 a 2025 y 12 meses hasta {dmy(fin)}. Cada gráfico con su propia escala, desde cero.",
-      "Ninguno es una ola nueva. Eso tiene un lado bueno, la demanda existe y no desaparece, y uno malo: alguien ya la atiende. La validación tiene que contestar por qué nos comprarían a nosotros. Laptops es la excepción: duplicó en 12 meses, y puede ser por el arancel cero que termina en diciembre. Además probamos 11 años: que un rubro crezca un año no anuncia que crezca el siguiente.")
+      "Ninguno es una ola nueva. Eso tiene un lado bueno, la demanda existe y no desaparece, y uno malo: alguien ya la atiende. La validación tiene que contestar por qué nos comprarían a nosotros. Además probamos 11 años: que un rubro crezca un año no anuncia que crezca el siguiente.")
 
     # 10. Costo
     def extra(r, ga):

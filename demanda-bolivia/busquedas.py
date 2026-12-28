@@ -33,6 +33,8 @@ NO_VA = re.compile(r"\b(armas?|viagra|sicari\w+|drogas?|municion\w*)\b")       #
 # Categorías de Google Trends donde la gente busca cosas para comprar
 CATEGORIAS = {18: "Compras", 47: "Autos y vehículos", 5: "Computadoras y electrónica", 44: "Belleza y cuidado personal", 11: "Casa y jardín", 71: "Comida y bebida", 8: "Juegos", 68: "Ropa", 66: "Mascotas", 45: "Salud", 22: "Libros", 78: "Electrónica de consumo", 271: "Electrodomésticos", 89: "Repuestos de vehículos", 273: "Motos", 390: "Celulares", 12: "Negocios e industria", 20: "Deportes"}
 COMPRA = re.compile(r"\b(precios?|comprar|compra|ventas?|venta de|vend\w+|bolivia|la paz|santa cruz|cochabamba|el alto|oferta\w*|barat\w+|usad\w+|cuotas|credito|tiendas?|cuanto cuesta|costo|importadora)\b")
+# Lo que se escribe sin querer comprar: tareas, dibujos, recetas, cómo usar lo que ya se tiene, homónimos
+RUIDO = re.compile(r"dibuj|\bque (es|son|significa)\b|\bcomo\b|para que|letra|receta|video|sonar|ingles|descarg|gratis|\bpdf\b|pelicula|online|partes de|beneficio|auscult|cardiac|mickey|minnie|jefe en|mapa parlante|marcadores (tumor|liga)|mis marcadores|arroba|\bponer\b|formatear|driver|configurar|\bgato\b|promo|canje|dosis|embarazad")
 _s = requests.Session()
 
 
@@ -141,10 +143,10 @@ def relacionadas(termino):
     return pieza(explorar([termino.split(" + ")[0]]), "RELATED_QUERIES")["rankedList"]
 
 
-def compra(rel):
-    """Parte de las búsquedas relacionadas que huelen a compra (precio, comprar, tienda, ciudad), pesada por lo que se buscan."""
+def parte(rel, que=COMPRA):
+    """Parte de las búsquedas relacionadas que huelen a compra (precio, comprar, tienda, ciudad), o a `que`, pesada por lo que se buscan."""
     v = {q["query"]: q["value"] for q in rel[0]["rankedKeyword"]} if rel else {}
-    return sum(x for q, x in v.items() if COMPRA.search(llano(q))) / sum(v.values()) if len(v) >= 8 else None
+    return sum(x for q, x in v.items() if que.search(llano(q))) / sum(v.values()) if len(v) >= 8 else None
 
 
 def tabla(grupo="rubro"):
@@ -156,7 +158,7 @@ def tabla(grupo="rubro"):
         s = pieza(w, "TIMESERIES")["timelineData"]
         s = pd.Series([q["value"][0] for q in s], index=pd.to_datetime([int(q["time"]) for q in s], unit="s"), dtype=float)
         if not s.sum():          # casi nadie lo escribe: Google no da serie
-            f.append(dict(nombre=x.nombre, termino=x.termino, mezcla=x.mezcla, nivel=n[x.termino], ceros=1.0, depto=None, deptos={}, meses=[], escriben=[], suben=[], serie=s))
+            f.append(dict(nombre=x.nombre, termino=x.termino, mezcla=x.mezcla, nivel=n[x.termino], ceros=1.0, mes=0, depto=None, deptos={}, meses=[], escriben=[], cuanto=[], suben=[], serie=s))
             continue
         g = {q["geoName"].replace("Departamento Autónomo de ", ""): q["value"][0] for q in pieza(w, "GEO_MAP")["geoMapData"] if q["hasData"][0]}
         r = relacionadas(x.termino)
@@ -166,9 +168,12 @@ def tabla(grupo="rubro"):
         # Que el mes fuerte no sea azar: en cuántos de los cinco años ese mes estuvo por encima del promedio de su año
         fiel = (c[c.index.month == mes.idxmax()] > c.groupby(c.index.year).mean().values).sum()
         f.append(dict(nombre=x.nombre, termino=x.termino, mezcla=x.mezcla, nivel=n[x.termino], cambio=s.tail(52).mean() / s.iloc[-104:-52].mean() - 1, cambio4=s.tail(52).mean() / s.head(52).mean() - 1, trimestre=s.tail(13).mean() / s.iloc[-65:-52].mean() - 1,
-                      ceros=(s == 0).mean(), mes=int(mes.idxmax()), fuerza=mes.max(), fiel=int(fiel), meses=mes.tolist(), depto=max(g, key=g.get) if g else None, deptos=g, compra=compra(r),
-                      escriben=[q["query"] for q in r[0]["rankedKeyword"]] if r else [], suben=[(q["query"], q["formattedValue"]) for q in r[1]["rankedKeyword"]] if len(r) > 1 else [], serie=m))
-    return pd.DataFrame(f).sort_values("nivel", ascending=False).reset_index(drop=True)
+                      ceros=(s == 0).mean(), mes=int(mes.idxmax()), fuerza=mes.max(), fiel=int(fiel), meses=mes.tolist(), depto=max(g, key=g.get) if g else None, deptos=g, compra=parte(r), ruido=parte(r, RUIDO),
+                      escriben=[q["query"] for q in r[0]["rankedKeyword"]] if r else [], cuanto=[q["value"] for q in r[0]["rankedKeyword"]] if r else [], suben=[(q["query"], q["formattedValue"]) for q in r[1]["rankedKeyword"]] if len(r) > 1 else [], serie=m))
+    d = pd.DataFrame(f).sort_values("nivel", ascending=False).reset_index(drop=True)
+    cs = ["cambio", "cambio4", "trimestre"]
+    d[cs] = d[cs].replace([np.inf, -np.inf], np.nan)
+    return d
 
 
 def anuncia(t, atrasos=range(-3, 8), permutas=2000):
@@ -249,10 +254,13 @@ def main():
 
 
 def prueba():
-    assert compra([{"rankedKeyword": [{"query": f"cosa {i}", "value": 1} for i in range(7)] + [{"query": "precio cosa", "value": 3}]}]) == .3
+    assert parte([{"rankedKeyword": [{"query": f"cosa {i}", "value": 1} for i in range(7)] + [{"query": "precio cosa", "value": 3}]}]) == .3
     assert not COMPRA.search("compradores preciosos") and COMPRA.search(llano("Cuánto cuesta"))
     x = terminos()
     assert not x.duplicated(["grupo", "nombre"]).any() and x["termino"].is_unique
+    # Donde una quinta parte o más de lo que se escribe no es de compra, el rubro tiene que llevar su aviso
+    falta = [q.nombre for q in x[(x["grupo"] == "rubro") & (x["mezcla"] == "")].itertuples() if (parte(relacionadas(q.termino), RUIDO) or 0) >= .2]
+    assert not falta, falta
     n = pd.read_csv(DONDE / "nivel_rubro.csv").set_index("termino")["nivel"]
     assert abs(n[ANCLA] - 100) < 1e-9 and n.notna().all()
     # El encadenado contra una comparación directa que no se usó para armarlo

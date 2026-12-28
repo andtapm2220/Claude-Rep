@@ -20,21 +20,21 @@ rubro,Autos a gasolina o diésel,autos usados + autos en venta + camionetas,auto
 rubro,Televisores,televisor + televisores + smart tv,
 rubro,Motos eléctricas,moto electrica + motos electricas,
 rubro,Alimento para mascotas,comida para perros + alimento para perros + croquetas,croquetas también es una receta
-rubro,Pañales y toallas,pañales,
+rubro,Pañales y toallas,pañales,una película
 rubro,Cervezas,cerveza + cervezas,
 rubro,Juguetes,juguetes,
 rubro,Celulares,celulares + celular,cualquier cosa sobre un celular
 rubro,Lavadoras y secadoras,lavadora + lavadoras,
 rubro,Galletas y panadería,galletas,recetas
 rubro,Camionetas y camiones eléctricos,camioneta electrica + camionetas electricas,
-rubro,Laptops y tabletas,laptop + laptops + tablet,
+rubro,Laptops y tabletas,laptop + laptops + tablet,cómo usar la que ya tienen
 rubro,Aire acondicionado,aire acondicionado,
 rubro,Herramientas eléctricas,taladro + amoladora + soldadora,
 rubro,Muebles,muebles + ropero + sofa,
 rubro,Chocolates,chocolate + chocolates,recetas
 rubro,Impresoras,impresora + impresoras,instalar la que ya tienen
 rubro,Bicicletas y patinetes eléctricos,bicicleta electrica + scooter electrico,
-rubro,Focos y lámparas,focos + lampara + luces led,
+rubro,Focos y lámparas,focos + lampara + luces led,un examen médico y dibujos
 rubro,Desodorantes,desodorante,
 rubro,Ropa,ropa + poleras + chamarras,
 rubro,Pinturas,pintura latex + pintura para pared,
@@ -42,7 +42,7 @@ rubro,Café,nescafe + cafe instantaneo + cafe molido,
 rubro,Cocinas y hornos,cocina a gas + horno electrico + cocinas,ideas para decorar la cocina
 rubro,Bicicletas,bicicleta + bicicletas,
 rubro,"UPS, inversores y fuentes",panel solar + paneles solares + inversor solar,paneles solares: no son el mismo producto
-rubro,Discos y memorias,disco duro + ssd + memoria ram,
+rubro,Discos y memorias,disco duro + ssd + memoria ram,qué es y cómo repararlo
 rubro,Ollas y menaje de metal,olla + ollas + sarten,
 rubro,Fideos,fideos,recetas
 rubro,Libros,libros,libros para descargar
@@ -50,22 +50,22 @@ rubro,Jabones,jabon + jabones,recetas para hacerlo
 rubro,Licores,whisky + vodka + tequila,
 rubro,Calculadoras,calculadora cientifica,usarla en línea
 rubro,Consolas de videojuegos,ps5 + playstation 5 + nintendo switch + xbox,noticias de juegos
-rubro,Cámaras de seguridad,camaras de seguridad + camara de seguridad,
+rubro,Cámaras de seguridad,camaras de seguridad + camara de seguridad,ver las que ya tienen
 rubro,Gaseosas y bebidas,coca cola + gaseosa,noticias de la marca
 rubro,"Lapiceros, lápices y marcadores",marcadores + lapices + boligrafos,marcadores de fútbol
-rubro,Herramientas de mano,destornillador + alicate + llave inglesa,
+rubro,Herramientas de mano,destornillador + alicate + llave inglesa,dibujos y para qué sirve
 rubro,Aceites comestibles,aceite de oliva + aceite de cocina,para qué sirve
-rubro,Licuadoras y batidoras,licuadora + batidora,
-rubro,Teclados y mouse,mouse + teclado gamer,
+rubro,Licuadoras y batidoras,licuadora + batidora,un video y recetas
+rubro,Teclados y mouse,mouse + teclado gamer,Mickey Mouse y dibujos
 rubro,Monitores,monitor gamer + monitor para pc,
 rubro,Lentes,lentes,
-rubro,"Mochilas, bolsos y maletas",mochila + mochilas + maletas,
+rubro,"Mochilas, bolsos y maletas",mochila + mochilas + maletas,dibujos y una canción
 rubro,Parlantes,parlante + parlantes,
 rubro,Relojes,relojes + smartwatch,
-rubro,Cubiertos y cuchillos,cuchillos + cubiertos,
+rubro,Cubiertos y cuchillos,cuchillos + cubiertos,"sueños, dibujos y una canción"
 rubro,Leche,leche en polvo,
 rubro,Audífonos,audifonos + airpods,
-rubro,Vinos,vino + vinos,
+rubro,Vinos,vino + vinos,vino también es del verbo venir
 tienda,Hipermaxi,hipermaxi,
 tienda,Farmacorp,farmacorp,
 tienda,Multicenter,multicenter,

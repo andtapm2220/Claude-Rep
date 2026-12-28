@@ -1633,6 +1633,7 @@ def libro_busquedas():
     t = B.con_aduana(B.tabla()).reset_index(names="nombre").sort_values("nivel", ascending=False)
     ti, a, cat = B.tabla("tienda"), B.anuncia(t), B.categorias()
     MES = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
+    LARGO = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
     vis = t[t["nivel"] >= B.PISO]
     lista = lambda x: ", ".join(x[:-1]) + " y " + x[-1] if len(x) > 1 else "".join(x)
     pct = lambda x: f"{x:.0%}"
@@ -1645,17 +1646,18 @@ def libro_busquedas():
     L.hoja("Conclusiones", "Lo que dicen las búsquedas de Google, con cuánta confianza y qué lo debilita. Empieza por aquí.",
         [("Tema", 22, "", "C"), ("Conclusión", 90, "", "C"), ("Confianza", 12, "", "S"), ("Qué la debilita", 76, "", "C")],
         [("Lo más buscado", f"Entre lo que sirve para comprar, lo más buscado es {lista(limpio['nombre'].head(6).str.lower().tolist())}.", "Alta", "Es un índice, no una cantidad. Depende de las palabras que elegimos para cada rubro: están en la hoja Por rubro."),
-         ("Buscar no es importar", f"Lo que más se busca y lo que más entra por la aduana casi no se parecen ({par:.2f}, donde 1 es igual y 0 es nada).".replace("0.", "0,") + " Hay rubros que se compran sin pasar por Google.", "Alta", "Lo importado es solo lo declarado. En ropa, celulares o cerveza mucho entra sin declarar."),
+         ("Buscar no es importar", f"Lo que más se busca y lo que más entra por la aduana se parecen poco ({par:.2f}, donde 1 es igual y 0 es nada).".replace("0.", "0,") + " Hay rubros que se compran sin pasar por Google.", "Alta", "Lo importado es solo lo declarado. En ropa, celulares o cerveza mucho entra sin declarar."),
+         ("Mucho no es compra", f"En {(t['ruido'] >= .2).sum()} de {t['ruido'].notna().sum()} rubros, una quinta parte o más de lo que se escribe no es para comprar: dibujos para la tarea, recetas, qué es o cómo usar lo que ya se tiene. Mouse es sobre todo Mickey Mouse, y pañales, una película.", "Alta", "La regla busca palabras sueltas y se le escapan casos. Esos rubros llevan aviso y en el ranking la búsqueda no les suma."),
          ("Sube", f"Lo que más subió en un año: {lista([f'{x.nombre.lower()} ({x.cambio:+.0%})' for x in sube.head(5).itertuples()])}. Motos eléctricas también sube, desde casi cero.", "Media", "Más búsquedas puede ser más compra, más noticias o más dudas."),
          ("Baja", f"Lo que más bajó: {lista([f'{x.nombre.lower()} ({x.cambio:+.0%})' for x in sube.tail(5).iloc[::-1].itertuples()])}.", "Media", "Parte de la gente busca ahora en TikTok o pregunta a una IA, y eso Google no lo ve."),
-         ("Cuándo", f"Los rubros con un mes fuerte que se repitió los cinco años: {lista([f'{x.nombre.lower()} en {MES[x.mes - 1].lower()} ({x.fuerza:.1f} veces lo normal)'.replace('.', ',') for x in est.head(6).itertuples()])}.", "Alta", "Cinco años. El mes fuerte de búsqueda no siempre es el de venta."),
-         ("¿Anuncia?", f"Que un rubro se busque más casi no anuncia que se importe más después: en el mejor caso, {antes.atraso:.0f} meses antes, el parecido es {antes.parecido:.2f} de 1.".replace("0.", "0,") + " No sirve para pronosticar.", "Media", f"Probado en {antes.rubros:.0f} rubros, cambio contra el año anterior, quitando lo que hicieron todos los rubros a la vez. Hoja ¿Anuncia importaciones?"),
+         ("Cuándo", f"Los rubros con un mes fuerte que se repitió los cinco años: {lista([f'{x.nombre.lower()} en {LARGO[x.mes - 1]} ({x.fuerza:.1f} veces lo normal)'.replace('.', ',') for x in est.head(6).itertuples()])}.", "Alta", "Cinco años. El mes fuerte de búsqueda no siempre es el de venta."),
+         ("¿Anuncia?", f"Que un rubro se busque más casi no anuncia que se importe más después: en el mejor caso, {antes.atraso:.0f} mes{"es" if antes.atraso > 1 else ""} antes, el parecido es {antes.parecido:.2f} de 1.".replace("0.", "0,") + " No sirve para pronosticar.", "Media", f"Probado en {antes.rubros:.0f} rubros, cambio contra el año anterior, quitando lo que hicieron todos los rubros a la vez. Hoja Anuncia importaciones"),
          ("Lo que no dice", "No dice cuántas búsquedas son ni quién compró. Para cantidades hay que sacar el Planificador de palabras clave de Google Ads con una cuenta propia, que es gratis pero da rangos.", "Alta", "")])
     L.hoja("Por rubro", "Los 67 rubros: cuánto se buscan, si suben, en qué mes y dónde, al lado de lo que se importa.",
         [("Rubro", 32, "", "L"), ("Cuánto se busca (llantas = 100)", 11, "n", "C"), ("Cambio en un año", 9, "%", "C"), ("Últimos 3 meses contra los del año pasado", 11, "%", "C"), ("Contra 2022", 9, "%", "C"), ("Mes en que más se busca", 9, "", "C"), ("Ese mes contra uno normal", 10, "d", "C"), ("Años de 5 en que ese mes fue alto", 10, "n", "C"),
-         ("Departamento donde más se busca, según su tamaño", 18, "", "L"), ("Parte de lo que escriben que huele a compra", 12, "%", "C"), ("Lo que más escriben", 70, "", "L"), ("Importado, 12 meses (USD)", 14, "n", "L"), ("Cambio de lo importado, en kilos", 11, "%", "C"), ("Puesto por búsquedas", 10, "n", "C"), ("Puesto por importación", 11, "n", "C"),
+         ("Departamento donde más se busca, según su tamaño", 18, "", "L"), ("Parte de lo que escriben que huele a compra", 12, "%", "C"), ("Parte que no es de compra", 11, "%", "C"), ("Lo que más escriben", 70, "", "L"), ("Importado, 12 meses (USD)", 14, "n", "L"), ("Cambio de lo importado, en kilos", 11, "%", "C"), ("Puesto por búsquedas", 10, "n", "C"), ("Puesto por importación", 11, "n", "C"),
          ("Lectura", 44, "", "S"), ("Palabras que medimos", 44, "", "S"), ("Qué más entra en esa búsqueda", 40, "", "S")],
-        [(x.nombre, x.nivel if x.nivel >= B.PISO else None, *((x.cambio, x.trimestre, x.cambio4, MES[x.mes - 1], x.fuerza, x.fiel) if x.ceros < .05 else [None] * 6), x.depto, x.compra, " · ".join(x.escriben[:6]), x.importado, x.aduana_cambio, x.puesto_busca, x.puesto_entra, B.lectura(x), x.termino, x.mezcla) for x in t.itertuples()])
+        [(x.nombre, x.nivel if x.nivel >= B.PISO else None, *((x.cambio, x.trimestre, x.cambio4, MES[x.mes - 1], x.fuerza, x.fiel) if x.ceros < .05 else [None] * 6), x.depto, x.compra, x.ruido, " · ".join(x.escriben[:6]), x.importado, x.aduana_cambio, x.puesto_busca, x.puesto_entra, B.lectura(x), x.termino, x.mezcla) for x in t.itertuples()])
     col = pd.concat({x.nombre: x.serie for x in vis[vis["ceros"] < .05].itertuples()}, axis=1).loc["2022":]
     L.hoja("Mes a mes", "Cada rubro contra sí mismo: 100 es su semana más alta desde 2022. No compares un rubro con otro en esta hoja.",
         [("Rubro", 32, "", "L")] + [(f"{d:%Y-%m}", 8, "n", "C") for d in col.index], [(n, *s) for n, s in col.items()])
@@ -1663,7 +1665,7 @@ def libro_busquedas():
         [("Rubro", 32, "", "L")] + [(m, 8, "d", "C") for m in MES] + [("Pedir antes de", 12, "", "S")], [(x.nombre, *x.meses, MES[(x.mes - 4) % 12]) for x in vis[vis["ceros"] < .05].itertuples()])
     L.hoja("Qué escriben", "Las búsquedas que hace la misma gente que busca cada rubro o tienda, y las que más suben.",
         [("Rubro o tienda", 32, "", "L"), ("Qué es", 16, "", "L"), ("Lugar", 7, "n", "L"), ("Lo que escriben", 46, "", "L"), ("Cuánto (la primera = 100) o cuánto subió", 18, "", "L"), ("¿Huele a compra?", 10, "", "C")],
-        [(x.nombre, "Más buscado", i, q, None, "Sí" if B.COMPRA.search(B.llano(q)) else "No") for d in (t, ti) for x in d.itertuples() for i, q in enumerate(x.escriben, 1)]
+        [(x.nombre, "Más buscado", i, q, c, "Sí" if B.COMPRA.search(B.llano(q)) else "No") for d in (t, ti) for x in d.itertuples() for i, (q, c) in enumerate(zip(x.escriben, x.cuanto), 1)]
         + [(x.nombre, "Lo que más sube", i, q, v, "Sí" if B.COMPRA.search(B.llano(q)) else "No") for d in (t, ti) for x in d.itertuples() for i, (q, v) in enumerate(x.suben, 1)])
     deps = sorted({k for g in t["deptos"] for k in g})
     L.hoja("Por departamento", "Dónde pesa más cada rubro entre lo que se busca ahí. 100 es el departamento donde más pesa; no es cantidad de gente.",
@@ -1676,7 +1678,7 @@ def libro_busquedas():
     s = B.leer_sugerencias()
     L.hoja("Lo que Google completa", "Lo que Google propone al empezar a escribir desde Bolivia. Propone lo que más se busca: el lugar importa, no hay cantidades.",
         [("Al escribir", 34, "", "L"), ("Lugar", 7, "n", "L"), ("Google propone", 60, "", "L"), ("¿Huele a compra?", 10, "", "C")], [(x.escrito.strip(), x.lugar, x.sugerencia, "Sí" if B.COMPRA.search(B.llano(x.sugerencia)) else "No") for x in s.itertuples()])
-    L.hoja("¿Anuncia importaciones?", "Prueba: si un rubro se busca más que hace un año, ¿se importa más después? 1 es siempre, 0 es nada, negativo es al revés.",
+    L.hoja("Anuncia importaciones", "Prueba: si un rubro se busca más que hace un año, ¿se importa más después? 1 es siempre, 0 es nada, negativo es al revés.",
         [("Meses que la búsqueda va antes", 12, "n", "C"), ("Rubros", 8, "n", "C"), ("Parecido promedio", 10, "d", "C"), ("Parte de los rubros en que coincide", 12, "%", "C"), ("Probabilidad de verlo por puro azar", 12, "%", "C")], a.itertuples(index=False))
     L.cerrar("Lo que busca la gente en Google", [
         "Fuente: Google Trends y autocompletado de Google para Bolivia, leídos el 28-12-2026. Semanas desde el 26-12-2021.",
