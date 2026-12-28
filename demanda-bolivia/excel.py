@@ -1,6 +1,6 @@
-"""Pasa todo lo leído a dieciséis libros de Excel, en `libros/`.
+"""Pasa todo lo leído a diecisiete libros de Excel, en `libros/`.
 
-    python excel.py             # los dieciséis
+    python excel.py             # los diecisiete
     python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos, canales, contrabando o cadena
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
@@ -8,6 +8,7 @@ Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer din�
 El color del encabezado dice qué es cada columna: azul leído, verde cálculo, naranja supuesto.
 """
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -36,7 +37,7 @@ AQUI = Path(__file__).parent
 DATOS, LIBROS = AQUI / "datos", AQUI / "libros"
 COLOR = {"L": "#1F4E79", "C": "#2E6B3E", "S": "#B45309"}
 FORMATO = {"": {}, "n": {"num_format": "#,##0"}, "d": {"num_format": "#,##0.00"}, "%": {"num_format": "0%"}, "g": {"num_format": "0.00000"},
-           "f": {"num_format": "dd/mm/yyyy"}, "fh": {"num_format": "dd/mm/yyyy hh:mm"}, "u": {"font_color": "#0563C1", "underline": 1}}
+           "f": {"num_format": "dd/mm/yyyy"}, "fh": {"num_format": "dd/mm/yyyy hh:mm"}, "u": {"font_color": "#0563C1", "underline": 1}, "e": {"font_color": "#0000FF", "num_format": "#,##0.##"}}
 CRUZADO = ("'También aparece en', 'Seguidores en TikTok', 'Marcas que trae' y 'Proveedores de afuera' vienen de los otros libros. Las empresas se unen por página web, red social o nombre propio igual; "
            "faltan las de nombre muy común. Vacío quiere decir que no la encontramos, no que no exista. Si una empresa sale en varias filas, esos datos se repiten: no los sumes.")
 _c = pd.read_csv(DATOS / "corridas.csv", usecols=["momento"])["momento"]
@@ -1419,6 +1420,97 @@ def libro_contrabando():
         "Los autos eléctricos y las motos no están en los anexos de arancel cero que leímos."])
 
 
+def libro_ranking():
+    """Qué rubros conviene mirar primero y qué riesgo tiene cada uno. ranking.py hace las cuentas; los pesos y la calculadora son fórmulas."""
+    import ranking as K
+    t, usdt, fin = K.tabla()
+    prueba_ = K.sirve_crecer(*K.series())
+    pct = lambda x: f"{x:.0%}"
+    mes = f"{fin // 12}-{fin % 12 + 1:02d}"
+    nr = [sum(x) for x in zip(*(t[k] for k in K.RIESGOS))]
+    abre = t[t["entrada"] == "Abierta"]
+    firmes = abre[abre["firme"] >= .5]["rubro"].tolist()
+    lista = lambda x: ", ".join(x[:-1]) + " y " + x[-1] if len(x) > 1 else "".join(x)
+    vence = t[t["vence"]].sort_values("importado", ascending=False)
+    T = t.set_index("rubro")
+    L = Libro("17_Ranking_de_productos.xlsx")
+    L.hoja("Conclusiones", "Lo que dice el ranking, con cuánta confianza y qué lo debilita. Empieza por aquí.",
+        [("Tema", 22, "", "C"), ("Conclusión", 84, "", "C"), ("Confianza", 12, "", "S"), ("Qué la debilita", 76, "", "C")],
+        [("Primeros", f"Entre los rubros sin permiso especial ni gran capital, arriba quedan {lista(abre['rubro'].head(5).tolist())}.", "Media", "Son mercados grandes. Un mercado grande también suele tener dueños: el puntaje no mide qué tan fuerte es la competencia fuera de internet."),
+         ("Primeros", f"Los que casi no dependen de cómo repartas los pesos: {lista(firmes)}. En 5.000 repartos al azar quedan entre los 15 primeros más de la mitad de las veces.", "Media", "Mide si el puesto aguanta otros pesos, no si el negocio saldrá bien."),
+         ("Con permiso", f"Con registro o permiso, suben {lista(t[t['entrada'].str.startswith('Pide')]['rubro'].head(5).tolist())}.", "Media", "Qué rubro pide permiso es un supuesto nuestro: confirma el trámite antes de comprar."),
+         ("Fecha límite", f"El arancel cero vence el 31-12-2026 y no encontramos prórroga. Sin ella, el impuesto sube en {lista(vence['rubro'].tolist())}: un celular pasa de {pct(T.at['Celulares', 'impuesto'])} a {pct(T.at['Celulares', 'impuesto_despues'])}.", "Alta", "Puede salir una prórroga en los últimos días del año: confirma en la Gaceta Oficial. El puntaje ya usa el impuesto que regiría desde enero."),
+         ("Cuidado", f"Que un rubro haya crecido no anuncia que siga creciendo: en {len(prueba_)} años probados el parecido fue de {prueba_['crece'].mean():.2f} en promedio, casi nada y más bien al revés. Por eso crecer pesa solo 10 de 100.".replace("0.1", "0,1").replace("0.0", "0,0"), "Alta", "Se probó con rubros enteros y en kilos. Un producto puntual puede portarse distinto."),
+         ("Cuidado", f"Lo que bailó mucho suele volver a moverse mucho: pasó en {(prueba_['baila'] > 0).sum()} de {len(prueba_)} años probados. Esa parte del riesgo sí se puede anticipar.", "Alta", f"El parecido es moderado ({prueba_['baila'].mean():.2f}). Dice que se moverá, no hacia dónde.".replace("0.", "0,")),
+         ("Margen", "No hay margen en el puntaje. Lo calculamos y no sirve para ordenar: la aduana mezcla en un código piezas sueltas con productos terminados. En memorias daría más de 100 veces el costo. Usa la Calculadora con el precio de tu proveedor.", "Alta", "Hoja Costo contra precio, para verlo rubro por rubro."),
+         ("Lo que no dice", "No pronostica ventas ni dice cuánto vas a ganar. Ordena rubros por lo que ya se ve: tamaño, interés, tiendas, impuestos y crecimiento.", "Alta", "TikTok es una sola lectura de 252 tiendas elegidas por nosotros, y el interés se mide por tipo de producto, no por rubro exacto.")])
+
+    si, n, k0 = (lambda x: "Sí" if x else "No"), len(t), 6         # las piezas empiezan en la columna G
+    np_, nk = len(K.PIEZAS), len(K.RIESGOS)
+    ra, rz = letra(k0 + np_), letra(k0 + np_ + nk - 1)
+    puesto = t["puntaje"].rank(ascending=False, method="min")
+    TIT = dict(mercado="Tamaño del mercado", tiktok="Interés en TikTok", espacio="Espacio: importación por tienda en línea", impuestos="Impuestos bajos", crece="Crecimiento")
+    L.hoja("Ranking", f"{n} rubros ordenados, con su riesgo al lado. Si cambias los pesos en la hoja Pesos, el puntaje y el puesto se recalculan; después vuelve a ordenar por Puesto.",
+        [("Puesto", 8, "n", "C"), ("Rubro", 32, "", "L"), ("Puntaje, de 0 a 100", 9, "n", "C"), ("Riesgo", 9, "", "C"), ("Qué tan firme: veces entre los 15 primeros con otros pesos", 14, "%", "C"), ("Para entrar", 26, "", "S")]
+        + [(f"Puntos: {TIT[k][0].lower() + TIT[k][1:]}", 12, "n", "C") for k in K.PIEZAS] + [(x, 12, "", "S" if k == "informal" else "C") for k, x in K.RIESGOS.items()]
+        + [("Piezas con dato, de 5", 9, "n", "C"), (f"Importado, 12 meses hasta {mes} (USD)", 14, "n", "L"), ("Cambio en un año, en dólares", 10, "%", "C"), ("Cambio en un año, en kilos", 10, "%", "C"), ("Últimos 3 meses contra los mismos del año pasado", 12, "%", "C"),
+           ("Cuánto baila en un año normal", 10, "%", "C"), ("Impuestos hoy", 9, "%", "C"), ("Impuestos si vence el arancel cero", 10, "%", "C"), ("Tiendas en línea que lo venden", 9, "n", "L"), ("Vistas del video del medio en TikTok", 10, "n", "C"),
+           ("De dónde viene más", 16, "", "L"), ("Parte de ese país", 9, "%", "C"), ("Aduana por donde más entra", 30, "", "L"), ("Parte de esa aduana", 9, "%", "C"), ("Códigos de aduana", 26, "", "S")],
+        [((f"=RANK(C{{r}},C$2:C${n + 1})", puesto[i]), x.rubro, ("=(" + "+".join(f"{letra(k0 + j)}{{r}}*Pesos!B${j + 2}" for j in range(np_)) + f")/SUM(Pesos!B$2:B${np_ + 1})", x.puntaje),
+          (f'=IF(COUNTIF({ra}{{r}}:{rz}{{r}},"Sí")>1,"Alto",IF(COUNTIF({ra}{{r}}:{rz}{{r}},"Sí")=1,"Medio","Bajo"))', "Alto" if nr[i] > 1 else "Medio" if nr[i] else "Bajo"), x.firme, x.entrada,
+          *(getattr(x, "p_" + k) for k in K.PIEZAS), *(si(getattr(x, k)) for k in K.RIESGOS), x.con_dato, x.importado, x.cambio, x.cambio_kilos, x.trimestre, math.exp(x.baila) - 1, x.impuesto, x.impuesto_despues, x.tiendas, x.vistas,
+          buscador.PAISES.get(x.pais, x.pais), x.parte_pais, x.aduana, x.parte_aduana, x.codigos) for i, x in enumerate(t.itertuples())], fijas=2)
+
+    POR = dict(mercado="Dólares importados en 12 meses. Más grande, más puntos.", tiktok="Vistas del video del medio de ese tipo de producto, con 10 videos o más.", espacio="Dólares importados por cada tienda en línea que lo vende. Mucho mercado y pocas tiendas da más puntos.",
+               impuestos="Arancel más IVA en frontera, como quedaría desde enero de 2027 sin prórroga. Menos impuestos, más puntos.", crece="Kilos de los últimos 12 meses contra los 12 anteriores. Pesa poco porque no anuncia el año siguiente.")
+    L.hoja("Pesos", "Cuánto cuenta cada pieza. Son supuestos nuestros: cambia los números azules y el ranking se recalcula.",
+        [("Pieza", 40, "", "C"), ("Peso", 9, "e", "S"), ("Qué mide", 100, "", "C")],
+        [(TIT[k], w, POR[k] + " El mejor rubro tiene 100, el peor 0 y el que no tiene dato, 50.") for k, (_, w, _) in K.PIEZAS.items()])
+
+    ej = [(x, T.at[x, "china"], T.at[x, "bajo"]) for x in ("Zapatos y zapatillas", "Mochilas, bolsos y maletas", "Audífonos", "Televisores")]
+    fr, vacias = f"Ranking!$B$2:$B${n + 1}", 40
+    g = letra(k0 + np_ + nk + 7)            # impuestos si vence
+    busca = lambda c: f"INDEX(Ranking!${c}$2:${c}${n + 1},MATCH(A{{r}},{fr},0))"
+    fl = {x.rubro: x.flete for x in t.itertuples()}
+    filas = []
+    for i in range(vacias):
+        r_, usd, bs = ej[i] if i < len(ej) else (None, None, None)
+        lleno = lambda f: f'=IF(OR(A{{r}}="",B{{r}}="",C{{r}}=""),"",{f})'
+        if r_:
+            f_, im = fl[r_], T.at[r_, "impuesto_despues"]
+            con = usd * (1 + f_) * (1 + im) * usdt
+            sin = con * .87         # con = (valor + arancel) / 0,87: lo recuperado es el 13%
+            v = [f_, im, con, sin, sin / .84, bs * .84 - sin, (bs * .84 - sin) / bs]
+        else:
+            v = [None] * 7
+        filas.append((r_, usd, bs, usdt, (lleno(f"INDEX('Costo contra precio'!$C$2:$C${n + 1},MATCH(A{{r}},'Costo contra precio'!$A$2:$A${n + 1},0))"), v[0]), (lleno(busca(g)), v[1]), (lleno("B{r}*(1+E{r})*(1+F{r})*D{r}"), v[2]),
+                      (lleno("G{r}*0.87"), v[3]), (lleno("H{r}/0.84"), v[4]), (lleno("C{r}*0.84-H{r}"), v[5]), (lleno("J{r}/C{r}"), v[6]), "Ejemplo, no es un consejo: precio chino promedio de 2024 y precio bajo en tiendas en línea. Bórralo y pon el tuyo." if r_ else None))
+    L.hoja("Calculadora", "Escribe en azul el rubro, tu precio de fábrica y a cuánto venderías. Da el costo puesto en Bolivia, el precio mínimo y la ganancia con factura.",
+        [("Rubro (elige de la lista)", 32, "e", "S"), ("Precio de fábrica por unidad (USD)", 12, "e", "S"), ("Precio de venta (Bs, con factura)", 12, "e", "S"), ("Dólar (Bs)", 9, "e", "L"), ("Flete y seguro, promedio del rubro", 11, "%", "C"), ("Impuestos si vence el arancel cero", 11, "%", "C"),
+         ("Plata que necesitas por unidad (Bs)", 13, "d", "C"), ("Costo por unidad, descontando el IVA que recuperas (Bs)", 15, "d", "C"), ("Precio mínimo para no perder (Bs)", 13, "d", "C"), ("Ganancia por unidad (Bs)", 12, "d", "C"), ("Ganancia sobre el precio", 11, "%", "C"), ("Nota", 70, "", "C")], filas)
+    L.w.get_worksheet_by_name("Calculadora").data_validation(1, 0, vacias, 0, {"validate": "list", "source": "=" + fr})
+
+    L.hoja("Costo contra precio", "Por qué el margen no entra en el puntaje: el costo promedio de lo que manda China contra el precio del medio en tiendas en línea.",
+        [("Rubro", 32, "", "L"), ("Precio promedio que cobró China, 2024 (USD por unidad)", 14, "d", "C"), ("Flete y seguro sobre el valor", 11, "%", "C"), ("Costo puesto, con impuestos (Bs)", 13, "n", "S"), ("Precio bajo en línea (Bs)", 12, "n", "C"), ("Precio del medio en línea (Bs)", 12, "n", "C"), ("Precio contra costo (1 = igual)", 11, "d", "S"), ("¿Se puede comparar?", 60, "", "S")],
+        [(q.rubro, q.china, q.flete, q.costo, q.bajo, q.bs, q.veces, None if q.veces != q.veces else "No: vende por debajo del costo, así que son cosas distintas" if q.veces < 1 else "No: el código trae piezas, repuestos o cosas muy chicas" if q.veces > 10 else "Solo de referencia: junta modelos caros y baratos") for q in t.itertuples()])
+
+    L.hoja("Si vence el arancel cero", "Rubros que entran con arancel cero hasta el 31-12-2026 y cuánto subiría su costo en frontera sin prórroga.",
+        [("Rubro", 32, "", "L"), ("Parte que hoy entra con arancel cero", 12, "%", "C"), ("Arancel hoy, promedio", 10, "%", "C"), ("Arancel desde enero, promedio", 10, "%", "C"), ("Impuestos hoy", 10, "%", "C"), ("Impuestos desde enero", 10, "%", "C"), ("Sube el costo puesto en frontera", 11, "%", "C"), ("Importado, 12 meses (USD)", 14, "n", "L"), ("Impuesto extra al año, si se importa igual (USD)", 14, "n", "S")],
+        [(q.rubro, q.libre, q.ga, q.ga_despues, ("=(1+C{r})/0.87-1", q.impuesto), ("=(1+D{r})/0.87-1", q.impuesto_despues), ("=(1+F{r})/(1+E{r})-1", (1 + q.impuesto_despues) / (1 + q.impuesto) - 1), q.importado, ("=H{r}*(F{r}-E{r})", q.importado * (q.impuesto_despues - q.impuesto)))
+         for q in t[t["libre"] > .3].sort_values("importado", ascending=False).itertuples()])
+    L.hoja("Probado hacia atrás", "Lo que ya pasó, año por año: si crecer o bailar en el pasado anunció lo del año siguiente. 1 es siempre, 0 es nada y negativo es al revés.",
+        [("Doce meses hasta", 14, "", "L"), ("Rubros", 8, "n", "C"), ("Crecer anuncia crecer", 12, "d", "C"), ("Bailar mucho anuncia moverse mucho", 14, "d", "C")], prueba_.itertuples(index=False))
+    L.cerrar("Ranking de productos para importar", [
+        "Es un orden de rubros, no de productos sueltos, y no es una recomendación de compra. Úsalo para elegir cinco rubros y después cotiza.",
+        "Fuera del ranking: rubros con menos de un millón de dólares al año, y camionetas y camiones eléctricos, que no tienen arancel en la tabla que usamos.",
+        "Riesgo: sin ningún aviso es Bajo, con uno es Medio y con dos o más es Alto. Los avisos no se pesan entre sí.",
+        "Arancel: tabla de 2022 menos los 5 puntos del DS 5646. Impuestos: arancel más 14,94% de IVA. No cuenta el impuesto al consumo de vehículos, bebidas y otros, ni despachante, almacén o transporte dentro del país. Los autos eléctricos además no pagan ese impuesto al consumo solo hasta el 31-12-2026.",
+        "La calculadora supone que vendes con factura: descuenta 13% de IVA y 3% de transacciones del precio, y recupera el IVA que pagaste en la aduana. El flete es el promedio del rubro; si traes poco, pagas más.",
+        "Arancel cero de la electrónica: DS 5518. Llantas y repuestos: DS 5503 y 5516. No encontramos prórroga publicada hasta el 27-12-2026.",
+        "El mercado que se ve es el declarado en la aduana. Donde dice 'Mucho entra sin declarar', el tamaño real es mayor y competirás con precios sin impuestos (libro 15).",
+    ])
+
+
 def libro_cadena():
     """De China a la tienda: qué hacen en cada etapa, qué señal deja y en qué punto la ven nuestros datos. cadena.py hace las cuentas."""
     import cadena as K
@@ -1580,13 +1672,13 @@ def prueba():
         with zipfile.ZipFile(x) as z:
             assert not any(b"np.float" in z.read(n) for n in z.namelist() if n.endswith(".xml")), x.name
     if shutil.which("soffice"):         # los libros con más fórmulas y pocas filas
-        mal = recalcula([LIBROS / x for x in ("12_Cruce.xlsx", "10_Eloy_Salmon.xlsx", "14_Canales_de_mayoristas.xlsx", "15_Contrabando.xlsx", "16_De_China_a_la_tienda.xlsx")])
+        mal = recalcula([LIBROS / x for x in ("12_Cruce.xlsx", "10_Eloy_Salmon.xlsx", "14_Canales_de_mayoristas.xlsx", "15_Contrabando.xlsx", "16_De_China_a_la_tienda.xlsx", "17_Ranking_de_productos.xlsx")])
         assert not mal, (len(mal), mal[:5])
     print("prueba: bien")
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, cadena=libro_cadena, prueba=prueba)
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, cadena=libro_cadena, ranking=libro_ranking, prueba=prueba)
     # el orden importa: 6 lee el 11, y 12 lee el 4, el 6 y el 11
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando", "cadena"]:
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando", "cadena", "ranking"]:
         hacer[x]()
