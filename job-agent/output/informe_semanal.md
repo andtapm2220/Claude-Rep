@@ -1,42 +1,42 @@
-# Informe semanal — 14-12-2026
+# Informe semanal — 28-12-2026
 
 _Conteos propios sobre lo que vio el agente (dato); las tendencias y probabilidades son reglas fijas (supuesto)._
 
 ## 1. Qué se movió
 
-- Ofertas nuevas vistas: **1140** (promedio de las 3 semanas previas: 403). Evaluadas: 379; recomendables (≥65): 15.
-- Empresas que **empezaron a contratar** (≥3 esta semana, 0 en las 3 previas): NEXOCORP (33), ETIKA (23), La Primera EFV (22), CodeRoad (21), BANCO MERCANTIL SANTA CRUZ (20), Cooperativa de Ahorro y Crédito Abierta Monseñor Félix Gainza R.L. (19)
-- Empresas que **aceleran**: BairesDev (16 vs 5.0/sem), INOLSA SRL (6 vs 0.3/sem), U.S. Embassy La Paz (5 vs 1.0/sem), Agencia de la GIZ en La Paz (4 vs 0.3/sem), Finilager (4 vs 0.3/sem), FullStack (4 vs 0.3/sem)
-- Más activas esta semana: NEXOCORP (33), ETIKA (23), La Primera EFV (22), CodeRoad (21), BPO Center (20), Cooperación Alemana, GIZ GmbH (20)
+- Ofertas nuevas vistas: **960** (promedio de las 3 semanas previas: 795). Evaluadas: 224; recomendables (≥65): 13.
+- Empresas que **empezaron a contratar** (≥3 esta semana, 0 en las 3 previas): CS Outsource (16), CEPAL (12), Fondo Monetario Internacional (11), Bolsa de Empleo - Bolivia (6), Industrias Luri S.R.L. (5), Naciones Unidas - Secretaría (4)
+- Empresas que **aceleran**: New Job Bolivia-Respaldo (34 vs 2.7/sem), BairesDev (29 vs 11.0/sem), ONGs y Fundaciones de Alto Impacto (22 vs 3.3/sem), Red Internacional Promotores ODS Bolivia (20 vs 1.3/sem), BancoSol (14 vs 2.0/sem), Canonical (10 vs 0.7/sem)
+- Más activas esta semana: New Job Bolivia-Respaldo (34), BairesDev (29), ONGs y Fundaciones de Alto Impacto (22), Cooperativa de Ahorro y Crédito Abierta Monseñor Félix Gainza R.L. (21), Red Internacional Promotores ODS Bolivia (20), BPO Center (16)
 
 ## 2. Mejores ofertas de la semana
 
-- **78** Budget Analyst — U.S. Embassy La Paz · cierra 2026-12-18 · https://erajobs.state.gov/dos-era/vacancy/viewVacancyDetail.hms?jnum=79651&orgId=162
-- **76** Agencia de la GIZ en La Paz: Convocatoria externa de persona de person — Agencia de la GIZ en La Paz · https://cebem.org/boletin/2026/GIZ_58/boletin.html
-- **76** Analista financiero — Pacific Credit Rating · https://www.linkedin.com/jobs/view/4500888288
-- **72** COORDINADOR/A DE PROYECTOS E INVERSIONES — ETIKA Desarrollo Organizacional · https://www.linkedin.com/jobs/view/4496486759
-- **72** Requerimiento de Personal En cumplimiento de la Política de Personal N — Redesma - Red de Desarrollo Sostenible y Medio Ambiente. · https://www.facebook.com/photo/?fbid=1578497217651205&set=a.624616733039263
-- **72** ANALISTA DE PLANIFICACIÓN SEGUIMIENTO – RIESGOS — BCP BOLIVIA · cierra 2026-12-23 · https://bcpbolivia.evaluar.com/trabajo/analista-de-planificacion-seguimiento-riesgos/
+- **77** Syndication and Co-Investments Consultant — Banco Interamericano de Desarrollo · https://www.linkedin.com/jobs/view/4503557049
+- **77** Syndication and Co-Investments Consultant IDB Group Asunción | La Paz  — BID Lab (Grupo BID) · cierra 2027-01-15 · https://www.impactpool.org/jobs/1255349
+- **77** ON-382-2026 ANALISTA DE PLANEAMIENTO Y ANALISIS FINANCIERO — BANCO UNIÓN - OFICINA NACIONAL · cierra 2026-12-30 · https://bancounion.evaluar.com/trabajo/on-382-2026-analista-de-planeamiento-y-analisis-financiero/
+- **77** ON-382-2026 ANALISTA DE PLANEAMIENTO Y ANALISIS FINANCIERO — Banco Unión S.A. · https://www.linkedin.com/jobs/view/4506341864
+- **76** Financial and Administrative Analyst for A&K Bolivia — Abercrombie & Kent The Americas · https://www.linkedin.com/jobs/view/4504811282
+- **76** E T Consultant - Operations Analyst - req39962 — The World Bank Group · https://www.linkedin.com/jobs/view/4506170421
 
 ## 3. Empresa objetivo para esta semana
 
-- **GIZ**: 76 ofertas en 30 días (26 esta semana). Su mejor calce: Agencia de la GIZ en La Paz: Convocatoria externa de persona (76). Está contratando ahora: es la semana para escribirle a su área de talento o a alguien del equipo de finanzas.
-- Le siguen: Banco Unión (49), Banco Mercantil Santa Cruz (31), Etika (27), CAF (17), Embol (15)
-- Sin ofertas vistas en 30 días: Banco FIE, KPMG, Deloitte, Minera San Cristóbal, Pan American Silver, Entel, YPFB
+- **Banco Unión**: 96 ofertas en 30 días (31 esta semana). Su mejor calce: ON-382-2026 ANALISTA DE PLANEAMIENTO Y ANALISIS FINANCIERO (77). Está contratando ahora: es la semana para escribirle a su área de talento o a alguien del equipo de finanzas.
+- Le siguen: BancoSol (58), Banco Mercantil Santa Cruz (58), Banco Ganadero (44), Banco Interamericano de Desarrollo (31), GIZ (44)
+- Sin ofertas vistas en 30 días: KPMG, Deloitte, Pan American Silver, Entel, YPFB
 - Con quién: la lista de contactos quedó para después; cuando exista se cruza aquí.
 
 ## 4. Cierran en los próximos 14 días (puntaje ≥ 50)
 
-- 13-12 · **55** JEFE DE CARTERA — Evaluar · https://www.linkedin.com/jobs/view/4498526917
-- 13-12 · **66** ANALISTA DE RIESGOS FINANCIEROS — BancoSol · https://trabajando.com.bo/trabajo/la-paz/contabilidad-y-finanzas/analista-de-riesgos-financieros-74406
-- 14-12 · **68** ANALISTA SÉNIOR EN GESTIÓN DEL MATERIAL MONETARIO → — Banco Central de Bolivia (BCB) · https://registros.bcb.gob.bo/postulantes/convocatoria/20
-- 15-12 · **52** ESPECIALISTA EN INTELIGENCIA COMERCIAL — BCP BOLIVIA · https://bcpbolivia.evaluar.com/trabajo/especialista-en-inteligencia-comercial-3/
-- 15-12 · **64** DATA SCIENTIST DE RIESGOS — BCP BOLIVIA · https://bcpbolivia.evaluar.com/trabajo/data-scientist-de-riesgos/
-- 16-12 · **55** LP - OFICIAL COMERCIAL DE MESA DE DINERO — BANCO FORTALEZA S.A. · https://www.trabajito.com.bo/trabajo/la-paz/lp-oficial-comercial-de-mesa-de-dinero-banco-fortaleza-sa-EFPS
-- 17-12 · **62** ON-360-2026 PRODUCT OWNER DE EXPERIENCIA — BANCO UNIÓN - OFICINA NACIONAL · https://bancounion.evaluar.com/trabajo/on-360-2026-product-owner-de-experiencia/
-- 17-12 · **62** Consultoría en Modernización del Estado IDB Group Remote | L —  · https://www.impactpool.org/jobs/1251466
-- 18-12 · **84** Budget Analyst — U.S. Embassy La Paz · https://erajobs.state.gov/dos-era/vacancy/viewVacancyDetail.hms?jnum=79606&orgId=162
-- 18-12 · **78** Budget Analyst — U.S. Embassy La Paz · https://erajobs.state.gov/dos-era/vacancy/viewVacancyDetail.hms?jnum=79651&orgId=162
+- 28-12 · **66** ANALISTA DE SEGUROS Y SERVICIOS - OFICINA NACIONAL LA PAZ — idepro · https://www.trabajito.com.bo/trabajo/la-paz/analista-de-seguros-y-servicios-oficina-nacional-la-paz-idepro-JZ35
+- 28-12 · **50** EJECUTIVO EXPERTO EN RECUPERACIONES FINANCIERAS — confidential · https://www.trabajito.com.bo/trabajo/la-paz/ejecutivo-experto-en-recuperaciones-financieras-importante-empresa-9358
+- 29-12 · **52** ANALISTA-GESTOR-TÉCNICO 2026 — BANCO DE DESARROLLO PRODUCTIVO BDP SAM · https://bdp.evaluar.com/trabajo/analista-gestor-tecnico-2026/
+- 29-12 · **73** ON-379-2026 PRODUCT OWNER DE ANALITICA DE DATOS E IA — BANCO UNIÓN - OFICINA NACIONAL · https://bancounion.evaluar.com/trabajo/on-379-2026-product-owner-de-analitica-de-datos-e-ia/
+- 30-12 · **77** ON-382-2026 ANALISTA DE PLANEAMIENTO Y ANALISIS FINANCIERO — BANCO UNIÓN - OFICINA NACIONAL · https://bancounion.evaluar.com/trabajo/on-382-2026-analista-de-planeamiento-y-analisis-financiero/
+- 30-12 · **56** CM 189 ANALISTA DE MESA DE DINERO  Y FIDEICOMISO — DIACONIA · https://diaconia.evaluar.com/trabajo/cm-189-analista-de-mesa-de-dinero-y-fideicomiso/
+- 30-12 · **56** ANALISTA DE MESA DE DINERO Y FIDEICOMISO — Diaconía IFD · https://trabajando.com.bo/trabajo/la-paz/contabilidad-y-finanzas/analista-de-mesa-de-dinero-y-fideicomiso-74829
+- 30-12 · **56** CM 189 ANALISTA DE MESA DE DINERO  Y FIDEICOMISO — Universidad de Las Américas (CL) · https://www.linkedin.com/jobs/view/4506184178
+- 30-12 · **58** Research Analyst — Banco Mundial · https://unjobs.org/vacancies/1797570074388
+- 31-12 · **70** Research Analyst under the Research Analyst Program (RAP) — Fondo Monetario Internacional · https://imf.wd5.myworkdayjobs.com/IMF/job/USA-Washington-DC/Research-Analyst-under-the-Research-Analyst-Program--RAP-_26-R8967
 
 ## 5. Señales tempranas
 
@@ -50,4 +50,5 @@ _Conteos propios sobre lo que vio el agente (dato); las tendencias y probabilida
 
 - Banco Mundial - Young Professionals Program (YPP): abre ~1-sep, cierra ~30-sep (2026 confirmado); próximo estimado sept-2027
 - BID - Programa de Jóvenes Profesionales: históricamente ene-feb; no abre todos los años. Estimado ene-feb 2027
-- CAF - PRODES (jóvenes profesionales): sin fecha confirmada; revisar cada domingo
+- CAF - PRODES (jóvenes profesionales): PRODES+ (18 meses, 25-32 años) cerró el 18-dic-2026, selección ene-feb 2027 (prensa vista 27-12-2026: diario.elmundo.sv, delfino.cr); próxima sin fecha
+- FMI - Research Analyst Program (RAP): edición 2027 cierra 31-dic-2026 (confirmado en la página oficial)
