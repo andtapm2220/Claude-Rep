@@ -31,7 +31,7 @@ PAUSA = 3
 PISO = 5            # por debajo de esto (llantas = 100) Google redondea a cero: no se puede leer
 NO_VA = re.compile(r"\b(armas?|viagra|sicari\w+|drogas?|municion\w*)\b")       # sugerencias que no vienen al caso
 # Categorías de Google Trends donde la gente busca cosas para comprar
-CATEGORIAS = {18: "Compras", 47: "Autos y vehículos", 5: "Computadoras y electrónica", 44: "Belleza y cuidado personal", 11: "Casa y jardín", 71: "Comida y bebida", 8: "Juegos", 68: "Ropa", 66: "Mascotas", 45: "Salud", 22: "Bebés y familia", 78: "Electrónica de consumo", 271: "Electrodomésticos", 89: "Repuestos de vehículos", 273: "Motos", 390: "Celulares", 12: "Negocios e industria", 20: "Deportes"}
+CATEGORIAS = {18: "Compras", 47: "Autos y vehículos", 5: "Computadoras y electrónica", 44: "Belleza y cuidado personal", 11: "Casa y jardín", 71: "Comida y bebida", 8: "Juegos", 68: "Ropa", 66: "Mascotas", 45: "Salud", 22: "Libros", 78: "Electrónica de consumo", 271: "Electrodomésticos", 89: "Repuestos de vehículos", 273: "Motos", 390: "Celulares", 12: "Negocios e industria", 20: "Deportes"}
 COMPRA = re.compile(r"\b(precios?|comprar|compra|ventas?|venta de|vend\w+|bolivia|la paz|santa cruz|cochabamba|el alto|oferta\w*|barat\w+|usad\w+|cuotas|credito|tiendas?|cuanto cuesta|costo|importadora)\b")
 _s = requests.Session()
 
@@ -200,13 +200,12 @@ def anuncia(t, atrasos=range(-3, 8), permutas=2000):
 
 
 def categorias():
-    """Lo más buscado y lo que más sube en cada categoría de compra, últimos 12 meses."""
+    """Lo más buscado en cada categoría, últimos 12 meses. Lo que más sube se deja fuera: son partidos, noticias y nombres de personas."""
     f = []
     for c, n in CATEGORIAS.items():
         r = pieza(explorar([""], "today 12-m", c), "RELATED_QUERIES")["rankedList"]
-        for tipo, l in zip(("Lo más buscado", "Lo que más sube"), r):
-            f += [(n, tipo, i, q["query"], q["formattedValue"]) for i, q in enumerate(l["rankedKeyword"], 1)]
-    return pd.DataFrame(f, columns=["categoria", "tipo", "lugar", "busqueda", "valor"])
+        f += [(n, i, q["query"], q["value"]) for i, q in enumerate(r[0]["rankedKeyword"], 1)]
+    return pd.DataFrame(f, columns=["categoria", "lugar", "busqueda", "valor"])
 
 
 def leer_sugerencias():

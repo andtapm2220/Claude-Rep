@@ -1,4 +1,4 @@
-"""Presentación para un comité de inversión: 15 láminas y 7 de anexo, dibujadas directo de los datos.
+"""Presentación para un comité de inversión: 16 láminas y 8 de anexo, dibujadas directo de los datos.
 
   python comite.py CARPETA     escribe CARPETA/project/ (el formato de la presentación en línea)
   python comite.py prueba
@@ -6,6 +6,7 @@
 Los rubros propuestos salen de una regla, no se eligen a mano: los cuatro primeros del ranking sin documento extra de la aduana, sin gran capital y sin riesgo alto.
 Lo que va entre corchetes, como [US$ __], lo tiene que llenar quien presenta: no lo sabemos.
 """
+import html
 import json
 import math
 import sys
@@ -127,6 +128,14 @@ def laminas(D):
       "Google Trends, Bolivia, últimos 12 meses. Índice: llantas = 100. Sin rubros cuya búsqueda mezcla otra cosa, como celulares.",
       "Google no da cantidades, da un índice. Pusimos los 67 rubros en la misma escala. Celulares sale primero por lejos, pero ahí entra cualquier duda sobre un celular, por eso no está en el gráfico.")
 
+    # Lo que escriben, con las palabras de la gente
+    c = ""
+    for i, r in enumerate(pick):
+        q = [z for z in g.at[r, "escriben"] if len(z) < 27][:9]
+        c += f'<div class="caja" style="left:{128 + i * 424}px;top:270px;width:392px;height:600px;gap:12px"><h3>{r}</h3>' + "".join(f"<p>{html.escape(z)}</p>" for z in q) + "</div>"
+    s("escriben", "Quien busca escribe marcas, medidas y precios", c, "Google Trends, Bolivia, últimos 5 años. De más a menos buscado, para la primera palabra de cada rubro.",
+      "Son las palabras de la gente, sin corregir. Sirven para dos cosas: qué modelos cotizar primero y qué palabras poner en la página y en los anuncios. El libro 18 tiene la lista completa de los 67 rubros.")
+
     # 5. Dos demandas
     X0, Y0, w, h = 250, 275, 1080, 590
     fx, fy = lambda z: w * (math.log10(z) - math.log10(20)) / (math.log10(1500) - math.log10(20)), lambda z: h - h * (math.log10(z) - math.log10(9e5)) / (math.log10(2.2e8) - math.log10(9e5))
@@ -177,7 +186,7 @@ def laminas(D):
     ver = pick + espera
     pz = lambda r: [T.at[r, "p_mercado"] * peso["mercado"] / 100, (T.at[r, "p_google"] * peso["google"] + T.at[r, "p_tiktok"] * peso["tiktok"]) / 100, T.at[r, "p_espacio"] * peso["espacio"] / 100, T.at[r, "p_impuestos"] * peso["impuestos"] / 100, T.at[r, "p_crece"] * peso["crece"] / 100]
     orden = sorted(ver, key=lambda r: -T.at[r, "puntaje"])
-    s("puntaje", "Ganan por tamaño y por tener pocos vendedores en línea", G.leyenda(488, 262, ["Mercado", "Interés", "Pocas tiendas", "Impuestos", "Crecimiento"])
+    s("puntaje", "Cada rubro gana por algo distinto: tamaño, interés o espacio", G.leyenda(488, 262, ["Mercado", "Interés", "Pocas tiendas", "Impuestos", "Crecimiento"])
       + G.apiladas(128, 330, 1664, [(r + (" *" if r in espera else ""), pz(r)) for r in orden], "Barras apiladas: de qué está hecho el puntaje de cada rubro", alto=54, paso=84, maximo=80)
       + p(488, 340 + len(orden) * 84, "* En espera por riesgo alto", 24, SUAVE, 500),
       "Cálculo propio sobre 100 puntos: mercado 30, interés 25, pocas tiendas 20, impuestos 15, crecimiento 10. Los pesos son un supuesto.",
@@ -237,7 +246,7 @@ def laminas(D):
       "Esto es lo menos firme de la presentación: es una estimación con rangos anchos. Sirve para presupuestar: bombas y rodamientos necesitan un vendedor en la calle antes que publicidad.")
 
     # 14. Qué tan firme
-    cajas = [("Firme", "Lo leímos de fuentes oficiales", ["Cuánto entra, de dónde y por qué aduana", "Aranceles y documentos que se piden", "Qué meses se busca más cada rubro"]), ("A medias", "Sirve para comparar, no como cifra exacta", ["Cuánto se busca en Google: es un índice", "Precios y tiendas: solo las que están en línea", "TikTok: una sola lectura, 252 tiendas"]), ("No lo sabemos", "Para esto es la validación", ["Cuánto margen queda con un proveedor real", "Quién domina fuera de internet", "Cuántas unidades se venden por mes"])]
+    cajas = [("Firme", "Lo leímos directo de la fuente", ["Cuánto entra, de dónde y por qué aduana", "Aranceles y documentos que se piden", "Qué meses se busca más cada rubro"]), ("A medias", "Sirve para comparar, no como cifra exacta", ["Cuánto se busca en Google: es un índice", "Precios y tiendas: solo las que están en línea", "TikTok: una sola lectura, 252 tiendas"]), ("No lo sabemos", "Para esto es la validación", ["Cuánto margen queda con un proveedor real", "Quién domina fuera de internet", "Cuántas unidades se venden por mes"])]
     s("firmeza", "Sabemos el tamaño del mercado, no el margen", "".join(f'<div class="caja" style="left:{128 + i * 565}px;top:270px;width:533px;height:520px;gap:22px"><p class="n">{a}</p><h3>{b}</h3>' + "".join(f"<p>{x}</p>" for x in q) + "</div>" for i, (a, b, q) in enumerate(cajas)),
       "Intentamos calcular el margen con datos públicos y no sirve: la aduana mezcla piezas sueltas con productos terminados.", "Decirlo aquí evita la pregunta incómoda después. Si alguien pregunta cuánto vamos a ganar, la respuesta honesta es que todavía no se sabe, y que contestarlo es justo lo que se pide financiar.")
 
@@ -259,7 +268,7 @@ def laminas(D):
     sube = g[(g["ceros"] < .05) & (g["nivel"] >= B.PISO)].sort_values("cambio", ascending=False)
     fi = [(r, z) for r, z in sube["cambio"].head(10).items()]
     s("suben", an_ + "Lo que más subió en Google en un año", G.barras(128, 270, 1664, fi, "Barras: cambio de las búsquedas en un año", alto=36, paso=62, izq=520, der=160, texto=lambda z: f"+{pct(z)}" if z > 0 else pct(z).replace("-", "−"), resalta=pick),
-      "Google Trends, Bolivia. Últimos 12 meses contra los 12 anteriores.", "Más búsquedas puede ser más compra, pero también noticias o dudas. Probamos si anuncia importaciones y anuncia poco: está en el libro 18.")
+      "Google Trends, Bolivia. Últimos 12 meses contra los 12 anteriores. Motos eléctricas también sube, pero desde casi cero.", "Más búsquedas puede ser más compra, pero también noticias o dudas. Probamos si anuncia importaciones y anuncia poco: está en el libro 18.")
     dp = ["Santa Cruz", "La Paz", "Cochabamba", "Tarija", "Oruro", "Potosí", "Chuquisaca", "Beni", "Pando"]
     fd = [r for r in pick + espera + ["Motos a combustión", "Aire acondicionado", "Perfumes"] if g.at[r, "deptos"]]
     s("departamentos", an_ + "Dónde pesa más cada rubro entre lo que se busca", G.calor(128, 270, 1664, [(r, [(g.at[r, "deptos"].get(q) or 0) for q in dp]) for r in fd], dp, "Tabla de colores: peso de cada rubro en las búsquedas de cada departamento", texto=lambda z: num(z) if z else "", tope=130, alto=62),
