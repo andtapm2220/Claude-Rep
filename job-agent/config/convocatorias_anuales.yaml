@@ -15,13 +15,18 @@
 - programa: "CAF - PRODES (jóvenes profesionales)"
   url: "https://www.caf.com/es/trabaja-con-nosotros/empleo/"
   requisitos: "Hasta 32 años, maestría, 2-5 años, inglés avanzado (datos de ediciones antiguas: verificar)"
-  ventana: "sin fecha confirmada; revisar cada domingo"
+  ventana: "PRODES+ (18 meses, 25-32 años) cerró el 18-dic-2026, selección ene-feb 2027 (prensa vista 27-12-2026: diario.elmundo.sv, delfino.cr); próxima sin fecha"
   ajuste: alta
 - programa: "IDB Invest - Crea tu futuro"
   url: "https://www.idbinvest.org/en/crea"
   requisitos: "30 años o menos al 1-ene del año de postulación; maestría en finanzas/economía; 2 años"
   ventana: "no confirmada; edición vigente incierta"
   ajuste: media
+- programa: "FMI - Research Analyst Program (RAP)"
+  url: "https://imf.wd5.myworkdayjobs.com/IMF/job/USA-Washington-DC/Research-Analyst-under-the-Research-Analyst-Program--RAP-_26-R8967"
+  requisitos: "Licenciatura reciente en economía/finanzas (maestría con poca experiencia se considera), promedio 3.5/4.0, Stata/Python/R. Contrato de 2 años en Washington; abierto a todos los países"
+  ventana: "edición 2027 cierra 31-dic-2026 (confirmado en la página oficial)"
+  ajuste: alta
 - programa: "UNV internacional (especialista)"
   url: "https://www.unv.org/become-volunteer/volunteer-abroad"
   requisitos: "Fuera de Bolivia; 25-27 años o más; 2-3 años o más según puesto. Subsidio de vida, no salario: puerta a la ONU"
@@ -40,7 +45,7 @@
 - programa: "UE - prácticas Blue Book (Comisión Europea)"
   url: "https://traineeships.ec.europa.eu"
   requisitos: "Sin tope de edad; inglés, francés o alemán C1; cupo pequeño para no europeos"
-  ventana: "para oct-2027: estimado mar-abr 2027"
+  ventana: "para oct-2027: 15-feb a 12-mar-2027, 10:00 Bruselas (confirmado 27-12-2026, traineeships.ec.europa.eu/calendar-sessions_en)"
   ajuste: media
 - programa: "ONU - Young Professionals Programme (YPP)"
   url: "https://careers.un.org"
