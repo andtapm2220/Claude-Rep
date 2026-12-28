@@ -1,7 +1,7 @@
-"""Pasa todo lo leído a diecisiete libros de Excel, en `libros/`.
+"""Pasa todo lo leído a dieciocho libros de Excel, en `libros/`.
 
-    python excel.py             # los diecisiete
-    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos, canales, contrabando o cadena
+    python excel.py             # los dieciocho
+    python excel.py productos   # uno: productos, precios, importaciones, empresas, digicorp, marcas, proveedores, transporte, uyustus, eloysalmon, tiktok, cruce, vehiculos, canales, contrabando, cadena, ranking o busquedas
     python excel.py prueba      # abre los libros hechos y compara con los datos
 
 Una tabla por hoja, con encabezado en la primera fila, para filtrar o hacer dinámicas sin tocar nada.
@@ -1443,25 +1443,25 @@ def libro_ranking():
          ("Cuidado", f"Que un rubro haya crecido no anuncia que siga creciendo: en {len(prueba_)} años probados el parecido fue de {prueba_['crece'].mean():.2f} en promedio, casi nada y más bien al revés. Por eso crecer pesa solo 10 de 100.".replace("0.1", "0,1").replace("0.0", "0,0"), "Alta", "Se probó con rubros enteros y en kilos. Un producto puntual puede portarse distinto."),
          ("Cuidado", f"Lo que bailó mucho suele volver a moverse mucho: pasó en {(prueba_['baila'] > 0).sum()} de {len(prueba_)} años probados. Esa parte del riesgo sí se puede anticipar.", "Alta", f"El parecido es moderado ({prueba_['baila'].mean():.2f}). Dice que se moverá, no hacia dónde.".replace("0.", "0,")),
          ("Margen", "No hay margen en el puntaje. Lo calculamos y no sirve para ordenar: la aduana mezcla en un código piezas sueltas con productos terminados. En memorias daría más de 100 veces el costo. Usa la Calculadora con el precio de tu proveedor.", "Alta", "Hoja Costo contra precio, para verlo rubro por rubro."),
-         ("Lo que no dice", "No pronostica ventas ni dice cuánto vas a ganar. Ordena rubros por lo que ya se ve: tamaño, interés, tiendas, impuestos y crecimiento.", "Alta", "TikTok es una sola lectura de 252 tiendas elegidas por nosotros, y el interés se mide por tipo de producto, no por rubro exacto.")])
+         ("Lo que no dice", "No pronostica ventas ni dice cuánto vas a ganar. Ordena rubros por lo que ya se ve: tamaño, interés, tiendas, impuestos y crecimiento.", "Alta", "Google da un índice, no cantidades. TikTok es una sola lectura de 252 tiendas elegidas por nosotros, por tipo de producto y no por rubro exacto.")])
 
     si, n, k0 = (lambda x: "Sí" if x else "No"), len(t), 6         # las piezas empiezan en la columna G
     np_, nk = len(K.PIEZAS), len(K.RIESGOS)
     ra, rz = letra(k0 + np_), letra(k0 + np_ + nk - 1)
     puesto = t["puntaje"].rank(ascending=False, method="min")
-    TIT = dict(mercado="Tamaño del mercado", tiktok="Interés en TikTok", espacio="Espacio: importación por tienda en línea", impuestos="Impuestos bajos", crece="Crecimiento")
+    TIT = dict(mercado="Tamaño del mercado", google="Búsquedas en Google", tiktok="Interés en TikTok", espacio="Espacio: importación por tienda en línea", impuestos="Impuestos bajos", crece="Crecimiento")
     L.hoja("Ranking", f"{n} rubros ordenados, con su riesgo al lado. Si cambias los pesos en la hoja Pesos, el puntaje y el puesto se recalculan; después vuelve a ordenar por Puesto.",
         [("Puesto", 8, "n", "C"), ("Rubro", 32, "", "L"), ("Puntaje, de 0 a 100", 9, "n", "C"), ("Riesgo", 9, "", "C"), ("Qué tan firme: veces entre los 15 primeros con otros pesos", 14, "%", "C"), ("Qué pide la aduana, o si hace falta mucho capital", 34, "", "L")]
         + [(f"Puntos: {TIT[k][0].lower() + TIT[k][1:]}", 12, "n", "C") for k in K.PIEZAS] + [(x, 12, "", "S" if k == "informal" else "C") for k, x in K.RIESGOS.items()]
-        + [("Piezas con dato, de 5", 9, "n", "C"), (f"Importado, 12 meses hasta {mes} (USD)", 14, "n", "L"), ("Cambio en un año, en dólares", 10, "%", "C"), ("Cambio en un año, en kilos", 10, "%", "C"), ("Últimos 3 meses contra los mismos del año pasado", 12, "%", "C"),
-           ("Cuánto baila en un año normal", 10, "%", "C"), ("Impuestos hoy", 9, "%", "C"), ("Impuestos si vence el arancel cero", 10, "%", "C"), ("Tiendas en línea que lo venden", 9, "n", "L"), ("Vistas del video del medio en TikTok", 10, "n", "C"),
+        + [("Piezas con dato, de 6", 9, "n", "C"), (f"Importado, 12 meses hasta {mes} (USD)", 14, "n", "L"), ("Cambio en un año, en dólares", 10, "%", "C"), ("Cambio en un año, en kilos", 10, "%", "C"), ("Últimos 3 meses contra los mismos del año pasado", 12, "%", "C"),
+           ("Cuánto baila en un año normal", 10, "%", "C"), ("Impuestos hoy", 9, "%", "C"), ("Impuestos si vence el arancel cero", 10, "%", "C"), ("Tiendas en línea que lo venden", 9, "n", "L"), ("Vistas del video del medio en TikTok", 10, "n", "C"), ("Búsquedas en Google (llantas = 100)", 10, "n", "C"),
            ("De dónde viene más", 16, "", "L"), ("Parte de ese país", 9, "%", "C"), ("Aduana por donde más entra", 30, "", "L"), ("Parte de esa aduana", 9, "%", "C"), ("Códigos de aduana", 26, "", "S")],
         [((f"=RANK(C{{r}},C$2:C${n + 1})", puesto[i]), x.rubro, ("=(" + "+".join(f"{letra(k0 + j)}{{r}}*Pesos!B${j + 2}" for j in range(np_)) + f")/SUM(Pesos!B$2:B${np_ + 1})", x.puntaje),
           (f'=IF(COUNTIF({ra}{{r}}:{rz}{{r}},"Sí")>1,"Alto",IF(COUNTIF({ra}{{r}}:{rz}{{r}},"Sí")=1,"Medio","Bajo"))', "Alto" if nr[i] > 1 else "Medio" if nr[i] else "Bajo"), x.firme, x.entrada,
-          *(getattr(x, "p_" + k) for k in K.PIEZAS), *(si(getattr(x, k)) for k in K.RIESGOS), x.con_dato, x.importado, x.cambio, x.cambio_kilos, x.trimestre, math.exp(x.baila) - 1, x.impuesto, x.impuesto_despues, x.tiendas, x.vistas,
+          *(getattr(x, "p_" + k) for k in K.PIEZAS), *(si(getattr(x, k)) for k in K.RIESGOS), x.con_dato, x.importado, x.cambio, x.cambio_kilos, x.trimestre, math.exp(x.baila) - 1, x.impuesto, x.impuesto_despues, x.tiendas, x.vistas, x.busca,
           buscador.PAISES.get(x.pais, x.pais), x.parte_pais, x.aduana, x.parte_aduana, x.codigos) for i, x in enumerate(t.itertuples())], fijas=2)
 
-    POR = dict(mercado="Dólares importados en 12 meses. Más grande, más puntos.", tiktok="Vistas del video del medio de ese tipo de producto, con 10 videos o más.", espacio="Dólares importados por cada tienda en línea que lo vende. Mucho mercado y pocas tiendas da más puntos.",
+    POR = dict(mercado="Dólares importados en 12 meses. Más grande, más puntos.", google="Cuánto se busca el rubro en Google desde Bolivia, 12 meses (libro 18). Donde la búsqueda mezcla otra cosa, como recetas o noticias, nunca pasa de 50.", tiktok="Vistas del video del medio de ese tipo de producto, con 10 videos o más.", espacio="Dólares importados por cada tienda en línea que lo vende. Mucho mercado y pocas tiendas da más puntos.",
                impuestos="Arancel más IVA en frontera, como quedaría desde enero de 2027 sin prórroga. Menos impuestos, más puntos.", crece="Kilos de los últimos 12 meses contra los 12 anteriores. Pesa poco porque no anuncia el año siguiente.")
     L.hoja("Pesos", "Cuánto cuenta cada pieza. Son supuestos nuestros: cambia los números azules y el ranking se recalcula.",
         [("Pieza", 40, "", "C"), ("Peso", 9, "e", "S"), ("Qué mide", 100, "", "C")],
@@ -1627,6 +1627,70 @@ def libro_cadena():
         "Los estudios de campo sobre comerciantes son casi todos de 2012 a 2018. Los precios de flete son de prensa y de ofertas de agentes, y se contradicen."])
 
 
+def libro_busquedas():
+    """Qué busca la gente en Google desde Bolivia, rubro por rubro. busquedas.py lee y hace las cuentas."""
+    import busquedas as B
+    t = B.con_aduana(B.tabla()).reset_index(names="nombre").sort_values("nivel", ascending=False)
+    ti, a, cat = B.tabla("tienda"), B.anuncia(t), B.categorias()
+    MES = "Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic".split()
+    vis = t[t["nivel"] >= B.PISO]
+    lista = lambda x: ", ".join(x[:-1]) + " y " + x[-1] if len(x) > 1 else "".join(x)
+    pct = lambda x: f"{x:.0%}"
+    limpio = vis[vis["mezcla"] == ""]
+    par = limpio["nivel"].corr(limpio["importado"], method="spearman")
+    sube = vis[vis["ceros"] < .05].sort_values("cambio", ascending=False)
+    est = vis[(vis["fiel"] >= 5) & (vis["ceros"] < .05)].sort_values("fuerza", ascending=False)
+    antes = a[(a["atraso"] > 0)].sort_values("parecido").iloc[-1]
+    L = Libro("18_Lo_que_busca_la_gente.xlsx")
+    L.hoja("Conclusiones", "Lo que dicen las búsquedas de Google, con cuánta confianza y qué lo debilita. Empieza por aquí.",
+        [("Tema", 22, "", "C"), ("Conclusión", 90, "", "C"), ("Confianza", 12, "", "S"), ("Qué la debilita", 76, "", "C")],
+        [("Lo más buscado", f"Entre lo que sirve para comprar, lo más buscado es {lista(limpio['nombre'].head(6).str.lower().tolist())}.", "Alta", "Es un índice, no una cantidad. Depende de las palabras que elegimos para cada rubro: están en la hoja Por rubro."),
+         ("Buscar no es importar", f"Lo que más se busca y lo que más entra por la aduana casi no se parecen ({par:.2f}, donde 1 es igual y 0 es nada).".replace("0.", "0,") + " Hay rubros que se compran sin pasar por Google.", "Alta", "Lo importado es solo lo declarado. En ropa, celulares o cerveza mucho entra sin declarar."),
+         ("Sube", f"Lo que más subió en un año: {lista([f'{x.nombre.lower()} ({x.cambio:+.0%})' for x in sube.head(5).itertuples()])}.", "Media", "Más búsquedas puede ser más compra, más noticias o más dudas."),
+         ("Baja", f"Lo que más bajó: {lista([f'{x.nombre.lower()} ({x.cambio:+.0%})' for x in sube.tail(5).iloc[::-1].itertuples()])}.", "Media", "Parte de la gente busca ahora en TikTok o pregunta a una IA, y eso Google no lo ve."),
+         ("Cuándo", f"Los rubros con un mes fuerte que se repitió los cinco años: {lista([f'{x.nombre.lower()} en {MES[x.mes - 1].lower()} ({x.fuerza:.1f} veces lo normal)'.replace('.', ',') for x in est.head(6).itertuples()])}.", "Alta", "Cinco años. El mes fuerte de búsqueda no siempre es el de venta."),
+         ("¿Anuncia?", f"Que un rubro se busque más casi no anuncia que se importe más después: en el mejor caso, {antes.atraso:.0f} meses antes, el parecido es {antes.parecido:.2f} de 1.".replace("0.", "0,") + " No sirve para pronosticar.", "Media", f"Probado en {antes.rubros:.0f} rubros, cambio contra el año anterior, quitando lo que hicieron todos los rubros a la vez. Hoja ¿Anuncia importaciones?"),
+         ("Lo que no dice", "No dice cuántas búsquedas son ni quién compró. Para cantidades hay que sacar el Planificador de palabras clave de Google Ads con una cuenta propia, que es gratis pero da rangos.", "Alta", "")])
+    L.hoja("Por rubro", "Los 67 rubros: cuánto se buscan, si suben, en qué mes y dónde, al lado de lo que se importa.",
+        [("Rubro", 32, "", "L"), ("Cuánto se busca (llantas = 100)", 11, "n", "C"), ("Cambio en un año", 9, "%", "C"), ("Últimos 3 meses contra los del año pasado", 11, "%", "C"), ("Contra 2022", 9, "%", "C"), ("Mes en que más se busca", 9, "", "C"), ("Ese mes contra uno normal", 10, "d", "C"), ("Años de 5 en que ese mes fue alto", 10, "n", "C"),
+         ("Departamento donde más se busca, según su tamaño", 18, "", "L"), ("Parte de lo que escriben que huele a compra", 12, "%", "C"), ("Lo que más escriben", 70, "", "L"), ("Importado, 12 meses (USD)", 14, "n", "L"), ("Cambio de lo importado, en kilos", 11, "%", "C"), ("Puesto por búsquedas", 10, "n", "C"), ("Puesto por importación", 11, "n", "C"),
+         ("Lectura", 44, "", "S"), ("Palabras que medimos", 44, "", "S"), ("Qué más entra en esa búsqueda", 40, "", "S")],
+        [(x.nombre, x.nivel if x.nivel >= B.PISO else None, *((x.cambio, x.trimestre, x.cambio4, MES[x.mes - 1], x.fuerza, x.fiel) if x.ceros < .05 else [None] * 6), x.depto, x.compra, " · ".join(x.escriben[:6]), x.importado, x.aduana_cambio, x.puesto_busca, x.puesto_entra, B.lectura(x), x.termino, x.mezcla) for x in t.itertuples()])
+    col = pd.concat({x.nombre: x.serie for x in vis[vis["ceros"] < .05].itertuples()}, axis=1).loc["2022":]
+    L.hoja("Mes a mes", "Cada rubro contra sí mismo: 100 es su semana más alta desde 2022. No compares un rubro con otro en esta hoja.",
+        [("Rubro", 32, "", "L")] + [(f"{d:%Y-%m}", 8, "n", "C") for d in col.index], [(n, *s) for n, s in col.items()])
+    L.hoja("En qué mes", "Cuánto se busca cada mes contra un mes normal del mismo año (1 = normal), promedio de 2022 a 2026.",
+        [("Rubro", 32, "", "L")] + [(m, 8, "d", "C") for m in MES] + [("Pedir antes de", 12, "", "S")], [(x.nombre, *x.meses, MES[(x.mes - 4) % 12]) for x in vis[vis["ceros"] < .05].itertuples()])
+    L.hoja("Qué escriben", "Las búsquedas que hace la misma gente que busca cada rubro o tienda, y las que más suben.",
+        [("Rubro o tienda", 32, "", "L"), ("Qué es", 16, "", "L"), ("Lugar", 7, "n", "L"), ("Lo que escriben", 46, "", "L"), ("Cuánto (la primera = 100) o cuánto subió", 18, "", "L"), ("¿Huele a compra?", 10, "", "C")],
+        [(x.nombre, "Más buscado", i, q, None, "Sí" if B.COMPRA.search(B.llano(q)) else "No") for d in (t, ti) for x in d.itertuples() for i, q in enumerate(x.escriben, 1)]
+        + [(x.nombre, "Lo que más sube", i, q, v, "Sí" if B.COMPRA.search(B.llano(q)) else "No") for d in (t, ti) for x in d.itertuples() for i, (q, v) in enumerate(x.suben, 1)])
+    deps = sorted({k for g in t["deptos"] for k in g})
+    L.hoja("Por departamento", "Dónde pesa más cada rubro entre lo que se busca ahí. 100 es el departamento donde más pesa; no es cantidad de gente.",
+        [("Rubro", 32, "", "L")] + [(d, 12, "n", "L") for d in deps], [(x.nombre, *(x.deptos.get(d) for d in deps)) for x in vis.itertuples()])
+    L.hoja("Tiendas y ferias", "Cuánto busca la gente cada tienda, feria o página de afuera, con la misma medida (llantas = 100).",
+        [("Nombre", 28, "", "L"), ("Cuánto se busca (llantas = 100)", 12, "n", "C"), ("Cambio en un año", 10, "%", "C"), ("Contra 2022", 10, "%", "C"), ("Mes en que más se busca", 10, "", "C"), ("Departamento donde más se busca, según su tamaño", 18, "", "L"), ("Lo que más escriben", 80, "", "L"), ("Qué más entra en esa búsqueda", 34, "", "S")],
+        [(x.nombre, x.nivel, *((x.cambio, x.cambio4, MES[x.mes - 1]) if x.ceros < .05 else [None] * 3), x.depto, " · ".join(x.escriben[:6]), x.mezcla) for x in ti.itertuples()])
+    L.hoja("Por categoría", "Lo más buscado y lo que más sube en cada categoría de Google en los últimos 12 meses, sin que elijamos las palabras.",
+        [("Categoría de Google", 28, "", "L"), ("Qué es", 18, "", "L"), ("Lugar", 7, "n", "L"), ("Búsqueda", 46, "", "L"), ("Cuánto (la primera = 100) o cuánto subió", 18, "", "L")], cat.itertuples(index=False))
+    s = B.leer_sugerencias()
+    L.hoja("Lo que Google completa", "Lo que Google propone al empezar a escribir desde Bolivia. Propone lo que más se busca: el lugar importa, no hay cantidades.",
+        [("Al escribir", 34, "", "L"), ("Lugar", 7, "n", "L"), ("Google propone", 60, "", "L"), ("¿Huele a compra?", 10, "", "C")], [(x.escrito.strip(), x.lugar, x.sugerencia, "Sí" if B.COMPRA.search(B.llano(x.sugerencia)) else "No") for x in s.itertuples()])
+    L.hoja("¿Anuncia importaciones?", "Prueba: si un rubro se busca más que hace un año, ¿se importa más después? 1 es siempre, 0 es nada, negativo es al revés.",
+        [("Meses que la búsqueda va antes", 12, "n", "C"), ("Rubros", 8, "n", "C"), ("Parecido promedio", 10, "d", "C"), ("Parte de los rubros en que coincide", 12, "%", "C"), ("Probabilidad de verlo por puro azar", 12, "%", "C")], a.itertuples(index=False))
+    L.cerrar("Lo que busca la gente en Google", [
+        "Fuente: Google Trends y autocompletado de Google para Bolivia, leídos el 28-12-2026. Semanas desde el 26-12-2021.",
+        "Google no publica cantidades: da un índice sobre una muestra. Nosotros pusimos los rubros en una misma escala comparándolos de a cinco, encadenados por tamaño. Llantas es 100.",
+        f"Un rubro sin número en 'Cuánto se busca' quedó por debajo de {B.PISO}: casi nadie lo escribe así, y Google redondea a cero.",
+        "Las palabras de cada rubro las elegimos nosotros. 'Qué más entra en esa búsqueda' avisa cuándo mucha gente busca otra cosa: recetas, noticias o instrucciones.",
+        "Las columnas por departamento comparan qué parte de lo que se busca ahí es ese rubro. Santa Cruz puede tener más búsquedas en total aunque otro departamento tenga 100.",
+        "'Pedir antes de' resta tres meses al mes fuerte: 45 a 60 días de barco más fabricación. Es un supuesto.",
+        "'Huele a compra' es automático: busca palabras como precio, comprar, venta, tienda o el nombre de una ciudad.",
+        "Lo que más escriben y lo que más sube se piden con la primera palabra de cada rubro: Google no los da para varias palabras juntas.",
+        "Lo que se busca en TikTok, Facebook, Marketplace o WhatsApp no está aquí.",
+    ])
+
+
 def load_enlaces(libro, hoja, columna):
     """Las direcciones de una columna de enlaces =HYPERLINK, por número de fila de datos."""
     from openpyxl import load_workbook
@@ -1679,7 +1743,7 @@ def prueba():
 
 
 if __name__ == "__main__":
-    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, cadena=libro_cadena, ranking=libro_ranking, prueba=prueba)
+    hacer = dict(productos=productos, precios=precios, importaciones=importaciones, empresas=empresas, digicorp=digicorp, marcas=libro_marcas, proveedores=proveedores, transporte=transportadoras, uyustus=zona_uyustus, eloysalmon=zona_eloysalmon, tiktok=libro_tiktok, cruce=libro_cruce, vehiculos=libro_vehiculos, canales=libro_canales, contrabando=libro_contrabando, cadena=libro_cadena, ranking=libro_ranking, busquedas=libro_busquedas, prueba=prueba)
     # el orden importa: 6 lee el 11, y 12 lee el 4, el 6 y el 11
-    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando", "cadena", "ranking"]:
+    for x in sys.argv[1:] or ["productos", "precios", "importaciones", "tiktok", "marcas", "empresas", "digicorp", "proveedores", "transporte", "uyustus", "eloysalmon", "cruce", "vehiculos", "canales", "contrabando", "cadena", "ranking", "busquedas"]:
         hacer[x]()

@@ -4,7 +4,7 @@
   python ranking.py prueba
   python ranking.py bajar    lo que China dice que cobró por unidad (Comtrade); lo demás no usa la red
 
-Lee la aduana (INE), los precios de las tiendas, TikTok, los aranceles y lo que China dice que cobró por unidad (Comtrade 2024).
+Lee la aduana (INE), los precios de las tiendas, las búsquedas de Google, TikTok, los aranceles y lo que China dice que cobró por unidad (Comtrade 2024).
 El puntaje ordena lo que ya se ve: no pronostica. `sirve_crecer` muestra que crecer un año no anuncia crecer el siguiente, y que lo que bailó mucho suele volver a moverse.
 """
 import sys
@@ -20,7 +20,7 @@ from vehiculos import GRUPOS
 
 CHINA = DATOS / "ranking_productos" / "china_unidades.parquet"
 # Pieza: (columna, peso, más es mejor). Los pesos son un supuesto mío y se cambian en la hoja Pesos
-PIEZAS = {"mercado": ("importado", 30, True), "tiktok": ("vistas", 25, True), "espacio": ("por_tienda", 20, True), "impuestos": ("impuesto_despues", 15, False), "crece": ("cambio_kilos", 10, True)}
+PIEZAS = {"mercado": ("importado", 30, True), "google": ("busca", 15, True), "tiktok": ("vistas", 10, True), "espacio": ("por_tienda", 20, True), "impuestos": ("impuesto_despues", 15, False), "crece": ("cambio_kilos", 10, True)}
 RIESGOS = {"vence": "Le vence el arancel cero", "un_pais": "Más de 80% de un solo país", "una_aduana": "Más de 70% por una sola aduana", "informal": "Mucho entra sin declarar", "baila_mucho": "Sube y baja mucho de un año a otro", "cae": "Cayó más de 20% en los últimos 3 meses"}
 MINIMO = 1e6        # dólares al año: por debajo, un solo contenedor mueve el puesto
 SIN_TIENDA = {"Llantas"}      # las tiendas leídas solo venden llantas de bicicleta, moto y juguete: no sirven para este rubro
@@ -86,6 +86,13 @@ def aranceles():
     return pd.DataFrame(dict(ga=baja(a["ga_marzo"]), despues=baja(sin.where(sin > a["ga_marzo"], a["ga_marzo"])), libre=(a["ga_marzo"] == 0) & (sin > 0), doc=a["doc"].fillna(""), entidad=a["entidad"].fillna("")))
 
 
+def busquedas():
+    """Cuánto se busca cada rubro en Google (llantas = 100, busquedas.py) y si la búsqueda mezcla otra cosa (recetas, noticias). Sin los que son tan chicos que Google redondea a cero."""
+    import busquedas as B
+    x = B.terminos().query("grupo == 'rubro'").merge(pd.read_csv(B.DONDE / "nivel_rubro.csv"), on="termino")
+    return x[x["nivel"] >= B.PISO].set_index("nombre")[["nivel", "mezcla"]]
+
+
 def permiso(x):
     """Qué pide la aduana en más de la mitad del valor del rubro, y quién lo da."""
     tot = x["v"].sum()
@@ -128,6 +135,8 @@ def tabla():
                       china=w["primaryValue"].sum() / w["qty"].sum() if len(w) else None, unidades=w["qty"].sum() if len(w) else None, bs=e["bs"].median() if len(e) >= 20 else None, bajo=e["bs"].quantile(.25) if len(e) >= 20 else None, productos=len(e) or None, tiendas=e["empresa"].nunique() or None,
                       vistas=t["Vistas"].median() if len(t) >= 10 else None, videos=len(t) or None, permiso=permiso(x), informal=n in INFORMAL))
     r = pd.DataFrame(f)
+    g = busquedas()
+    r["busca"], r["mezcla"] = r["rubro"].map(g["nivel"]), r["rubro"].map(g["mezcla"].ne("")).eq(True)
     r["impuesto"], r["impuesto_despues"] = cadena.impuesto(r["ga"]), cadena.impuesto(r["ga_despues"])
     r["por_tienda"] = r["importado"] / r["tiendas"].where(r["productos"] >= 20)
     r["costo"] = r["china"] * (1 + r["flete"]) * (1 + r["impuesto_despues"]) * usdt
@@ -135,6 +144,7 @@ def tabla():
     r = r[(r["importado"] >= MINIMO) & r["ga"].notna()].reset_index(drop=True)
     for k, (c, _, mas) in PIEZAS.items():       # 100 es el mejor rubro, 0 el peor; sin dato, 50
         r["p_" + k] = (100 * (r[c].rank(ascending=mas) - 1) / (r[c].count() - 1)).round().fillna(50)
+    r.loc[r["mezcla"], "p_google"] = r["p_google"].clip(upper=50)        # si la búsqueda mezcla otra cosa, lo real es menos: puede restar, no sumar
     r["con_dato"] = r[[c for c, *_ in PIEZAS.values()]].notna().sum(axis=1)
     r["vence"], r["un_pais"], r["una_aduana"] = (r["libre"] > .5) & (r["impuesto_despues"] - r["impuesto"] > .02), r["parte_pais"] > .8, r["parte_aduana"] > .7
     r["baila_mucho"], r["cae"] = r["baila"] >= r["baila"].quantile(.75), r["trimestre"] < -.2
