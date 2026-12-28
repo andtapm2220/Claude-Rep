@@ -23,10 +23,9 @@ CHINA = DATOS / "ranking_productos" / "china_unidades.parquet"
 PIEZAS = {"mercado": ("importado", 30, True), "tiktok": ("vistas", 25, True), "espacio": ("por_tienda", 20, True), "impuestos": ("impuesto_despues", 15, False), "crece": ("cambio_kilos", 10, True)}
 RIESGOS = {"vence": "Le vence el arancel cero", "un_pais": "Más de 80% de un solo país", "una_aduana": "Más de 70% por una sola aduana", "informal": "Mucho entra sin declarar", "baila_mucho": "Sube y baja mucho de un año a otro", "cae": "Cayó más de 20% en los últimos 3 meses"}
 MINIMO = 1e6        # dólares al año: por debajo, un solo contenedor mueve el puesto
-# Supuesto mío: necesitan un permiso o registro antes de entrar o venderse
-PERMISO = {"Medicamentos": "registro sanitario", "Suplementos": "registro sanitario", "Perfumes": "registro sanitario", "Maquillaje y cremas": "registro sanitario", "Champú y cabello": "registro sanitario", "Desodorantes": "registro sanitario",
-           "Jabones": "registro sanitario", "Pañales y toallas": "registro sanitario", "Detergentes y limpieza": "registro sanitario", "Celulares": "equipo homologado", "Redes e internet": "equipo homologado",
-           **{x: "permiso de alimentos" for x in ("Alimento para mascotas", "Leche", "Yogur", "Chocolates", "Galletas y panadería", "Vinos", "Cervezas", "Licores", "Gaseosas y bebidas", "Café", "Aceites comestibles", "Fideos")}}
+SIN_TIENDA = {"Llantas"}      # las tiendas leídas solo venden llantas de bicicleta, moto y juguete: no sirven para este rubro
+HOMOLOGA = {"Celulares", "Redes e internet"}        # supuesto mío: la ATT homologa equipos; el arancel no lo anota
+QUIEN = {"SENASAG": "Senasag", "AGEMED": "Agemed", "IBMETRO": "Ibmetro", "ATT": "ATT", "VCLI": "Viceministerio de Comercio"}
 # Donde el libro 15 encontró que la aduana ve solo una parte del mercado
 INFORMAL = {"Celulares", "Consolas de videojuegos", "Ropa", "Zapatos y zapatillas", "Cervezas", "Licores", "Aire acondicionado", "Chocolates", "Galletas y panadería", "Gaseosas y bebidas", "Aceites comestibles", "Fideos", "Detergentes y limpieza"}
 
@@ -74,20 +73,37 @@ def sirve_crecer(s, fin, anios=11):
 
 
 def aranceles():
-    """Arancel por código de 6: 2022 menos los 5 puntos del DS 5646. Cero donde lo dicen los decretos que vencen el 31-12-2026."""
-    a = pd.read_csv(SALIDA / "aranceles.csv", dtype={"hs6": str}).set_index("hs6")["arancel"].astype(float)
-    a.loc["851713"] = a.loc["851714"] = a["851712"] if "851712" in a else a.get("851713")
-    cero = pd.read_csv(AQUI / "arancel_cero.csv", dtype=str)
-    return ((a - 5).clip(lower=0) / 100).to_dict(), set(cero["nandina"])
+    """Arancel oficial de 2026 por código (arancel_2026.csv), menos los 5 puntos del DS 5646: el de hoy y el que quedaría sin los decretos que vencen el 31-12-2026, y el documento que pide la aduana.
+
+    `ga_marzo` ya trae el cero de los decretos 5516 y 5518. `ga_enero` es el libro publicado antes del 5518. Al 5516 ya le habían puesto cero en enero: para esos códigos uso el arancel de 2022.
+    """
+    a = pd.read_csv(AQUI / "arancel_2026.csv", dtype={"nandina": str}).set_index("nandina")
+    viejo = pd.read_csv(SALIDA / "aranceles.csv", dtype={"hs6": str}).set_index("hs6")["arancel"].astype(float)
+    lista = pd.read_csv(AQUI / "arancel_cero.csv", dtype=str)
+    l16 = a.index.isin(lista.loc[lista["norma"] == "DS 5516", "nandina"]) & (a["ga_enero"] == 0)
+    sin = a["ga_enero"].where(~l16, a.index.str[:6].map(viejo)).fillna(0)
+    baja = lambda x: (x - 5).clip(lower=0) / 100
+    return pd.DataFrame(dict(ga=baja(a["ga_marzo"]), despues=baja(sin.where(sin > a["ga_marzo"], a["ga_marzo"])), libre=(a["ga_marzo"] == 0) & (sin > 0), doc=a["doc"].fillna(""), entidad=a["entidad"].fillna("")))
+
+
+def permiso(x):
+    """Qué pide la aduana en más de la mitad del valor del rubro, y quién lo da."""
+    tot = x["v"].sum()
+    pide = x[x["doc"].str.contains("C|AP")]
+    if pide["v"].sum() <= .5 * tot:
+        return "Declaración jurada" if x.loc[x["doc"].ne(""), "v"].sum() > .5 * tot else "En parte del rubro" if pide["v"].sum() > .1 * tot else None
+    que = "autorización previa" if pide.loc[pide["doc"].str.contains("AP"), "v"].sum() > .5 * pide["v"].sum() else "certificado"
+    quien = pide.groupby("entidad")["v"].sum().idxmax()
+    return f"Pide {que}" + (f", {QUIEN.get(quien, quien)}" if quien else "")
 
 
 def tabla():
     import buscador
     s, fin = series()
-    normal, cero = aranceles()
+    ar = aranceles()
     cod = duckdb.sql(f"select nandina, despai, desadu, sum(fro) v, sum(fob) f, sum(kilos) k from {INE} where gestion * 12 + mes - 1 > {fin - 12} group by all").df()
-    cod["ga"] = [normal.get(x[:6]) for x in cod["nandina"]]
-    cod["libre"] = cod["nandina"].isin(cero)
+    cod = cod.merge(ar, left_on="nandina", right_index=True, how="left")
+    cod["libre"], cod["doc"], cod["entidad"] = cod["libre"].eq(True), cod["doc"].fillna(""), cod["entidad"].fillna("")
     u = pd.read_parquet(CHINA)
     u = u[(u["refYear"] == 2024) & (u["reporterCode"] == 156) & (u["partnerCode"] == 68) & ~u["isQtyEstimated"] & u["qtyUnitCode"].isin([5, 6])]
     d, usdt, _ = buscador.cargar()
@@ -99,18 +115,18 @@ def tabla():
              "Champú y cabello": ["Belleza y perfumes"], "Mochilas, bolsos y maletas": ["Ropa y accesorios"], **{x: ["Autos eléctricos e híbridos"] for x in ("Autos eléctricos", "Autos híbridos enchufables", "Autos híbridos sin enchufe")}}
     f = []
     for n, c in rubros():
-        q, x, e = s[n], cod[cod["nandina"].str.startswith(tuple(c.split()))], d[d["r"] == n]
+        q, x, e = s[n], cod[cod["nandina"].str.startswith(tuple(c.split()))], d[(d["r"] == n) & (n not in SIN_TIENDA)]
         a, b, tot = suma(q, fin), suma(q, fin - 12), x["v"].sum()
         pais, adu = x.groupby("despai")["v"].sum(), x.groupby("desadu")["v"].sum()
         y = x.dropna(subset=["ga"])
-        ga = lambda col: (col * y["v"]).sum() / y["v"].sum() if len(y) else None
+        ga = lambda col: (y[col] * y["v"]).sum() / y["v"].sum() if len(y) else None
         w, t = u[u["cmdCode"].str.startswith(tuple(c.split()))], v[v["Tipo de producto"].isin(tipo.get(n, []))]
         anual = pd.Series([suma(q, fin - 12 * j, c="k") for j in range(6)])
         f.append(dict(rubro=n, codigos=c, importado=a, antes=b, cambio=a / b - 1, cambio_kilos=suma(q, fin, c="k") / suma(q, fin - 12, c="k") - 1, trimestre=suma(q, fin, 3) / suma(q, fin - 12, 3) - 1,
                       baila=np.log(anual / anual.shift(-1)).replace([np.inf, -np.inf], np.nan).abs().median(), pais=pais.idxmax().title(), parte_pais=pais.max() / tot, aduana=adu.idxmax().title(), parte_aduana=adu.max() / tot,
-                      ga=ga(y["ga"].where(~y["libre"], 0)), ga_despues=ga(y["ga"]), libre=x.loc[x["libre"], "v"].sum() / tot, flete=x["v"].sum() / x["f"].sum() - 1,
+                      ga=ga("ga"), ga_despues=ga("despues"), libre=x.loc[x["libre"], "v"].sum() / tot, flete=x["v"].sum() / x["f"].sum() - 1,
                       china=w["primaryValue"].sum() / w["qty"].sum() if len(w) else None, unidades=w["qty"].sum() if len(w) else None, bs=e["bs"].median() if len(e) >= 20 else None, bajo=e["bs"].quantile(.25) if len(e) >= 20 else None, productos=len(e) or None, tiendas=e["empresa"].nunique() or None,
-                      vistas=t["Vistas"].median() if len(t) >= 10 else None, videos=len(t) or None, permiso=PERMISO.get(n), informal=n in INFORMAL))
+                      vistas=t["Vistas"].median() if len(t) >= 10 else None, videos=len(t) or None, permiso=permiso(x), informal=n in INFORMAL))
     r = pd.DataFrame(f)
     r["impuesto"], r["impuesto_despues"] = cadena.impuesto(r["ga"]), cadena.impuesto(r["ga_despues"])
     r["por_tienda"] = r["importado"] / r["tiendas"].where(r["productos"] >= 20)
@@ -123,7 +139,7 @@ def tabla():
     r["vence"], r["un_pais"], r["una_aduana"] = (r["libre"] > .5) & (r["impuesto_despues"] - r["impuesto"] > .02), r["parte_pais"] > .8, r["parte_aduana"] > .7
     r["baila_mucho"], r["cae"] = r["baila"] >= r["baila"].quantile(.75), r["trimestre"] < -.2
     autos = {n for n, *_ in GRUPOS if not n.startswith("Bicicletas")}
-    r["entrada"] = [f"Pide {x}" if isinstance(x, str) else "Mucho capital" if n in autos else "Abierta" for n, x in zip(r["rubro"], r["permiso"])]
+    r["entrada"] = ["Mucho capital" if n in autos else x if isinstance(x, str) else "Pide homologación, ATT" if n in HOMOLOGA else "Sin documento extra" for n, x in zip(r["rubro"], r["permiso"])]
     P = r[["p_" + k for k in PIEZAS]].to_numpy()
     peso = np.array([w for _, w, _ in PIEZAS.values()])
     r["puntaje"] = P @ peso / peso.sum()
@@ -146,6 +162,8 @@ def prueba():
     directo = duckdb.sql(f"select sum(fro) from {INE} where nandina like '9503%' and gestion * 100 + mes between {(a - 1) * 100 + b + 2 if b < 11 else a * 100 + 1} and {a * 100 + b + 1}").fetchall()[0][0]
     assert abs(directo / r.set_index("rubro").at["Juguetes", "importado"] - 1) < 1e-9
     assert (r["impuesto_despues"] >= r["impuesto"] - 1e-9).all() and r.set_index("rubro").at["Celulares", "vence"]
+    q = r.set_index("rubro")["entrada"]
+    assert "Ibmetro" in q["Refrigeradores"] and "Agemed" in q["Perfumes"] and "autorización" in q["Ropa"], q[["Refrigeradores", "Perfumes", "Ropa"]].tolist()
     print("prueba: bien")
 
 

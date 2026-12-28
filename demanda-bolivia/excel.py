@@ -1428,7 +1428,7 @@ def libro_ranking():
     pct = lambda x: f"{x:.0%}"
     mes = f"{fin // 12}-{fin % 12 + 1:02d}"
     nr = [sum(x) for x in zip(*(t[k] for k in K.RIESGOS))]
-    abre = t[t["entrada"] == "Abierta"]
+    abre = t[t["entrada"] == "Sin documento extra"]
     firmes = abre[abre["firme"] >= .5]["rubro"].tolist()
     lista = lambda x: ", ".join(x[:-1]) + " y " + x[-1] if len(x) > 1 else "".join(x)
     vence = t[t["vence"]].sort_values("importado", ascending=False)
@@ -1436,9 +1436,9 @@ def libro_ranking():
     L = Libro("17_Ranking_de_productos.xlsx")
     L.hoja("Conclusiones", "Lo que dice el ranking, con cuánta confianza y qué lo debilita. Empieza por aquí.",
         [("Tema", 22, "", "C"), ("Conclusión", 84, "", "C"), ("Confianza", 12, "", "S"), ("Qué la debilita", 76, "", "C")],
-        [("Primeros", f"Entre los rubros sin permiso especial ni gran capital, arriba quedan {lista(abre['rubro'].head(5).tolist())}.", "Media", "Son mercados grandes. Un mercado grande también suele tener dueños: el puntaje no mide qué tan fuerte es la competencia fuera de internet."),
+        [("Primeros", f"Entre los rubros a los que la aduana no pide un documento extra ni necesitan gran capital, arriba quedan {lista(abre['rubro'].head(5).tolist())}.", "Media", "Son mercados grandes. Un mercado grande también suele tener dueños: el puntaje no mide qué tan fuerte es la competencia fuera de internet."),
          ("Primeros", f"Los que casi no dependen de cómo repartas los pesos: {lista(firmes)}. En 5.000 repartos al azar quedan entre los 15 primeros más de la mitad de las veces.", "Media", "Mide si el puesto aguanta otros pesos, no si el negocio saldrá bien."),
-         ("Con permiso", f"Con registro o permiso, suben {lista(t[t['entrada'].str.startswith('Pide')]['rubro'].head(5).tolist())}.", "Media", "Qué rubro pide permiso es un supuesto nuestro: confirma el trámite antes de comprar."),
+         ("Con permiso", f"Con certificado o autorización previa, arriba quedan {lista(t[t['entrada'].str.startswith('Pide')]['rubro'].head(5).tolist())}.", "Media", "Leído del Arancel 2026 (versión de marzo), por código. La homologación de la ATT en celulares y equipos de red es supuesto nuestro. Puede haber otros requisitos para vender: confirma antes de comprar."),
          ("Fecha límite", f"El arancel cero vence el 31-12-2026 y no encontramos prórroga. Sin ella, el impuesto sube en {lista(vence['rubro'].tolist())}: un celular pasa de {pct(T.at['Celulares', 'impuesto'])} a {pct(T.at['Celulares', 'impuesto_despues'])}.", "Alta", "Puede salir una prórroga en los últimos días del año: confirma en la Gaceta Oficial. El puntaje ya usa el impuesto que regiría desde enero."),
          ("Cuidado", f"Que un rubro haya crecido no anuncia que siga creciendo: en {len(prueba_)} años probados el parecido fue de {prueba_['crece'].mean():.2f} en promedio, casi nada y más bien al revés. Por eso crecer pesa solo 10 de 100.".replace("0.1", "0,1").replace("0.0", "0,0"), "Alta", "Se probó con rubros enteros y en kilos. Un producto puntual puede portarse distinto."),
          ("Cuidado", f"Lo que bailó mucho suele volver a moverse mucho: pasó en {(prueba_['baila'] > 0).sum()} de {len(prueba_)} años probados. Esa parte del riesgo sí se puede anticipar.", "Alta", f"El parecido es moderado ({prueba_['baila'].mean():.2f}). Dice que se moverá, no hacia dónde.".replace("0.", "0,")),
@@ -1451,7 +1451,7 @@ def libro_ranking():
     puesto = t["puntaje"].rank(ascending=False, method="min")
     TIT = dict(mercado="Tamaño del mercado", tiktok="Interés en TikTok", espacio="Espacio: importación por tienda en línea", impuestos="Impuestos bajos", crece="Crecimiento")
     L.hoja("Ranking", f"{n} rubros ordenados, con su riesgo al lado. Si cambias los pesos en la hoja Pesos, el puntaje y el puesto se recalculan; después vuelve a ordenar por Puesto.",
-        [("Puesto", 8, "n", "C"), ("Rubro", 32, "", "L"), ("Puntaje, de 0 a 100", 9, "n", "C"), ("Riesgo", 9, "", "C"), ("Qué tan firme: veces entre los 15 primeros con otros pesos", 14, "%", "C"), ("Para entrar", 26, "", "S")]
+        [("Puesto", 8, "n", "C"), ("Rubro", 32, "", "L"), ("Puntaje, de 0 a 100", 9, "n", "C"), ("Riesgo", 9, "", "C"), ("Qué tan firme: veces entre los 15 primeros con otros pesos", 14, "%", "C"), ("Qué pide la aduana, o si hace falta mucho capital", 34, "", "L")]
         + [(f"Puntos: {TIT[k][0].lower() + TIT[k][1:]}", 12, "n", "C") for k in K.PIEZAS] + [(x, 12, "", "S" if k == "informal" else "C") for k, x in K.RIESGOS.items()]
         + [("Piezas con dato, de 5", 9, "n", "C"), (f"Importado, 12 meses hasta {mes} (USD)", 14, "n", "L"), ("Cambio en un año, en dólares", 10, "%", "C"), ("Cambio en un año, en kilos", 10, "%", "C"), ("Últimos 3 meses contra los mismos del año pasado", 12, "%", "C"),
            ("Cuánto baila en un año normal", 10, "%", "C"), ("Impuestos hoy", 9, "%", "C"), ("Impuestos si vence el arancel cero", 10, "%", "C"), ("Tiendas en línea que lo venden", 9, "n", "L"), ("Vistas del video del medio en TikTok", 10, "n", "C"),
@@ -1502,11 +1502,12 @@ def libro_ranking():
         [("Doce meses hasta", 14, "", "L"), ("Rubros", 8, "n", "C"), ("Crecer anuncia crecer", 12, "d", "C"), ("Bailar mucho anuncia moverse mucho", 14, "d", "C")], prueba_.itertuples(index=False))
     L.cerrar("Ranking de productos para importar", [
         "Es un orden de rubros, no de productos sueltos, y no es una recomendación de compra. Úsalo para elegir cinco rubros y después cotiza.",
-        "Fuera del ranking: rubros con menos de un millón de dólares al año, y camionetas y camiones eléctricos, que no tienen arancel en la tabla que usamos.",
+        "Fuera del ranking: rubros con menos de un millón de dólares al año.",
         "Riesgo: sin ningún aviso es Bajo, con uno es Medio y con dos o más es Alto. Los avisos no se pesan entre sí.",
-        "Arancel: tabla de 2022 menos los 5 puntos del DS 5646. Impuestos: arancel más 14,94% de IVA. No cuenta el impuesto al consumo de vehículos, bebidas y otros, ni despachante, almacén o transporte dentro del país. Los autos eléctricos además no pagan ese impuesto al consumo solo hasta el 31-12-2026.",
+        "Arancel y documentos: Arancel Aduanero de Importaciones 2026 del Ministerio de Economía, por código, menos los 5 puntos del DS 5646. En llantas y repuestos, lo que pagarían al vencer el arancel cero sale de la tabla de 2022. Impuestos: arancel más 14,94% de IVA. No cuenta el impuesto al consumo de vehículos, bebidas y otros, ni despachante, almacén o transporte dentro del país. Los autos eléctricos además no pagan ese impuesto al consumo solo hasta el 31-12-2026.",
         "La calculadora supone que vendes con factura: descuenta 13% de IVA y 3% de transacciones del precio, y recupera el IVA que pagaste en la aduana. El flete es el promedio del rubro; si traes poco, pagas más.",
         "Arancel cero de la electrónica: DS 5518. Llantas y repuestos: DS 5503 y 5516. No encontramos prórroga publicada hasta el 27-12-2026.",
+        "Llantas no tiene dato de tiendas: las que leímos solo venden llantas de bicicleta, moto y juguete, ninguna de auto. En 'Espacio' lleva 50 puntos, igual que los demás sin dato.",
         "El mercado que se ve es el declarado en la aduana. Donde dice 'Mucho entra sin declarar', el tamaño real es mayor y competirás con precios sin impuestos (libro 15).",
     ])
 

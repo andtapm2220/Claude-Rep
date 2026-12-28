@@ -95,12 +95,18 @@ ACCESORIO = re.compile(r"\b(funda|case|soporte|cable|repuesto|cargador|protector
 REGLAS = re.compile(r"\b(?:" + "|".join(rf"(?P<r{i}>(?:{r})(?:\b|(?<=\s)))" for i, (_, _, r) in enumerate(RUBROS)) + ")")
 
 
+PARTE = re.compile(r"\b(?:(?<!\bh )p|para|(?<!vitamina )c|con|sin|organizador\w*|termometro|controlador|modulo|bandeja|repuestos?|junta|tapa|botellero|tabla)\b")     # "cubeta p/lavadora" no es una lavadora
+
+
 def rubro(n):
-    """Gana la palabra que aparece antes en el nombre: 'mochila para laptop' es mochila."""
+    """Gana la palabra que aparece antes en el nombre: 'mochila para laptop' es mochila. Si antes dice 'para' o 'con', es una pieza de otra cosa."""
     if ACCESORIO.search(n):
         return None
     m = REGLAS.search(n + " ")
-    return int(m.lastgroup[1:]) if m else None
+    if not m or PARTE.search(n[:m.start()]):
+        return None
+    r = int(m.lastgroup[1:])
+    return None if RUBROS[r][0] == "Llantas" and not n.startswith("llanta") else r       # "neumático" también es una herramienta de aire
 
 
 def corto(texto):
@@ -398,6 +404,7 @@ def main():
 def prueba():
     lee = lambda n: json.loads((WEB / n).read_text("utf-8"))
     assert RUBROS[rubro(normal("Mochila para laptop 15.6"))][0].startswith("Mochilas") and rubro(normal("Funda para iPhone 15")) is None
+    assert rubro(normal("CUBETA PARTE SUPERIOR P/LAVADORA BOSCH")) is None and rubro(normal("Inflador de llantas 12 oz")) is None and RUBROS[rubro(normal("H&P Jeans Skinny"))][0] == "Ropa" and RUBROS[rubro(normal("Llanta Camel 57-584"))][0] == "Llantas"
     g = lee("general.json")[0]
     p = [f for i in range(1, 6) for f in lee(f"productos-{i}.json")]
     assert len(p) == g["grupos"] and len({f[0] for f in p}) == len(p), "códigos cortos repetidos"
