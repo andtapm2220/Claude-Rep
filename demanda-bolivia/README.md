@@ -124,6 +124,8 @@ Los datos quedan en `datos/`, que no se sube al repo.
 
 ## Los libros de Excel (entrega principal)
 
+Procedimiento completo, con la parte hecha en la PC: [PROCEDIMIENTO.md](PROCEDIMIENTO.md).
+
 `python excel.py` arma dieciocho libros en `libros/` en unos dos minutos, con lo que haya en `datos/`. La página web queda como alternativa: al usuario le resultó difícil de navegar.
 
 | Libro | Hojas |
