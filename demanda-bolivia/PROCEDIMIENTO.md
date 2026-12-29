@@ -50,7 +50,7 @@ Anotado el 29-12-2026. Cinco etapas: bajar datos públicos, limpiarlos, unirlos,
 | Ajuste bayesiano, errores agrupados y control de falsos hallazgos | PC | Comparar rubros con muestras chicas | El orden de rubros se repite en 2026: correlación de 0,75 |
 | Pissarides-Weber (gasto en comida) | PC | Ingreso no declarado | Frágil: cambia según el método |
 | Árboles y regresión logística | PC | Qué importar, probado en 9 fechas pasadas | Crecer: acierta 37% contra 20% al azar. Caer: 50% contra 20%. Sostenerse: 79%, igual que la regla simple «grande y estable» |
-| Correlación de Spearman | PC | TikTok contra búsquedas y ventas | Búsquedas: 0,51. Ventas: −0,01 |
+| Correlación de Spearman | PC | TikTok contra búsquedas | 0,51 |
 | Comparación dentro de la misma cuenta | PC | Qué se asocia con más vistas | Es asociación, no causa |
 | Prueba de azar por simulación | PC | Si lo que Miranda muestra en video se vende más | 7 de 9 contra 35%; muestra muy chica |
 
